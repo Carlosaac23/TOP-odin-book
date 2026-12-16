@@ -1,0 +1,17 @@
+meta {
+  name: Login with GitHub
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/auth/github
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
