@@ -3,6 +3,10 @@
 - Run npm commands from `server/`, the only package currently present. There is no root manifest, `client/`, or test suite.
 - `src/server.ts` starts Express on `PORT` (fallback: `4000`). `src/app.ts` exposes `GET /api/health`, which runs `SELECT 1` against Neon.
 
+## Project style
+
+- Name every new folder and file in kebab-case (for example `auth-routes.ts`, `user-profile/`).
+
 ## Server workflow
 
 - `npm run dev` loads `.env` through Node and runs TypeScript with `--import tsx`. Prisma CLI loads `server/.env` separately in `prisma7.config.ts`; use native env loading rather than adding `dotenv`.
