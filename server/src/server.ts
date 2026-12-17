@@ -1,7 +1,8 @@
-import { app } from './app.js';
+import { env } from './config/env.js';
+import { createNodeServer } from './http-server.js';
 
-const PORT = Number(process.env.PORT ?? 4000);
+const PORT = env.PORT;
 
-app.listen(PORT, () => {
+createNodeServer().listen(PORT, () => {
   console.log(`API working on http://localhost:${PORT}`);
 });

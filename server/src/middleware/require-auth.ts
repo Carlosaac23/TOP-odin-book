@@ -1,10 +1,15 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { MiddlewareHandler } from 'hono';
 
-export function requireAuth(req: Request, res: Response, next: NextFunction) {
-  if (req.isAuthenticated()) {
-    next();
-    return;
+import type { AppEnv } from '../types/app-env.js';
+
+export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const user = c.env?.incoming?.user;
+
+  if (!user) {
+    return c.json({ error: 'Unauthorized' }, 401);
   }
 
-  res.status(401).json({ error: 'Unauthorized' });
-}
+  c.set('user', user);
+
+  await next();
+};

@@ -20,7 +20,11 @@ const pool = new Pool({ connectionString });
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
+export const SESSION_COOKIE_NAME = 'connect.sid';
+export const SESSION_COOKIE_PATH = '/';
+
 export const sessionMiddleware = session({
+  name: SESSION_COOKIE_NAME,
   store: new PGStore({ pool, createTableIfMissing: true, tableName: 'session' }),
   secret,
   resave: false,
@@ -30,5 +34,26 @@ export const sessionMiddleware = session({
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     maxAge: SEVEN_DAYS,
+    path: SESSION_COOKIE_PATH,
   },
 });
+
+export async function closeSessionStore(): Promise<void> {
+  await pool.end();
+}
+
+export function sessionCookieClearHeader(): string {
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    `Path=${SESSION_COOKIE_PATH}`,
+    'Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+    'HttpOnly',
+    'SameSite=Lax',
+  ];
+
+  if (process.env.NODE_ENV === 'production') {
+    parts.push('Secure');
+  }
+
+  return parts.join('; ');
+}

@@ -1,37 +1,57 @@
-import type { NextFunction, Request, Response } from 'express';
+import { Hono } from 'hono';
 
-import express from 'express';
+import type { AppEnv } from './types/app-env.js';
 
 import { prisma } from '../lib/prisma.js';
-import passport from './auth/passport.js';
-import { sessionMiddleware } from './auth/session.js';
-import { authRouter } from './routes/auth.js';
+import { requireAuth } from './middleware/require-auth.js';
 
-export const app = express();
+export type DatabaseCheck = () => Promise<void>;
 
-app.use(express.json());
-app.use(sessionMiddleware);
-app.use(passport.initialize());
-app.use(passport.session());
+export const checkDatabase: DatabaseCheck = async () => {
+  await prisma.$queryRaw`SELECT 1`;
+};
 
-app.get('/api/health', async (_req: Request, res: Response) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
+export function createApp(checkDb: DatabaseCheck = checkDatabase) {
+  const app = new Hono<AppEnv>();
 
-    res.json({ ok: true, db: 'up' });
-  } catch (error) {
-    console.error('Health check failed:', error);
-    res.status(503).json({ ok: false, db: 'down' });
-  }
-});
+  app.get('/api/health', async c => {
+    try {
+      await checkDb();
 
-app.use('/api/auth', authRouter);
+      return c.json({ ok: true, db: 'up' });
+    } catch (error) {
+      console.error('Health check failed:', error);
 
-app.use((_req: Request, res: Response) => {
-  res.status(404).json({ error: 'Route not found' });
-});
+      return c.json({ ok: false, db: 'down' }, 503);
+    }
+  });
 
-app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(error);
-  res.status(500).json({ error: 'Server error' });
-});
+  app.get('/api/auth/me', requireAuth, c => {
+    const user = c.get('user');
+
+    return c.json({
+      user: {
+        id: user.id,
+        username: user.username,
+        displayName: user.displayName,
+        bio: user.bio,
+        avatarUrl: user.avatarUrl,
+        createdAt: user.createdAt,
+      },
+    });
+  });
+
+  app.notFound(c => {
+    return c.json({ error: 'Route not found' }, 404);
+  });
+
+  app.onError((error, c) => {
+    console.error(error);
+
+    return c.json({ error: 'Server error' }, 500);
+  });
+
+  return app;
+}
+
+export const app = createApp();

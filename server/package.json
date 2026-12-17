@@ -19,21 +19,22 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "postinstall": "prisma generate",
-    "start": "node dist/server.js"
+    "start": "node --env-file-if-exists=.env dist/src/server.js",
+    "test": "node --env-file-if-exists=.env --import tsx --test test/*.test.ts"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.13",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "connect-pg-simple": "^10.0.0",
-    "express": "^5.3.0",
     "express-session": "^1.19.0",
+    "hono": "^5.0.3",
     "passport": "^0.7.0",
     "passport-github2": "^0.1.12",
     "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/connect-pg-simple": "^7.0.3",
-    "@types/express": "^5.0.6",
     "@types/express-session": "^1.19.0",
     "@types/node": "^26.6.12",
     "@types/passport": "^1.0.17",

@@ -1,4 +1,5 @@
 import type { DoneCallback, Profile } from 'passport';
+import type { StrategyOptions } from 'passport-github2';
 
 import passport from 'passport';
 import { Strategy as GitHubStrategy } from 'passport-github2';
@@ -16,15 +17,33 @@ declare global {
 
 const clientID = env.GITHUB_CLIENT_ID;
 const clientSecret = env.GITHUB_CLIENT_SECRET;
-const callbackURL = env.GITHUB_CALLBACK_URL;
 
 if (!clientID || !clientSecret) {
   throw new Error('Missing GITHUB_CLIENT_ID or GITHUB_CLIENT_SECRET in environment');
 }
 
+const strategyOptions = {
+  clientID,
+  clientSecret,
+  callbackURL: env.GITHUB_CALLBACK_URL,
+  state: true,
+} as unknown as StrategyOptions;
+
+if (env.GITHUB_AUTHORIZATION_URL) {
+  strategyOptions.authorizationURL = env.GITHUB_AUTHORIZATION_URL;
+}
+
+if (env.GITHUB_TOKEN_URL) {
+  strategyOptions.tokenURL = env.GITHUB_TOKEN_URL;
+}
+
+if (env.GITHUB_USER_PROFILE_URL) {
+  strategyOptions.userProfileURL = env.GITHUB_USER_PROFILE_URL;
+}
+
 passport.use(
   new GitHubStrategy(
-    { clientID, clientSecret, callbackURL },
+    strategyOptions,
     async (_access_token: string, _refreshToken: string, profile: Profile, done: DoneCallback) => {
       try {
         const user = await prisma.user.upsert({
