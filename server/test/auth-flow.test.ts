@@ -11,6 +11,7 @@ const testDbUrl = process.env.TEST_DATABASE_URL;
 const CLIENT_URL = 'http://localhost:3000';
 const CALLBACK_URL = 'http://localhost:4000/api/auth/github/callback';
 const SESSION_SECRET = 'test-session-secret-with-enough-entropy';
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 interface StubProfile {
   id: string;
@@ -310,7 +311,15 @@ describe(
       assert.match(setCookie, /HttpOnly/);
       assert.match(setCookie, /SameSite=Lax/);
       assert.match(setCookie, /Path=\//);
-      assert.match(setCookie, /Max-Age=604800/);
+      const expiresMatch = /Expires=([^;]+)/.exec(setCookie);
+      assert.ok(expiresMatch, 'session cookie should include an Expires attribute');
+
+      const expiresAt = Date.parse(expiresMatch[1]);
+      assert.ok(Number.isFinite(expiresAt), 'session cookie should have a valid Expires date');
+      assert.ok(
+        Math.abs(expiresAt - Date.now() - SEVEN_DAYS_MS) <= 60_000,
+        'session cookie should expire in seven days'
+      );
 
       jar.store(callbackResponse);
 
