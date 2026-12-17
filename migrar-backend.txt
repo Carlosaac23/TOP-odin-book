@@ -1,0 +1,166 @@
+ODIN BOOK — EXPRESS 5 TO HONO MIGRATION PLAN
+
+1. GOAL AND SCOPE
+
+Move the HTTP API to Hono on Node.js and remove the Express framework.
+Keep passport, passport-github2, express-session, connect-pg-simple, Prisma 7,
+and Neon. Preserve the GitHub OAuth callback URL, user accounts, API responses,
+and existing sessions when their cookie and storage configuration still match.
+No frontend, deployment, or social-feature changes are part of this migration.
+
+The versions verified during planning were hono 5.0.3 and @hono/node-server
+2.1.13. Check the latest stable releases and adapter compatibility before
+installing, then record the resolved versions in server/package-lock.json.
+Hono 5 requires Node.js 22.12 or later. Keep the current ESM/NodeNext setup.
+
+2. TARGET ARCHITECTURE
+
+Use one Node HTTP server and one port. Put a small Connect middleware chain
+in front of Hono to run the existing Node-style authentication middleware:
+
+  Incoming request
+    -> express-session loads the session from PostgreSQL
+    -> Passport initializes and restores the user from the session
+    -> authentication endpoints run through their Node-compatible handlers
+    -> other requests go to Hono through the official Node adapter
+
+Only requests that need authentication should run the session chain.
+Public routes such as GET /api/health should go straight to Hono.
+
+Passport and express-session work with Node's request and response and a
+next callback. Hono handlers work with a Web Request/Response and a Hono
+context. Do not register the existing middleware directly with Hono's
+app.use(). express-session is a separate package from Express and can stay
+behind Connect. Pass the authenticated user into Hono's typed context through
+request-scoped adapter bindings or a request-local closure. Never use a
+process-wide current user or a client-supplied header for that handoff.
+
+3. IMPLEMENTATION ORDER
+
+A. Capture the current contract.
+   Use server/bruno/ and a real browser to record response statuses, JSON,
+   redirect destinations, and cookies for these routes:
+     GET  /api/health
+     GET  /api/auth/github
+     GET  /api/auth/github/callback
+     GET  /api/auth/me
+     POST /api/auth/logout
+   Record what happens for unknown paths and unauthenticated requests.
+   Confirm the configured PORT and CLIENT_URL before comparing redirects.
+   Add the regression checks in section 5 against Express first where
+   possible. Run the same HTTP contract checks against Hono after the switch.
+   Treat OAuth state checks as cutover requirements if they are absent today.
+
+B. Migrate the HTTP entry points.
+   In server/src/app.ts, initialize Hono, move the health route, and preserve
+   the JSON 404 and 500 handlers. Keep SELECT 1 and the existing 200/503
+   behavior. In server/src/server.ts, use the official Node adapter to connect
+   Hono to the single Node listener. Keep native .env loading in development.
+   Align npm start with the emitted entry point: the current rootDir emits
+   server/dist/src/server.js. Verify this against the actual build output.
+
+C. Adapt authentication without replacing it.
+   - server/src/auth/passport.ts: keep the GitHub strategy, upsert by githubId,
+     serialization by local user ID, and lookup on deserialization. Replace
+     Express-only type declarations if they depend on @types/express.
+   - server/src/auth/session.ts: keep the PostgreSQL store, session table,
+     SESSION_SECRET, connect.sid cookie, and seven-day lifetime. Preserve
+     HttpOnly, SameSite=Lax, path /, and Secure in production. If production
+     terminates TLS at a proxy, verify secure cookies under the real proxy
+     configuration and trust forwarded protocol only from that proxy.
+   - server/src/routes/auth.ts: replace Express Router and response helpers
+     with Node-compatible handlers for login, callback, and logout. Preserve
+     callback and redirect URLs. Keep /me's public response fields and 401
+     response; use it as a protected Hono route to exercise the identity
+     handoff. Logout must destroy the stored session and clear its cookie.
+   - server/src/middleware/require-auth.ts: replace Express request checks
+     with a Hono guard that returns 401 when no authenticated user is present.
+     Propagate errors from the Node chain; do not let a failed session lookup
+     silently turn into a successful request.
+   - Verify that OAuth state is bound to the browser and validated on return.
+     The current strategy setup does not explicitly enable state. If that
+     protection is absent, enable it and verify rejection of missing,
+     mismatched, and replayed state before cutover. Keep session ID rotation
+     on login and ensure cookie-authenticated writes have CSRF protection.
+
+D. Remove Express after reaching parity.
+   Remove the Express framework and any now-unused direct Express types.
+   Keep the types still needed by Passport or express-session. Check that
+   server source no longer imports Express or uses its Router, response
+   helpers, or request types. Update the lockfile, AGENTS.md, and PLAN.txt
+   to reflect the final entry points and workflow.
+
+4. DATA, ROLLOUT, AND ROLLBACK
+
+- The framework change requires no Prisma schema change or Neon migration.
+  Keep DATABASE_URL pooled for application traffic and DIRECT_URL for Prisma
+  CLI. Do not apply pending database migrations as part of this task.
+- To preserve active sessions, keep the cookie name, signing secret, cookie
+  scope, store/table, and serialized Passport user format compatible. Verify
+  with an unexpired cookie issued before switching servers on the same origin.
+- Keep the previous server revision deployable. With the same auth URLs,
+  secrets, and session store, reverting the application should require no
+  database rollback. Validate that assumption in staging.
+
+5. VERIFICATION AND ACCEPTANCE
+
+Automated tests:
+- Use node:test and node:assert/strict. Use Hono's app.request() for isolated
+  HTTP checks, with a controlled database check for health. Exercise the
+  Passport/session bridge through the real Node listener on an ephemeral
+  port, using a dedicated test database and a stubbed GitHub OAuth provider.
+  Keep separate cookie jars and inspect redirects without following them
+  automatically. The automated suite must not need GitHub credentials or
+  write to the application's Neon database.
+
+Route coverage:
+- GET /api/health: expect 200 and {"ok":true,"db":"up"} when the database
+  check succeeds; expect 503 and {"ok":false,"db":"down"} when it fails.
+- GET /api/auth/github: expect a redirect to GitHub's authorization URL
+  with the configured callback and a state value tied to the initiating
+  browser session.
+- GET /api/auth/github/callback: on success, expect a redirect to
+  CLIENT_URL and a rotated session cookie. Confirm a second sign-in with
+  the same GitHub ID reuses the account. For denial or invalid state
+  (missing, mismatched, or already used), verify that no login session is
+  established; preserve the failure redirect to CLIENT_URL/login.
+- GET /api/auth/me: expect 401 without a valid session and 200 with a valid
+  cookie from Passport. Assert the existing user fields (id, username,
+  displayName, bio, avatarUrl, createdAt) and no extra fields. Verify that
+  two independent cookie jars return their respective users and that an
+  unexpired cookie issued by Express still works after the switch.
+- POST /api/auth/logout: expect 401 when signed out and 200 with {"ok":true}
+  when signed in. Verify that the response expires connect.sid with path /,
+  the stored session is removed, and reusing the old cookie returns 401
+  from /api/auth/me.
+- Unknown route: expect 404 and {"error":"Route not found"}. Trigger an
+  unexpected error in a controlled test and expect 500 and
+  {"error":"Server error"}, without leaking the underlying error.
+
+Manual cutover checks:
+- From server/: run npm run build, npm start, npm run dev, and the existing
+  lint and format checks. Run the Bruno collection against the compiled
+  server, not just watch mode.
+- In a browser, complete a real GitHub login, verify the redirect and cookie
+  attributes, reload /api/auth/me, then sign out and confirm it returns 401.
+
+6. TRADE-OFFS
+
+Benefits:
+- Hono gives future routes a typed context and standard Request/Response APIs.
+- Isolated Hono routes can be tested without opening a listening port.
+- Existing OAuth logic, users, and PostgreSQL sessions can be reused.
+
+Costs:
+- Keeping Passport requires a Node middleware boundary to maintain and test.
+- Authentication still depends on Node, so the whole server is not portable
+  to an edge runtime just because the routes use Hono.
+- A framework switch does not make Neon queries faster. The migration is
+  worthwhile for the HTTP API and developer workflow, not for an assumed
+  performance gain.
+
+References:
+  https://hono.dev/docs/getting-started/nodejs
+  https://hono.dev/docs/guides/migrating-to-v5
+  https://www.passportjs.org/concepts/authentication/middleware/
+  https://github.com/expressjs/session

@@ -1,19 +1,23 @@
 ODIN BOOK - IMPLEMENTATION PLAN
-Last updated: 2026-12-14
+Last updated: 2026-12-16
 Repository: TOP-odin-book
 
 1. STATUS
 ---------
 - Phase 0 is complete: server scaffold, Prisma 7 schema, initial migration,
   health endpoint, lint/format config, and API collection in server/bruno.
-- The React client does not exist yet.
-- Pending: GitHub authentication, posts, follows, comments, likes, seed data,
-  client UI, and deployment.
+- Phase 1 authentication is complete: GitHub OAuth, express-session with
+  connect-pg-simple sessions, Passport GitHub strategy, logout, and the React
+  client login/home pages.
+- The HTTP API now runs on Hono 5 through @hono/node-server. Express was
+  removed from server dependencies. Passport and express-session remain behind
+  the Connect-style auth chain in server/src/auth/node-chain.ts; routes outside
+  /api/auth go straight to Hono.
+- Pending: posts, follows, comments, likes, seed data, remaining client UI,
+  and deployment.
 - Known issues:
   * Migration 20261213013247_rename_tables still contains DROP TABLE and has
     not been applied to Neon. Replace it with renames if data must be kept.
-  * npm start points to dist/server.js, but the current tsconfig emits
-    dist/src/server.js.
   * The rename migration was committed as generated; review it before deploy.
 
 2. PRODUCT SCOPE (MVP)
@@ -32,14 +36,19 @@ A private social feed. Visitors see only the sign-in page.
 3. ARCHITECTURE
 ---------------
 client/   React 19 + Vite 8 + TypeScript 7
-server/   Express 5 + Prisma 7 + TypeScript 7 + PostgreSQL (Neon)
+server/   Hono 5 on Node.js + Prisma 7 + TypeScript 7 + PostgreSQL (Neon)
 - Each package has its own package.json; no root workspace.
 - Development: client on :3000, server on :4000.
 - Vite proxies /api to http://localhost:4000, so cookies stay same-origin.
-- Express uses pooled DATABASE_URL; Prisma CLI uses direct DIRECT_URL.
+- Server uses pooled DATABASE_URL; Prisma CLI uses direct DIRECT_URL.
 - .env is loaded by Node (server) and by prisma7.config.ts (Prisma CLI).
   Do not add dotenv.
-- Production: serve client/dist from Express so the app deploys as one service.
+- server/src/http-server.ts owns the single Node listener. Requests under
+  /api/auth run the Connect-style session and Passport chain first; the
+  remaining requests, including /api/health, go directly to Hono via
+  @hono/node-server and get the authenticated user through typed bindings.
+- Production: serve client/dist from the Hono Node server so the app deploys
+  as one service.
 
 4. DATA MODEL
 -------------
@@ -65,13 +74,12 @@ Rules:
 --------------
 Done:
   GET    /api/health
-
-Planned:
   GET    /api/auth/github
   GET    /api/auth/github/callback
   POST   /api/auth/logout
   GET    /api/auth/me
 
+Planned:
   GET    /api/posts              feed for the current user
   POST   /api/posts
   GET    /api/users
@@ -91,12 +99,15 @@ Phase 0 - Base (done)
   - Express, TypeScript, Prisma 7, Neon connection, health route, migrations.
   - Exit: GET /api/health returns {"ok":true,"db":"up"}.
 
-Phase 1 - Authentication
+Phase 1 - Authentication (done)
   - Create the client with Vite and the /api proxy.
   - Add express-session with connect-pg-simple and a Session table.
   - Configure passport-github2; create the user on first login.
   - Add requireAuth middleware and the sign-in screen.
   - Exit: sign in, reload, sign out, and sign in again without duplicates.
+  - Backend HTTP layer migrated from Express 5 to Hono 5 on Node.js;
+    express-session and Passport stay behind a Connect-style chain for
+    /api/auth routes.
 
 Phase 2 - Posts
   - POST /api/posts with server-side validation.
@@ -128,7 +139,7 @@ Phase 6 - Seed and polish
 Phase 7 - Deployment
   - Deploy server and database; run prisma migrate deploy.
   - Configure GitHub OAuth callback and session cookie for HTTPS.
-  - Build the client and serve it from Express.
+  - Build the client and serve it from the Hono Node server.
   - Exit: the complete flow works from the public URL with two accounts.
 
 7. END-TO-END VERIFICATION
@@ -158,7 +169,8 @@ Phase 7 - Deployment
 From server/:
   npm run dev          start the API with watch mode
   npm run build        prisma generate + tsc
-  npm start            run the compiled server (path fix pending)
+  npm start            run compiled server (dist/src/server.js)
+  npm test             node:test suite (listener/auth suite needs TEST_DATABASE_URL)
   npm run db:migrate   prisma migrate dev
   npm run db:deploy    prisma migrate deploy
   npm run db:studio    prisma studio
@@ -166,6 +178,6 @@ From server/:
   npm run fmt:check    oxfmt --check
   npx tsc --noEmit     typecheck after generating Prisma Client
 
-From client/ (once created):
+From client/:
   npm run dev
   npm run build
