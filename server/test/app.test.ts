@@ -1,11 +1,22 @@
-import type { HttpBindings } from '@hono/node-server';
+import type { RequestHandler } from 'express';
 
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { describe, it } from 'node:test';
+import request from 'supertest';
 
 import type { User } from '../generated/prisma/client.js';
 
-import { createApp } from '../src/app.js';
+const testSessionSecret = 'test-session-secret-with-enough-entropy';
+
+process.env.DATABASE_URL = 'postgresql://odin:odin@127.0.0.1:5432/odin_book_test';
+process.env.SESSION_SECRET = testSessionSecret;
+process.env.CLIENT_URL = 'http://localhost:3000';
+process.env.GITHUB_CLIENT_ID = 'test-client-id';
+process.env.GITHUB_CLIENT_SECRET = 'test-client-secret';
+process.env.GITHUB_CALLBACK_URL = 'http://localhost:4000/api/auth/github/callback';
+
+const { createApp } = await import('../src/app.js');
 
 const testUser: User = {
   id: 7,
@@ -17,13 +28,38 @@ const testUser: User = {
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
 };
 
-describe('Hono app', () => {
+const fakeGuard: RequestHandler = (req, _res, next) => {
+  req.user = testUser;
+  next();
+};
+
+function signedSessionCookie(sid: string): string {
+  const signature = createHmac('sha256', testSessionSecret)
+    .update(sid)
+    .digest('base64')
+    .replace(/=+$/, '');
+
+  return `connect.sid=${encodeURIComponent(`s:${sid}.${signature}`)}`;
+}
+
+describe('Express app', () => {
   it('GET /api/health returns 200 when the database check succeeds', async () => {
     const app = createApp(async () => {});
-    const response = await app.request('/api/health');
+    const response = await request(app).get('/api/health');
 
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { ok: true, db: 'up' });
+    assert.deepEqual(response.body, { ok: true, db: 'up' });
+  });
+
+  it('GET /api/health bypasses the session store even with a signed session cookie', async () => {
+    const app = createApp(async () => {});
+    const response = await request(app)
+      .get('/api/health')
+      .set('Cookie', signedSessionCookie('unreachable-session'));
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, { ok: true, db: 'up' });
+    assert.equal(response.headers['set-cookie'], undefined);
   });
 
   it('GET /api/health returns 503 when the database check fails', async () => {
@@ -35,10 +71,10 @@ describe('Hono app', () => {
     console.error = () => {};
 
     try {
-      const response = await app.request('/api/health');
+      const response = await request(app).get('/api/health');
 
       assert.equal(response.status, 503);
-      assert.deepEqual(await response.json(), { ok: false, db: 'down' });
+      assert.deepEqual(response.body, { ok: false, db: 'down' });
     } finally {
       console.error = originalError;
     }
@@ -46,19 +82,18 @@ describe('Hono app', () => {
 
   it('GET /api/auth/me returns 401 without an authenticated user', async () => {
     const app = createApp(async () => {});
-    const response = await app.request('/api/auth/me');
+    const response = await request(app).get('/api/auth/me');
 
     assert.equal(response.status, 401);
-    assert.deepEqual(await response.json(), { error: 'Unauthorized' });
+    assert.deepEqual(response.body, { error: 'Unauthorized' });
   });
 
   it('GET /api/auth/me returns only the public user fields', async () => {
-    const app = createApp(async () => {});
-    const bindings = { incoming: { user: testUser } } as unknown as HttpBindings;
-    const response = await app.request('/api/auth/me', undefined, bindings);
+    const app = createApp(async () => {}, fakeGuard);
+    const response = await request(app).get('/api/auth/me');
 
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
+    assert.deepEqual(response.body, {
       user: {
         id: testUser.id,
         username: testUser.username,
@@ -68,14 +103,15 @@ describe('Hono app', () => {
         createdAt: testUser.createdAt.toISOString(),
       },
     });
+    assert.equal('githubId' in response.body.user, false);
   });
 
   it('unknown routes return the JSON 404 response', async () => {
     const app = createApp(async () => {});
-    const response = await app.request('/api/false-route');
+    const response = await request(app).get('/api/false-route');
 
     assert.equal(response.status, 404);
-    assert.deepEqual(await response.json(), { error: 'Route not found' });
+    assert.deepEqual(response.body, { error: 'Route not found' });
   });
 
   it('unexpected errors return 500 without leaking the error', async () => {
@@ -83,17 +119,17 @@ describe('Hono app', () => {
     const originalError = console.error;
 
     console.error = () => {};
-    app.get('/test-error', () => {
-      throw new Error('secret internal detail');
-    });
 
     try {
-      const response = await app.request('/test-error');
-      const body = await response.text();
+      const response = await request(app)
+        .post('/api/health')
+        .set('Content-Type', 'application/json')
+        .send('{"broken":');
 
       assert.equal(response.status, 500);
-      assert.deepEqual(JSON.parse(body), { error: 'Server error' });
-      assert.equal(body.includes('secret internal detail'), false);
+      assert.deepEqual(response.body, { error: 'Server error' });
+      assert.equal(response.text.includes('broken'), false);
+      assert.equal(response.text.includes('JSON'), false);
     } finally {
       console.error = originalError;
     }
