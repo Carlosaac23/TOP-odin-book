@@ -1,9 +1,12 @@
-import { Hono } from 'hono';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import type { AppEnv } from './types/app-env.js';
+import express from 'express';
 
 import { prisma } from '../lib/prisma.js';
+import passport from './auth/passport.js';
+import { sessionMiddleware } from './auth/session.js';
 import { requireAuth } from './middleware/require-auth.js';
+import { createAuthRouter } from './routes/auth.js';
 
 export type DatabaseCheck = () => Promise<void>;
 
@@ -11,44 +14,40 @@ export const checkDatabase: DatabaseCheck = async () => {
   await prisma.$queryRaw`SELECT 1`;
 };
 
-export function createApp(checkDb: DatabaseCheck = checkDatabase) {
-  const app = new Hono<AppEnv>();
+export function createApp(
+  checkDb: DatabaseCheck = checkDatabase,
+  authGuard: RequestHandler = requireAuth
+) {
+  const app = express();
 
-  app.get('/api/health', async c => {
+  app.use(express.json());
+
+  app.get('/api/health', async (_req: Request, res: Response) => {
     try {
       await checkDb();
 
-      return c.json({ ok: true, db: 'up' });
+      res.json({ ok: true, db: 'up' });
     } catch (error) {
       console.error('Health check failed:', error);
-
-      return c.json({ ok: false, db: 'down' }, 503);
+      res.status(503).json({ ok: false, db: 'down' });
     }
   });
 
-  app.get('/api/auth/me', requireAuth, c => {
-    const user = c.get('user');
+  app.use(
+    '/api/auth',
+    sessionMiddleware,
+    passport.initialize(),
+    passport.session(),
+    createAuthRouter(authGuard)
+  );
 
-    return c.json({
-      user: {
-        id: user.id,
-        username: user.username,
-        displayName: user.displayName,
-        bio: user.bio,
-        avatarUrl: user.avatarUrl,
-        createdAt: user.createdAt,
-      },
-    });
+  app.use((_req: Request, res: Response) => {
+    res.status(404).json({ error: 'Route not found' });
   });
 
-  app.notFound(c => {
-    return c.json({ error: 'Route not found' }, 404);
-  });
-
-  app.onError((error, c) => {
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     console.error(error);
-
-    return c.json({ error: 'Server error' }, 500);
+    res.status(500).json({ error: 'Server error' });
   });
 
   return app;

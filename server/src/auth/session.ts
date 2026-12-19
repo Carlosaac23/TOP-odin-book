@@ -41,19 +41,3 @@ export const sessionMiddleware = session({
 export async function closeSessionStore(): Promise<void> {
   await pool.end();
 }
-
-export function sessionCookieClearHeader(): string {
-  const parts = [
-    `${SESSION_COOKIE_NAME}=`,
-    `Path=${SESSION_COOKIE_PATH}`,
-    'Expires=Thu, 01 Jan 1970 00:00:00 GMT',
-    'HttpOnly',
-    'SameSite=Lax',
-  ];
-
-  if (process.env.NODE_ENV === 'production') {
-    parts.push('Secure');
-  }
-
-  return parts.join('; ');
-}
