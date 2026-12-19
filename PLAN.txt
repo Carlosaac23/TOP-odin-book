@@ -1,5 +1,5 @@
 ODIN BOOK - IMPLEMENTATION PLAN
-Last updated: 2026-12-16
+Last updated: 2026-12-18
 Repository: TOP-odin-book
 
 1. STATUS
@@ -9,10 +9,10 @@ Repository: TOP-odin-book
 - Phase 1 authentication is complete: GitHub OAuth, express-session with
   connect-pg-simple sessions, Passport GitHub strategy, logout, and the React
   client login/home pages.
-- The HTTP API now runs on Hono 5 through @hono/node-server. Express was
-  removed from server dependencies. Passport and express-session remain behind
-  the Connect-style auth chain in server/src/auth/node-chain.ts; routes outside
-  /api/auth go straight to Hono.
+- The HTTP API runs on Express 5 (server/src/app.ts and server/src/server.ts).
+  express-session and Passport middleware are mounted only on the /api/auth
+  router in server/src/routes/auth.ts, so /api/health bypasses the session
+  store.
 - Pending: posts, follows, comments, likes, seed data, remaining client UI,
   and deployment.
 - Known issues:
@@ -36,19 +36,20 @@ A private social feed. Visitors see only the sign-in page.
 3. ARCHITECTURE
 ---------------
 client/   React 19 + Vite 8 + TypeScript 7
-server/   Hono 5 on Node.js + Prisma 7 + TypeScript 7 + PostgreSQL (Neon)
+server/   Express 5 on Node.js + Prisma 7 + TypeScript 7 + PostgreSQL (Neon)
 - Each package has its own package.json; no root workspace.
 - Development: client on :3000, server on :4000.
 - Vite proxies /api to http://localhost:4000, so cookies stay same-origin.
 - Server uses pooled DATABASE_URL; Prisma CLI uses direct DIRECT_URL.
 - .env is loaded by Node (server) and by prisma7.config.ts (Prisma CLI).
   Do not add dotenv.
-- server/src/http-server.ts owns the single Node listener. Requests under
-  /api/auth run the Connect-style session and Passport chain first; the
-  remaining requests, including /api/health, go directly to Hono via
-  @hono/node-server and get the authenticated user through typed bindings.
-- Production: serve client/dist from the Hono Node server so the app deploys
-  as one service.
+- server/src/server.ts starts Express directly with app.listen. In
+  server/src/app.ts, express.json() and GET /api/health run without session
+  middleware; /api/auth/* passes through express-session and Passport in
+  server/src/routes/auth.ts. Unknown routes return JSON 404 and errors return
+  JSON 500.
+- Production: serve client/dist from the Express server so the app deploys as
+  one service.
 
 4. DATA MODEL
 -------------
@@ -105,9 +106,8 @@ Phase 1 - Authentication (done)
   - Configure passport-github2; create the user on first login.
   - Add requireAuth middleware and the sign-in screen.
   - Exit: sign in, reload, sign out, and sign in again without duplicates.
-  - Backend HTTP layer migrated from Express 5 to Hono 5 on Node.js;
-    express-session and Passport stay behind a Connect-style chain for
-    /api/auth routes.
+  - express-session and Passport middleware are scoped to /api/auth in the
+    Express 5 router; /api/health bypasses the session store.
 
 Phase 2 - Posts
   - POST /api/posts with server-side validation.
@@ -139,7 +139,7 @@ Phase 6 - Seed and polish
 Phase 7 - Deployment
   - Deploy server and database; run prisma migrate deploy.
   - Configure GitHub OAuth callback and session cookie for HTTPS.
-  - Build the client and serve it from the Hono Node server.
+  - Build the client and serve it from the Express server.
   - Exit: the complete flow works from the public URL with two accounts.
 
 7. END-TO-END VERIFICATION
@@ -170,7 +170,7 @@ From server/:
   npm run dev          start the API with watch mode
   npm run build        prisma generate + tsc
   npm start            run compiled server (dist/src/server.js)
-  npm test             node:test suite (listener/auth suite needs TEST_DATABASE_URL)
+  npm test             node:test + supertest suite (auth suite needs TEST_DATABASE_URL)
   npm run db:migrate   prisma migrate dev
   npm run db:deploy    prisma migrate deploy
   npm run db:studio    prisma studio
