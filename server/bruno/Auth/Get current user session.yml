@@ -1,0 +1,46 @@
+info:
+  name: Get current user session
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/auth/me"
+  headers:
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const cookieHeader = req.getHeader("Cookie")
+        const hasSessionCookie = cookieHeader?.includes("connect.sid=")
+
+        if (hasSessionCookie) {
+            test("con cookie: responde 200", () => {
+              expect(res.getStatus()).to.equal(200);
+            });
+
+            test("con cookie: devuelve el usuario", () => {
+              const body = res.getBody();
+              expect(body.user).to.be.an("object");
+              expect(body.user.username).to.be.a("string").and.not.empty;
+            });
+          } else {
+            test("sin cookie: responde 401", () => {
+              expect(res.getStatus()).to.equal(401);
+            });
+
+            test("sin cookie: error Unauthorized", () => {
+              expect(res.getBody().error).to.equal("Unauthorized");
+            });
+          }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
