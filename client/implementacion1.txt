@@ -1,0 +1,291 @@
+ODIN BOOK — FRONTEND REDESIGN PLAN (PHASE 1)
+
+1. GOAL AND SCOPE
+
+Rebuild the client as a distinctive community product with the visual language
+of a printed book, without losing the existing GitHub authentication flow or
+the current API contract. The redesign covers the access cover, the signed-in
+layout, the component system, motion, and the form architecture.
+
+In scope:
+- Visual system, typography, palette, layout, and responsive behavior.
+- shadcn/ui with Base UI primitives, Tailwind CSS v4, and Inter.
+- Clerk for sign-in and sign-up, styled to match the book identity.
+- React Hook Form for application-owned forms.
+- Motion and interaction polish following the Emil Kowalski skills.
+
+Out of scope for this phase:
+- Feed, post, comment, follow, and like endpoints. Layouts for them are built
+  against clearly labeled sample data until their APIs exist.
+- Deployment, domains, and email templates.
+- A dark theme. The book identity is paper-based; dark mode is a later
+  decision, not an automatic variant.
+
+2. VERIFIED BASELINE
+
+The client currently has no router, no CSS framework, and no component
+library. `src/App.tsx` renders a loading state, an error state, a login page,
+or the home page based on `useCurrentUser()`. `src/pages/login-page.tsx` is a
+link to `/api/auth/github`. `src/pages/home-page.tsx` prints the username and
+a logout button. `src/index.css` is empty. Data fetching uses TanStack Query
+and Zustand; `src/lib/api.ts` calls relative `/api` paths. Vite runs on port
+3000 and proxies `/api` to `http://localhost:4000`.
+
+Server auth today is Passport with GitHub OAuth and a PostgreSQL-backed
+express-session. `GET /api/auth/me` returns `{ user }` with id, username,
+displayName, bio, avatarUrl, and createdAt, or 401. The client must keep
+working during the visual rebuild, so the redesign does not wait for the
+Clerk backend cutover.
+
+Versions verified during planning: shadcn 4.24.1 (Base UI is the default
+base), tailwindcss 4.3.5, @base-ui/react 1.10.0, react-hook-form 7.94.0,
+@clerk/react 6.22.4, @clerk/express 2.1.112, @clerk/elements 0.24.13. Recheck
+the latest stable releases before installing and record the resolved versions
+in client/package-lock.json. Clerk requires Node.js 20.9 or later.
+
+3. DESIGN DIRECTION
+
+Subject: a community almanac. Members write entries, follow other members,
+and read a daily page. The interface should feel typeset, not skinned: rules,
+margins, folios, and small caps carry the hierarchy instead of cards, shadows,
+and gradients.
+
+Palette (light only):
+- Paper: warm ivory base for the page, a slightly deeper tone for insets.
+- Ink: near-black brown for body text, with a softer ink for metadata.
+- Rule: low-contrast warm gray for hairlines and dividers.
+- Olive: primary action and active state, dark enough for white text.
+- Seal: a single muted red reserved for destructive actions and errors.
+Define these as semantic CSS variables in `src/index.css` and expose them to
+Tailwind through `@theme inline`. Never hardcode hex values in components.
+
+Typography:
+- Inter Variable as the only family, loaded locally through `@fontsource`
+  or `@fontsource-variable` to avoid a render-blocking third-party request.
+  If a serif is added later for entry titles, it must be a deliberate second
+  decision, not a default.
+- Editorial hierarchy comes from size, weight, tracking, case, and measure:
+  tight tracking on display sizes, wide tracking on small-caps labels,
+  a 60–70 character measure for body copy, and tabular numerals for counts.
+- Use real typographic characters and hanging punctuation where it helps.
+  Avoid faux small caps, letter-spaced lowercase body text, and justified
+  text with rivers.
+
+Layout, translated from the reference:
+- A masthead with the wordmark, a double rule, and the current section.
+- A left index column listing sections with folio numbers.
+- A central column for the daily entries, separated by hairlines.
+- A right margin for the community panel and member activity.
+- Breakpoints: three columns at 1280px and above, two columns at 768px with
+  the community panel moved below the entries, one column below 768px with
+  the index available from a sheet.
+
+Avoid the templated look: no purple gradients, no floating glass cards, no
+oversized rounded corners, no icon in every heading, no centered hero copy.
+The page should read as a printed page that happens to be interactive.
+
+4. STACK AND SETUP
+
+- Tailwind CSS v4 through `@tailwindcss/vite`. Replace `src/index.css` with
+  `@import "tailwindcss"`, the theme tokens, and the base layer.
+- shadcn CLI initialized for an existing Vite project with the Base UI base:
+  add the `@/*` alias to `tsconfig.json`, `tsconfig.app.json`, and
+  `vite.config.ts`, then run `npx shadcn@latest init -b base`. Do not replace
+  the existing Vite proxy configuration.
+- Components to add: button, input, label, field, textarea, avatar, separator,
+  skeleton, dialog, dropdown-menu, tooltip, badge. Add more only when a screen
+  needs them; unused registry code is still code to maintain.
+- `src/lib/utils.ts` with the standard `cn` helper. Component files live in
+  `src/components/ui/` and keep the generated structure so future shadcn
+  updates remain applicable.
+- Keep Oxlint and Oxfmt. Extend the Oxlint configuration only if the new
+  component conventions require it, never by disabling rules.
+
+Dependencies, client only:
+
+  tailwindcss, @tailwindcss/vite     styling and Vite integration
+  @clerk/react                       ClerkProvider and browser session
+  @clerk/elements                    custom sign-in and sign-up flows
+  react-hook-form                    application-owned forms
+  @fontsource-variable/inter         local Inter variable font
+  shadcn registry also installs: @base-ui/react, class-variance-authority,
+  clsx, tailwind-merge, lucide-react
+
+Install these in client/. The server does not use Tailwind, shadcn, or any
+Clerk browser package.
+
+Client environment:
+- client/.env holds VITE_CLERK_PUBLISHABLE_KEY only. Vite inlines VITE_
+  variables into the bundle, so this file must never hold a secret.
+- client/.env.example documents the variable with a placeholder and is
+  committed; client/.env stays ignored by the root .gitignore.
+- The client keeps calling relative /api paths. The Vite proxy owns the API
+  origin, so no API base URL variable is introduced.
+
+Server dependencies and environment (deferred to the Clerk cutover):
+- Install @clerk/express in server/ only when the backend phase is approved.
+  No other package change is required for Clerk.
+- server/.env adds CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY. Keep the
+  existing CLIENT_URL, which supplies the authorized parties list.
+- Prisma receives the clerkId and nullable githubId migration in that phase.
+- Update server/.env.example in the same change. The secret stays out of the
+  client bundle and out of Git.
+
+Order: install the client dependencies before the access cover, and defer the
+server package and variables until the cutover is approved.
+
+5. AUTHENTICATION WITH CLERK
+
+Frontend:
+- Wrap the app in `ClerkProvider` in `src/main.tsx` with
+  `VITE_CLERK_PUBLISHABLE_KEY`, and keep TanStack Query outside or inside
+  consistently with the existing provider order.
+- Build the access cover with Clerk Elements (`@clerk/elements/sign-in` and
+  `/sign-up`) so the form is real HTML inside our typography. Elements is
+  still 0.x, so isolate it behind `src/features/auth/` and keep the prebuilt
+  `<SignIn />`/`<SignUp />` with `appearance` as the fallback if an Elements
+  release breaks.
+- Configure GitHub as the primary connection and email/password as the
+  secondary path if the product wants it. Decide this before styling the
+  cover, because it changes the number of steps and the copy.
+- Local development uses `VITE_CLERK_PUBLISHABLE_KEY` in `client/.env`; the
+  key is public by design. Never place `CLERK_SECRET_KEY` in the client.
+
+Backend (separate approval, after the visual phase):
+- Add `clerkId String? @unique` to `User` and make `githubId` optional so
+  existing rows remain valid. Keep the local integer id as the foreign key
+  used by posts, comments, likes, and follows.
+- Resolve the local user from the Clerk user id on each request. Link an
+  existing account only by a verified provider identity, meaning the Clerk
+  external account whose `providerUserId` equals the stored `githubId`.
+  Never link accounts by email or username alone.
+- `GET /api/auth/me` keeps its current response shape and 401 behavior, now
+  resolved from the Clerk session. Logout becomes a client `signOut()` plus
+  a server endpoint that clears any remaining local session state.
+- Keep Passport and express-session until the Clerk flow is verified in
+  staging. Removing them is a cutover decision, not a styling decision, and
+  it contradicts the earlier instruction to keep them; confirm it explicitly.
+- Production requires the same site as the API or a Clerk proxy so the
+  session cookie is sent to `/api`. Configure `authorizedParties` for the
+  real origins and keep the logout origin check.
+
+6. REACT HOOK FORM BOUNDARIES
+
+Clerk owns credential state, validation, and session creation. Wrapping Clerk
+inputs in React Hook Form duplicates state and can desynchronize the flow, so
+React Hook Form is not used for the credential submission itself.
+
+React Hook Form is used for:
+- Profile completion after sign-up: username, display name, bio, with server
+  errors mapped back to fields.
+- The entry composer and comment form once those endpoints exist.
+- Any settings form.
+
+Rules for every React Hook Form form:
+- Validate on submit and revalidate on change after the first error.
+- Show field errors next to the field, linked with `aria-describedby`, and
+  move focus to the first invalid field.
+- Disable the submit button only while submitting, not for untouched forms.
+- Map server validation errors to fields; show non-field errors in an
+  `aria-live` region.
+- Keep one `useForm` per form, no global form store.
+
+7. COMPONENT AND FILE MAP
+
+  client/src/
+    components/
+      ui/                  shadcn-generated primitives
+      layout/              masthead, index-nav, page-frame, community-panel
+      auth/                access-cover, clerk-appearance, auth-error
+      entries/             entry-list, entry-card, entry-skeleton
+      feedback/            empty-state, inline-error, loading-rule
+    features/
+      auth/                Clerk Elements flows and their copy
+      profile/             profile form
+    hooks/                 existing hooks, plus use-media-query if needed
+    lib/                   api, query-client, utils, formatting
+    pages/                 home-page, login-page, sign-up-page
+    styles/                tokens, base, typography
+    stores/                existing auth store, reduced to UI state
+
+Naming stays kebab-case. Route-level pages stay thin; layout and data
+composition live in components.
+
+8. PAGE-BY-PAGE WORK
+
+Access cover (`/login`, `/sign-up`):
+- Masthead wordmark, double rule, an epigraph line, and the form set as a
+  title page. One primary action, GitHub, plus the credential path if enabled.
+- Errors read as a printed erratum: inline, quiet, specific. No red banners.
+- The cover must survive a 320px viewport without horizontal scroll and
+  without shrinking tap targets below 44px.
+
+Signed-in home:
+- Masthead with the member's name, folio, and a compact account menu.
+- Index column with section links and counts; entries column with the
+  composer placeholder and sample entries; community column with member
+  suggestions and recent activity.
+- Empty states are typeset invitations, not illustrations with a button.
+- Skeletons mirror the final line lengths so loading does not shift layout.
+
+Responsive behavior:
+- The index collapses into a sheet below 768px, opened from the masthead.
+- The community panel moves below the entries at 768–1279px.
+- No horizontal scrolling at 360, 768, or 1440px, including long usernames,
+  long words, and unbreakable URLs.
+
+9. MOTION
+
+Apply the animate and emil-design-eng skills; keep motion functional.
+- Press feedback on buttons and links: 100–160ms, transform and opacity only.
+- Hover and focus transitions: 120–150ms with a standard ease-out curve.
+- Sheet: enter 240ms, exit 180ms, spring-based drag with interruption, and
+  focus returned to the trigger on close.
+- Menus and tooltips open from their trigger, with a short origin-aware
+  scale and fade; never from the center of the screen.
+- Skeletons crossfade to content in 150ms; no layout animation on the feed.
+- No route transition animation, no scroll-triggered reveals, no animation on
+  keyboard-driven navigation.
+- Respect `prefers-reduced-motion`: remove transforms and keep only opacity
+  changes under 100ms.
+
+10. ACCESSIBILITY AND CONTENT
+
+- Landmarks: header, nav, main, complementary, footer. One h1 per page.
+- Visible focus ring on every interactive element, 2px with offset, using
+  the olive token against paper.
+- Contrast at least 4.5:1 for body text and 3:1 for large text and borders
+  that carry meaning. Verify the muted ink token, not just the primary ink.
+- Sheet and dialogs trap focus, close on Escape, and restore focus.
+- Forms: labels always visible, errors announced, no placeholder labels.
+- Copy is concrete and short. Empty states say what will appear and why.
+- The layout works at 200% zoom and with a 320px viewport.
+
+11. VERIFICATION
+
+- `npm run lint`, `npm run build`, and a type check in `client/`.
+- Visual checks at 360, 768, 1024, and 1440px against the reference image.
+- Keyboard-only pass: skip link, masthead, index sheet, forms, account menu.
+- Reduced-motion pass and a slow-network pass for layout shift.
+- Real flow: Clerk sign-in with GitHub, session persistence on reload,
+  `/api/auth/me`, and logout. The existing Passport flow must keep working
+  until the backend cutover is approved.
+- No new console errors or failed network requests in the browser.
+
+12. RISKS AND OPEN DECISIONS
+
+- Clerk Elements is 0.x. Keep the prebuilt components as a fallback and do
+  not spread Elements imports outside the auth feature.
+- Clerk introduces a vendor dependency and a second identity source during
+  the transition. The linking rule above is the safety boundary.
+- Existing users must not lose their profiles. Require a staging test with a
+  real pre-existing account before removing Passport.
+- Inter alone may feel plain for entry titles. If the result reads as a
+  dashboard, revisit the type pairing rather than adding decoration.
+- Sample data must be labeled and removed before any endpoint ships.
+
+Open decisions:
+- GitHub-only access or GitHub plus email/password.
+- Clerk Elements or prebuilt components with `appearance`.
+- Keep express-session during the transition or move to Clerk-only sessions.
+- Whether a serif is allowed for entry titles.
