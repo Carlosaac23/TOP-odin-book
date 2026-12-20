@@ -1,0 +1,33 @@
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.wordmark {
+  font-size: clamp(2.75rem, 7vw, 5.75rem);
+  font-weight: 750;
+  line-height: 0.95;
+  letter-spacing: -0.075em;
+}
+
+.display-title {
+  font-size: clamp(2.5rem, 6vw, 4.75rem);
+  font-weight: 550;
+  line-height: 1.06;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+
+.reading-copy {
+  max-width: 66ch;
+  font-size: 0.9375rem;
+  line-height: 1.8;
+  hanging-punctuation: first last;
+}
+
+.folio {
+  font-variant-numeric: tabular-nums;
+}

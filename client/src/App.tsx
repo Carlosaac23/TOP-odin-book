@@ -3,6 +3,12 @@ import { useEffect } from "react";
 import { useCurrentUser } from "./hooks/use-current-user.ts";
 import HomePage from "./pages/home-page.tsx";
 import LoginPage from "./pages/login-page.tsx";
+import SignUpPage from "./pages/sign-up-page";
+import { LoadingRule } from "@/components/feedback/loading-rule";
+import { InlineError } from "@/components/feedback/inline-error";
+import { PageFrame } from "@/components/layout/page-frame";
+import { Masthead } from "@/components/layout/masthead";
+import { Button } from "@/components/ui/button";
 
 function replacePath(pathname: string) {
   if (window.location.pathname !== pathname) {
@@ -15,7 +21,7 @@ export default function App() {
 
   useEffect(() => {
     if (state.status === "signed-out") {
-      replacePath("/login");
+      if (window.location.pathname !== "/sign-up") replacePath("/login");
     }
 
     if (state.status === "signed-in") {
@@ -24,15 +30,28 @@ export default function App() {
   }, [state.status]);
 
   if (state.status === "loading") {
-    return <p>Loading…</p>;
+    return <LoadingRule />;
   }
 
   if (state.status === "error") {
-    return <p>Something went wrong.</p>;
+    return (
+      <PageFrame>
+        <Masthead />
+        <main id="main-content" tabIndex={-1} className="max-w-xl py-16">
+          <h1 className="mb-5 text-3xl font-medium tracking-tight">A page out of place.</h1>
+          <InlineError>
+            We couldn't open your session. Check the connection and try again.
+          </InlineError>
+          <Button className="mt-6" onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+        </main>
+      </PageFrame>
+    );
   }
 
   if (state.status === "signed-out") {
-    return <LoginPage />;
+    return window.location.pathname === "/sign-up" ? <SignUpPage /> : <LoginPage />;
   }
 
   return <HomePage user={state.user} />;

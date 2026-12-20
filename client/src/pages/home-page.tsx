@@ -1,22 +1,35 @@
-import { useLogout } from "../hooks/use-logout.ts";
-import type { CurrentUser } from "../lib/api.ts";
-import { useAuthStore } from "../stores/auth-store.ts";
+import type { CurrentUser } from "@/lib/api";
+import { Masthead } from "@/components/layout/masthead";
+import { PageFrame } from "@/components/layout/page-frame";
+import { IndexNav } from "@/components/layout/index-nav";
+import { CommunityPanel } from "@/components/layout/community-panel";
+import { EntryList } from "@/components/entries/entry-list";
+import { EntryComposer } from "@/features/entries/entry-composer";
 
-interface HomePageProps {
-  user: CurrentUser;
-}
-
-export default function HomePage({ user }: HomePageProps) {
-  const logout = useLogout();
-  const isSigningOut = useAuthStore((state) => state.isSigningOut);
-
+export default function HomePage({ user }: { user: CurrentUser }) {
   return (
-    <main>
-      <h1>Home</h1>
-      <p>Signed in as {user.username}</p>
-      <button type="button" onClick={() => logout.mutate()} disabled={isSigningOut}>
-        {isSigningOut ? "Signing out…" : "Logout"}
-      </button>
-    </main>
+    <PageFrame>
+      <Masthead user={user} />
+      <div className="book-grid gap-y-10 pt-8 md:pt-10">
+        <div className="book-index pr-5">
+          <IndexNav />
+        </div>
+        <main id="main-content" tabIndex={-1} className="book-entries entry-content">
+          <div className="mb-8">
+            <p className="eyebrow mb-3 text-olive">A few good words, every day.</p>
+            <h1 className="text-4xl font-medium tracking-[-0.05em] md:text-5xl">The daily page.</h1>
+            <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+              Take your time. There’s something worth reading here.
+            </p>
+          </div>
+          <EntryComposer />
+          <EntryList />
+          <p className="border-y py-6 text-center text-xs text-ink-soft">
+            You’ve reached the end of this sample edition.
+          </p>
+        </main>
+        <CommunityPanel />
+      </div>
+    </PageFrame>
   );
 }

@@ -11,8 +11,9 @@ export function useLogout() {
 
   return useMutation({
     mutationFn: logout,
-    onMutate: () => {
+    onMutate: async () => {
       setSigningOut(true);
+      await queryClient.cancelQueries({ queryKey: currentUserQueryKey });
     },
     onSuccess: () => {
       queryClient.setQueryData(currentUserQueryKey, null);
