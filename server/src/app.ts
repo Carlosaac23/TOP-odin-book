@@ -1,6 +1,5 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { clerkMiddleware } from '@clerk/express';
 import express from 'express';
 
 import { prisma } from '../lib/prisma.js';
@@ -21,7 +20,6 @@ export function createApp(
 ) {
   const app = express();
 
-  app.use(clerkMiddleware());
   app.use(express.json());
 
   app.get('/api/health', async (_req: Request, res: Response) => {

@@ -23,7 +23,6 @@
     "test": "node --env-file-if-exists=.env --import tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "@clerk/express": "^2.1.112",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "connect-pg-simple": "^10.0.0",

@@ -6,17 +6,11 @@ import "./index.css";
 
 import App from "./App.tsx";
 import { queryClient } from "./lib/query-client.ts";
-import { ClerkProvider } from "@clerk/react";
-// import { AuthProvider } from "./features/auth/clerk-auth";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {/* <AuthProvider> */}
-    <ClerkProvider>
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>
-    </ClerkProvider>
-    {/* </AuthProvider> */}
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>
   </StrictMode>,
 );
