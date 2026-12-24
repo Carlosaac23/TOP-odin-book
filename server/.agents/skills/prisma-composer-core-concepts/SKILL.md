@@ -1,8 +1,8 @@
 ---
 name: prisma-composer-core-concepts
 metadata:
-  library: "@prisma/composer"
-  library_version: "0.47.0"
+  library: '@prisma/composer'
+  library_version: '0.47.0'
   version: 2026.9.1
 description: >-
   Use when deploying or managing an app that uses Prisma Composer
@@ -51,8 +51,18 @@ import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
   deploy: config('shop', {
-    api: service({ dir: './api', install: 'npm ci', build: 'npm run build', start: 'node dist/server.js' }),
-    web: service({ dir: './web', install: 'npm ci', build: 'npm run build', start: 'node dist/server.js' }),
+    api: service({
+      dir: './api',
+      install: 'npm ci',
+      build: 'npm run build',
+      start: 'node dist/server.js',
+    }),
+    web: service({
+      dir: './web',
+      install: 'npm ci',
+      build: 'npm run build',
+      start: 'node dist/server.js',
+    }),
   }),
 });
 ```
@@ -78,13 +88,13 @@ export default definePrismaConfig({
 Everything you author is a declaration: plain data describing a piece of the
 app, executing nothing when imported. Three node kinds exist:
 
-| Kind | Declared with | Purpose |
-| --- | --- | --- |
-| Service | `compute()` | A running unit of your code; atomic, Composer sees only its boundary |
-| Resource | `rawPostgres()`, `bucket()` | A stateful managed dependency |
-| Resource: public URL | `publicUrl()` | Makes one service reachable from the internet at one hostname; depends on the service's exposed HTTP interface and exposes nothing |
-| Module | `module()` | A grouping boundary; runs no code of its own, depends on and exposes typed interfaces; its builder receives `deps`, `input`, `environment` and `provision` |
-| App root | `appRoot()` | The outermost module, the entry's default export; no `deps` or `expose`, and nothing can provision it; its builder receives `input`, `environment` and `provision` |
+| Kind                 | Declared with               | Purpose                                                                                                                                                            |
+| -------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Service              | `compute()`                 | A running unit of your code; atomic, Composer sees only its boundary                                                                                               |
+| Resource             | `rawPostgres()`, `bucket()` | A stateful managed dependency                                                                                                                                      |
+| Resource: public URL | `publicUrl()`               | Makes one service reachable from the internet at one hostname; depends on the service's exposed HTTP interface and exposes nothing                                 |
+| Module               | `module()`                  | A grouping boundary; runs no code of its own, depends on and exposes typed interfaces; its builder receives `deps`, `input`, `environment` and `provision`         |
+| App root             | `appRoot()`                 | The outermost module, the entry's default export; no `deps` or `expose`, and nothing can provision it; its builder receives `input`, `environment` and `provision` |
 
 Nodes connect through typed **interfaces**: `deps` declares what a node depends on, `expose` declares what it exposes. Wiring happens in a Module's builder via `provision()`, and the app root, built with `appRoot()` and handed to the CLI, is the App:
 
@@ -143,9 +153,9 @@ client back from `load()`.
 
 ## Two channels: dependencies and input
 
-| The value is… | Declare | Provide | Read |
-| --- | --- | --- | --- |
-| produced by another node | `deps: { db: rawPostgres() }` | wire at `provision()` | `load()` |
+| The value is…                        | Declare                         | Provide                                                                                                  | Read      |
+| ------------------------------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------- | --------- |
+| produced by another node             | `deps: { db: rawPostgres() }`   | wire at `provision()`                                                                                    | `load()`  |
 | anything else (config or credential) | one field of the `input` schema | bind at `provision()`: literal, root input field, platform variable node's value, or a `resolve()` value | `input()` |
 
 The service declares its whole incoming configuration, plain values and credentials together, as **one [Standard Schema](https://standardschema.dev)** (arktype is the house choice). A credential is a field typed as `secretString()` from `@prisma/composer/arktype` (or `@prisma/composer/zod` for a Zod schema; the app installs `arktype` 2 or `zod` 4 itself, and Composer uses that copy); conditional legality ("no stripe key unless billing is on") is an ordinary schema union. The binding at `provision()` mirrors the schema's shape.
@@ -156,10 +166,14 @@ A value you supply, rather than write in code, arrives in one of two ways:
 - **A value the service reads at boot** is a **platform variable node**, provisioned in the app root: `provision(variable({ name: 'EMAIL_FROM' }))` for a plain value, `provision(variable.secret({ name: 'STRIPE_SECRET_KEY' }))` for a secret. `provision()` returns the value with `id`, the node's address, on it; pass it down through module inputs to the services that read it. The node names the variable and never carries its value; the operator sets the value on the platform.
 
 ```ts
-export default appRoot('shop', { input: type({ EMAIL_FROM: 'string' }) }, ({ input, provision }) => {
-  const stripeKey = provision(variable.secret({ name: 'STRIPE_SECRET_KEY' }));
-  provision(billing, { input: { from: input.EMAIL_FROM, stripeKey } });
-});
+export default appRoot(
+  'shop',
+  { input: type({ EMAIL_FROM: 'string' }) },
+  ({ input, provision }) => {
+    const stripeKey = provision(variable.secret({ name: 'STRIPE_SECRET_KEY' }));
+    provision(billing, { input: { from: input.EMAIL_FROM, stripeKey } });
+  }
+);
 ```
 
 **Only `appRoot()` can provision a platform variable node.** A variable's name is one space per deployed app, and the root is the app. In a `module()` body (a nested module or a `module()` root) `provision(variable(…))` fails to compile, with an error naming `appRoot()`. A module that needs the value declares a field in its `input`. The node creates nothing on the platform and stays out of the application topology and the deploy report; the loaded graph lists it and, in `graph.valueReads`, each service that reads it. Its default id is the name in camel case (`EMAIL_FROM` is `shop.emailFrom`); two nodes whose names give one id fail with an error naming both, so pass `{ id }`.
@@ -315,10 +329,10 @@ for one run), and registers extensions (`prismaCloud()`, `nodeBuild()`,
 backend (`prismaState()`):
 
 ```ts
+import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 // prisma.config.ts
 import { defineConfig } from '@prisma/composer/config';
 import { nodeBuild } from '@prisma/composer/node/control';
-import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
 import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
@@ -614,8 +628,10 @@ that surprise:
 
    ```ts
    const attached = await log({ entry: 'module.ts', config, tail: 20, signal });
-   if (attached.ok) for await (const { service, line } of attached.value.lines) console.log(service, line);
+   if (attached.ok)
+     for await (const { service, line } of attached.value.lines) console.log(service, line);
    ```
+
    Don't hard-code a local port; ports differ per directory. `prisma dev url
    <address>` (run in the same directory as `dev`; `--environment`, default `dev`, picks the copy; the address's first segment names the app, and no entry is loaded) prints where a running node
    answers: a service's `http://localhost:<port>`, a database's connection
@@ -664,6 +680,7 @@ that surprise:
    app, including one an earlier `--detach` left running (a failed redeploy
    has already replaced that service's process), and exits non-zero: fix the
    build and run `prisma dev --detach` again.
+
 4. `dev` watches `prisma.config.ts` and the files it imports. An edit to
    `prisma.config.ts`, an inline `app` included, restarts `dev` by itself in a
    new process: services stop and start again with the new file; emulators,
@@ -699,9 +716,9 @@ Cloud deployment and local apps without Postgres never load this runtime.
 A test decides what `load()` and `input()` return, never by editing the code
 under test.
 
-| You want to… | Use | From |
-| --- | --- | --- |
-| Test a page / action / handler in isolation | `mockService` | `@prisma/composer/testing` |
+| You want to…                                               | Use                | From                                    |
+| ---------------------------------------------------------- | ------------------ | --------------------------------------- |
+| Test a page / action / handler in isolation                | `mockService`      | `@prisma/composer/testing`              |
 | Run the real boot + request path against a fake dependency | `bootstrapService` | `@prisma/composer-prisma-cloud/testing` |
 
 `mockService` returns a copy of the service whose `load()` yields your
@@ -734,13 +751,13 @@ contract.
 First-party Modules ship inside `@prisma/composer-prisma-cloud` and
 provision exactly like your own:
 
-| Import | What it provisions | Exposes |
-| --- | --- | --- |
-| `cron` from `/cron` | An always-on scheduler (it holds Compute's keep-awake guard) firing your schedule at your runner service; `input` on `cron()` binds the runner's input schema | nothing |
-| `storage` from `/storage` | An S3-backed blob store (own Postgres + minted credentials) | `store` |
-| `streams` from `/streams` | Durable append-only event streams over a `store` | `streams` |
-| `auth` from `/auth` | Signup, login, sessions, and JWT verification (Better Auth in one service, own database). `auth({ signUp: 'closed' })` makes Better Auth refuse self-service sign-up; operator-created accounts go through `admin.createUser({ email, name, password?, emailVerified? })` from a service wired to `admin` (it throws on a duplicate email and sends no mail); a signed-in user deletes their own account with Better Auth's `POST /api/auth/delete-user` through the proxy (password, or a session < 24 h old); operators delete with `admin.removeUser({ userId })`; either way your own rows follow your `auth:User` FK's `onDelete` (`Cascade` deletes them, `Restrict` refuses the deletion). Bind `input: { baseUrl }`, the public app origin: `serviceOrigin('<app>.<service>')`, a root input field or a literal. | `api`, `session`, `admin` |
-| `email` from `/email` | Transactional email with a stored outbox (own service and database). Bind `input: { deliveryMode, from, deliveryCredential }`; the credential with a platform secret's value (`provision(variable.secret({ name: 'EMAIL_DELIVERY_CREDENTIAL' }))` in the root), required even when `deliveryMode` is `none`. `deliveryMode` is one of `emailDeliveryModes`; bind a literal or a root input field declared from it (`type.enumerated(...emailDeliveryModes)`, `z.enum(emailDeliveryModes)`). | `send`, `outbox` |
+| Import                    | What it provisions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Exposes                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| `cron` from `/cron`       | An always-on scheduler (it holds Compute's keep-awake guard) firing your schedule at your runner service; `input` on `cron()` binds the runner's input schema                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | nothing                   |
+| `storage` from `/storage` | An S3-backed blob store (own Postgres + minted credentials)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `store`                   |
+| `streams` from `/streams` | Durable append-only event streams over a `store`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `streams`                 |
+| `auth` from `/auth`       | Signup, login, sessions, and JWT verification (Better Auth in one service, own database). `auth({ signUp: 'closed' })` makes Better Auth refuse self-service sign-up; operator-created accounts go through `admin.createUser({ email, name, password?, emailVerified? })` from a service wired to `admin` (it throws on a duplicate email and sends no mail); a signed-in user deletes their own account with Better Auth's `POST /api/auth/delete-user` through the proxy (password, or a session < 24 h old); operators delete with `admin.removeUser({ userId })`; either way your own rows follow your `auth:User` FK's `onDelete` (`Cascade` deletes them, `Restrict` refuses the deletion). Bind `input: { baseUrl }`, the public app origin: `serviceOrigin('<app>.<service>')`, a root input field or a literal. | `api`, `session`, `admin` |
+| `email` from `/email`     | Transactional email with a stored outbox (own service and database). Bind `input: { deliveryMode, from, deliveryCredential }`; the credential with a platform secret's value (`provision(variable.secret({ name: 'EMAIL_DELIVERY_CREDENTIAL' }))` in the root), required even when `deliveryMode` is `none`. `deliveryMode` is one of `emailDeliveryModes`; bind a literal or a root input field declared from it (`type.enumerated(...emailDeliveryModes)`, `z.enum(emailDeliveryModes)`).                                                                                                                                                                                                                                                                                                                              | `send`, `outbox`          |
 
 `bucket()` (imported alongside `rawPostgres`) is a raw S3-compatible bucket:
 the dependency end receives `{ url, bucket, accessKeyId, secretAccessKey }`,

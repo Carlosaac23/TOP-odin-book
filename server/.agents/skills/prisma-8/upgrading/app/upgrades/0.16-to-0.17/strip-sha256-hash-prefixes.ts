@@ -105,7 +105,7 @@ function sortKeys(value: unknown): unknown {
   }
   const sorted: Record<string, unknown> = Object.create(null);
   for (const [key, entry] of Object.entries(value).sort(([a], [b]) =>
-    a < b ? -1 : a > b ? 1 : 0,
+    a < b ? -1 : a > b ? 1 : 0
   )) {
     sorted[key] = sortKeys(entry);
   }
@@ -249,7 +249,7 @@ async function processPackage(manifestPath: string): Promise<Result[]> {
     parsed = JSON.parse(raw);
   } catch (error) {
     throw new Error(
-      `${manifestPath}: not valid JSON (${error instanceof Error ? error.message : String(error)})`,
+      `${manifestPath}: not valid JSON (${error instanceof Error ? error.message : String(error)})`
     );
   }
   if (!isJsonObject(parsed)) {
@@ -301,8 +301,8 @@ async function processPackage(manifestPath: string): Promise<Result[]> {
     await emit(
       manifestPath,
       raw,
-      replaceMigrationHash(strippedManifestRaw, strippedOldHash, newHash),
-    ),
+      replaceMigrationHash(strippedManifestRaw, strippedOldHash, newHash)
+    )
   );
 
   // Siblings: contract snapshots (`*-contract.json`), branded-literal type
@@ -376,7 +376,7 @@ for (const result of results) {
 
 console.log();
 console.log(
-  `${results.length} file(s) scanned: ${changed} ${dryRun ? 'needing fix' : 'fixed'}, ${alreadyClean} already clean${skipped > 0 ? `, ${skipped} skipped (no ops.json)` : ''}.`,
+  `${results.length} file(s) scanned: ${changed} ${dryRun ? 'needing fix' : 'fixed'}, ${alreadyClean} already clean${skipped > 0 ? `, ${skipped} skipped (no ops.json)` : ''}.`
 );
 
 if (dryRun && changed > 0) process.exit(1);

@@ -1,6 +1,6 @@
 ---
-from: "8.0.0-rc.14"
-to: "8.0.0-rc.15"
+from: '8.0.0-rc.14'
+to: '8.0.0-rc.15'
 changes:
   - id: contract-stores-data-type
     summary: |
@@ -12,7 +12,7 @@ changes:
       an old one, so your users upgrade the framework and the extension in one step. Publish a
       `--data-type` line for each codec the extension owns.
     detection:
-      glob: "**/*.json"
+      glob: '**/*.json'
       matches:
         - '"nativeType"\s*:\s*"'
     script: ./scripts/data-type-in-contract/data-type-in-contract.ts
@@ -28,7 +28,7 @@ changes:
       verification and PostgreSQL parameter casts read the column type's name from this
       declaration only.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\w$.])dataType\(\s*[''"][a-z0-9-]+/'
   - id: codec-target-types-removed
@@ -38,7 +38,7 @@ changes:
       `texts`; a Mongo codec's BSON types move to its data type, declared with
       `mongoDataType(id, { bsonTypes })` from `@prisma/orm-family-mongo/contract/data-type`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\btargetTypes\b'
         - '\btargetTypesFor\b'
@@ -50,7 +50,7 @@ changes:
       `NativeTypeExpander`, and the control adapter's `normalizeNativeType`. The data type's
       `texts` write the column type instead.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bexpandNativeType\b'
         - '\bprotected\s+override\s+nativeType\s*\('
@@ -63,7 +63,7 @@ changes:
       code that no longer exists. Delete each such sentence, and say that a codec descriptor
       carries its data type where a comment lists target types or a native type among its parts.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?://|\*).*\b(?:expandNativeType|targetTypes)\b'
         - '(?://|\*).*\b(?:target types|native type|bare `nativeType)'
@@ -73,7 +73,7 @@ changes:
       object in `options.dataType`, not its id, and `postgresCodec` no longer takes a `nativeType`
       option. The adapted codec's `paramsSchema` is the data type's `params`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\b(?:postgresCodec|sqliteCodec)\s*\([^;]*?\bdataType\s*:\s*[\w$]+\.id\b'
         - '\bpostgresCodec\s*\([^;]*?\bnativeType\s*:'
@@ -82,7 +82,7 @@ changes:
       A codec's `paramsSchema` is its data type's `params`, referenced and not restated. Move the
       parameter schema and its bounds onto the data type, and point the codec at it.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bparamsSchema\b[^;=]*=\s*(?:arktype|type)\s*\('
         - '\bconst\s+[\w$]*[pP]aramsSchema\s*=\s*(?:arktype|type)\s*\('
@@ -92,7 +92,7 @@ changes:
       building the contract checks every column's parameters against its data type and raises
       `CONTRACT.TYPE_PARAMS_INVALID`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '[''"]CONTRACT\.ARGUMENT_INVALID[''"][^;]*\b(?:must be|non-negative|in the range|in \[)'
   - id: type-constructor-templates-lose-native-type
@@ -102,7 +102,7 @@ changes:
       and `maximum`, because the data type's `params` checks it. A constructor may set
       `inferred: true`; at most one per data type.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\boutput\s*:\s*\{[^{}]*\bnativeType\s*:'
   - id: runtime-descriptor-registers-data-types
@@ -111,7 +111,7 @@ changes:
       descriptor, and `createPostgresAdapter({ codecDescriptors })` takes the matching `dataTypes`.
       The runtime writes PostgreSQL parameter casts from the data type a codec represents.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bSqlRuntimeExtensionDescriptor\s*<[^>]*>\s*=\s*\{(?=[^;]*\bcodecDescriptors\b)(?![^;]*\bdataTypes\b)'
         - '\bcreatePostgresAdapter\s*\(\s*\{(?=[^}]*\bcodecDescriptors\b)(?![^}]*\bdataTypes\b)'
@@ -126,7 +126,7 @@ changes:
       `StorageTypeInstanceInput` takes `dataType`, the id of the data type the codec represents,
       in place of `nativeType`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\w$])(?<!readonly\s+)nativeType\s*:'
         - '(?<![\w$.])column\s*\((?:[^()]|\([^()]*\))*,(?:[^()]|\([^()]*\))*,(?:[^()]|\([^()]*\))*,\s*[\w''"](?:[^()]|\([^()]*\))*\)'
@@ -144,7 +144,7 @@ changes:
       moves from `sqlite/datetime` to the codec `sqlite/datetime@1`, whose descriptor declares
       `toCanonicalForm`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '[''"`]sqlite/(?:json|datetime|bigint)[''"`]'
         - '\bsqlite(?:Json|Datetime|Bigint)\.id\b'
@@ -157,7 +157,7 @@ changes:
       `SqlColumnIRInput` gains `toCanonicalForm`. `DefaultMappingOptions.columnDataType` is
       replaced by `columnCodec`, the column's codec descriptor.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bCanonicalDateTimeOptions\b'
         - '\bcanonicalDateTime\s*\('
@@ -169,7 +169,7 @@ changes:
       `CONTRACT.DATA_TYPE_ENTRY_KEY_INVALID`: an entry whose tag names the type it yields (`type`)
       sits under `tagEntryKey(tag)`, and an entry under a data type's id names no `type`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bkind\s*:\s*[''"]tag[''"]'
   - id: the-sql-tag-writes-the-sql-expression-data-type
@@ -177,7 +177,7 @@ changes:
       Lowering entries are removed. Every entry in `authoring.dataTypes` is a `DataTypeAuthoringEntry`
       keyed by a registered data type id, and `sql` is the tag of the data type `sql/expression`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\b(loweringEntryKey|isLoweringEntryKey|isDataTypeLoweringEntry)\b'
         - '\b(AuthoringDataTypeEntry|DataTypeLoweringAuthoringEntry|TaggedLiteralValue)\b'
@@ -188,14 +188,14 @@ changes:
     summary: |
       The tags `pg.sql` and `sqlite.sql` are removed. Write `sql`.
     detection:
-      glob: "**/*.{prisma,ts}"
+      glob: '**/*.{prisma,ts}'
       matches:
         - '(?<![\w./-])(pg|sqlite)\s*\.\s*sql\s*\\?[\x60"'']'
   - id: default-diagnostic-codes-changed
     summary: |
       Four PSL diagnostic codes for written values changed: `PSL_UNKNOWN_DEFAULT_LITERAL_TAG` is now `PSL_UNKNOWN_LITERAL_TAG`, `PSL_INVALID_JSON_LITERAL` is now `PSL_INVALID_LITERAL`, `PSL_DEFAULT_TYPE_INCOMPATIBLE` is now `PSL_VALUE_TYPE_INCOMPATIBLE`, or `PSL_DEFAULT_LIST_EXPECTED` for a single value on a list column, and most cases of `PSL_INVALID_DEFAULT_LITERAL` moved to `PSL_INVALID_LITERAL`.
     detection:
-      glob: "**/*.{ts,mts,cts,js,mjs}"
+      glob: '**/*.{ts,mts,cts,js,mjs}'
       matches:
         - '\bPSL_INVALID_JSON_LITERAL\b'
         - '\bPSL_UNKNOWN_DEFAULT_LITERAL_TAG\b'
@@ -206,7 +206,7 @@ changes:
       `CodecControlHooks.resolveIdentityValue` receives `dataType`, the id of the data type the
       column's codec represents, instead of `nativeType`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bresolveIdentityValue\s*:\s*\(\s*\{[^}]*\bnativeType\b'
         - '\bResolveIdentityValueInput\b[^;]*\bnativeType\b'
@@ -219,7 +219,7 @@ changes:
       reported type when it creates its control instance, so CLI commands report it and the
       language server does not.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bvalidateScalarTypeCodecIds\b'
   - id: assemble-data-types-moved-to-codec
@@ -227,7 +227,7 @@ changes:
       `assembleDataTypes` moves from `@prisma/orm-framework/components/control` to
       `@prisma/orm-framework/components/codec`, because the runtime plane assembles data types too.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'import\s*\{[^}]*\bassembleDataTypes\b[^}]*\}\s*from\s*[''"]@internal/framework-components/control[''"]'
   - id: number-text-helpers-moved
@@ -235,7 +235,7 @@ changes:
       `numeralText` moves from `@prisma/orm-family-sql/relational-core/ast` to
       `@prisma/orm-family-sql/contract/data-type`, beside the SQL data type declarations that use it.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bnumeralText\b'
   - id: data-type-support-moved
@@ -249,7 +249,7 @@ changes:
 
       Prisma 8.0 no longer publishes `isNumeralText`: build `createNumberClassifier` from `@prisma/orm-framework/components/codec` with no integer steps, `largerWhole` and `fraction` of `form: 'text'` and no `words`, and test whether it returns a value. A classifier built from a target's number types is not a numeral test, because it refuses numbers no type of the target holds. The step's body has the code.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'import\s+(?:type\s+)?\{[^}]*\b(?:escapePslString|isNumeralText|canonicalNumeralText|integerTextCanonicalForm|signedRange|createNumberClassifier|parseJsonBody|printJsonBody|canonicalDateTime|NumberClassification|IntegerStep|NumberClassifierSpec|DateTimeShape|CanonicalDateTimeOptions)\b[^}]*\}\s*from\s*[''"]@internal/sql-relational-core/ast[''"]'
   - id: numeric-limits-removed
@@ -258,13 +258,13 @@ changes:
       `@prisma/orm-target-postgres/target/codecs`. The bounds of `numeric` are written in the `pg/numeric`
       data type's parameter schema, `pgNumericParams` from `@prisma/orm-target-postgres/target/data-types`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bNUMERIC_(?:PRECISION|SCALE)_RANGE\b'
   - id: postgres-codecs-decode-server-text
     summary: The Postgres runtime driver now returns every column as the server's text output. A Postgres codec's `decode` receives that text for its type instead of the value `pg` used to parse, and direct `driver.query` callers receive strings.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])(?:PostgresCodecDescriptor|definePostgresCodecs)(?![\w$])'
         - '@internal/driver-postgres/runtime[\s\S]*\.query\('
@@ -272,21 +272,21 @@ changes:
     summary: |
       A built-in codec's `decodeJson` now throws `RUNTIME.DECODE_FAILED` for JSON that is not a stored form of its type. Pass it the stored form. A codec an extension contributes should read the same way: every form the database writes for its type, and nothing else.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bdecodeJson\b'
   - id: mongo-codec-requires-decode-json
     summary: |
       `mongoCodec` now requires `decodeJson` unless the codec's application type is exactly `JsonValue`. Add a `decodeJson` that refuses JSON of another kind with `RUNTIME.DECODE_FAILED`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bmongoCodec\s*\('
   - id: sql-float-json-helpers-removed
     summary: |
       `sqlFloatEncodeJson`, `sqlFloatDecodeJson` and `isNonFiniteText` are no longer exported from `@prisma/orm-family-sql/relational-core/ast`. Use `encodeJsonFloat`, `decodeJsonFloat(codecId, json)` and `isNonFiniteText` from `@prisma/orm-framework/components/codec`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bsqlFloat(?:En|De)codeJson\b'
         - '\bisNonFiniteText\b'
@@ -294,7 +294,7 @@ changes:
     summary: |
       `CodecLookup` no longer has `descriptorFor`. A lookup that builds a column's codec is a `CodecLookupWithDescriptors`, whose `descriptorFor` is required: the `codecLookup` option of `defineContract`, `ContractSourceContext.codecLookup` and `CodecRegistry`. `emptyCodecLookup` is a plain `CodecLookup`. Type such a lookup `CodecLookupWithDescriptors` and give it a `descriptorFor` that answers from the same codecs as `get`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bCodecLookup\b'
         - '\bemptyCodecLookup\b'
@@ -304,7 +304,7 @@ changes:
     summary: |
       The built-in Mongo codecs now refuse a JSON value that is not the JSON form of their type, where most passed it through: a PSL enum member whose value its `@@type` codec does not take is now refused at `contract emit`, and a TypeScript `enumType` member that `mongo/objectId@1` or `mongo/int32@1` does not hold is refused when the contract is built. Correct the member.
     detection:
-      glob: "**/*.{prisma,ts,mts,cts,tsx}"
+      glob: '**/*.{prisma,ts,mts,cts,tsx}'
       matches:
         - '@@type\(\s*"mongo/'
         - '[''"]mongo/(?:objectId|int32)@1[''"]'
@@ -313,7 +313,7 @@ changes:
     summary: |
       A `textArray()` column's elements are now typed `string | null`, because a `text[]` holds NULL elements, which it reads as `null`. Handle the `null`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\btextArray\s*\('
         - '[''"]pg/text-array@1[''"]'
@@ -321,21 +321,21 @@ changes:
     summary: |
       A `char(n)` column now reads the same through `.include()` as through a flat read: without the trailing spaces that pad it, where an include used to return them, and keeping a trailing tab or newline, which a flat read used to drop. Compare `char` values without their padding.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       matches:
         - '"codecId"\s*:\s*"(?:sql|pg)/char@1"'
   - id: sqlite-nan-parameters-refused
     summary: |
       On SQLite, NaN written to a float column or used as a filter value now throws `RUNTIME.ENCODE_FAILED` naming the codec, where SQLite stored NULL or matched nothing. Write `null` for no value.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       matches:
         - '"target"\s*:\s*"sqlite"'
   - id: sqlite-int-include-refuses-inexact-values
     summary: |
       On SQLite, an `.include()` of a row whose `sql/int@1` column holds an INTEGER past 2^53, or a REAL, now throws `RUNTIME.DECODE_FAILED`, where it read the value rounded or with a fraction. Store such values in a `BigInt` or `Float` column.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       matches:
         - '"codecId"\s*:\s*"sql/int@1"'
   - id: contract-build-takes-lookups
@@ -345,7 +345,7 @@ changes:
       build both from the target and `extensions`, so a TypeScript contract that uses an extension's
       codec must list that extension, or pass lookups that hold its codecs and data types.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bbuildSqlContractFromDefinition\s*\('
         - '\bdefineContract\s*\(\s*\{\s*\}'
@@ -355,7 +355,7 @@ changes:
       `dataTypeLookup` built from its target pack and the listed extensions, next to the
       `codecLookup` it already passes, and accept both as optional overrides.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bbuildBoundContract\b[^;]*from\s*[''"]@internal/sql-contract-ts/'
   - id: postgres-codec-registry-takes-data-type-lookup
@@ -365,7 +365,7 @@ changes:
       `createPostgresAdapterWithCodecRegistry` and the `PostgresControlAdapter` constructor take a
       data type lookup beside the codecs, and refuse a codec whose data type it lacks.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\b(?:assemblePostgresCodecRegistry(?:WithBuiltins)?|createPostgresCodecRegistryWithBuiltins|createPostgresAdapterWithCodecRegistry)\s*\('
         - '\bnew\s+PostgresControlAdapter\s*\('
@@ -374,7 +374,7 @@ changes:
       The migrations capability's `contractToSchema(contract, frameworkComponents)` requires
       `frameworkComponents`; the codecs and data types in them name each column's type.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bcontractToSchema\s*\(\s*[^,()]+\)'
   - id: contract-to-schema-ir-takes-lookups
@@ -382,7 +382,7 @@ changes:
       `contractToSchemaIR` options replace `expandNativeType` with the required `dataTypeLookup`
       and `codecLookup`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bcontractToSchemaIR\s*\('
   - id: authoring-entity-context-takes-data-type-lookup
@@ -392,7 +392,7 @@ changes:
       passes both. The `codecLookup` input of `interpretPslDocumentToMongoContract` becomes a required
       `CodecLookupWithDescriptors` too.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - ':\s*AuthoringEntityContext\s*=\s*\{'
   - id: mongo-derive-json-schema-takes-lookups
@@ -404,7 +404,7 @@ changes:
       field's BSON types from the data type its codec represents. Extensions that author Mongo
       contracts through `defineContract(...)` or PSL need no change.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bderiveJsonSchema\s*\('
         - '\bderivePolymorphicJsonSchema\s*\('
@@ -412,7 +412,7 @@ changes:
     summary: |
       A field's type parameters now come from its domain type only. `EmissionSpi.resolveFieldTypeParams` is removed, `generateFieldOutputTypesMap` from `@prisma/orm-toolchain` takes `(models, codecLookup)`, and `buildSqlContractFromDefinition` reads a field's type parameters from its descriptor. Drop the hook and the resolver argument, and give a value-object field its column's descriptor.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bresolveFieldTypeParams\b'
         - '\bgenerateFieldOutputTypesMap\s*\('
@@ -421,21 +421,21 @@ changes:
     summary: |
       A SQL target's `inferPslContract` hook now takes the stack's PSL build context as its second parameter, `(schema, context, describedContracts?)`, as `buildPslContract` does. A target that implements it accepts the context and reads type constructors and codecs from it. Code that called the hook on a target descriptor calls it on the SQL family instance instead, which supplies the context.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\binferPslContract\b'
   - id: imported-postgres-field-checks-defaults
     summary: |
       The `field` exported by the Postgres facade's `contract-builder` entry now has the Postgres presets and checks a `.default(...)` value against the Postgres target's column types, as the `defineContract` callback's `field` does; it does not know the column types an extension adds, such as pgvector's, so it does not check those. A default of the wrong type, which compiled before and failed when the contract was built, is now a compile error; give the value the column's type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - 'import\s*\{[^}]*\bfield\b[^}]*\}\s*from\s*[''"]@(?:prisma/orm-|internal/)postgres/contract-builder[''"]'
   - id: codecs-check-stored-json
     summary: |
       A TypeScript `.default()` value or `enumType` member that its column's codec does not take is now refused when the contract is built, with `CONTRACT.DEFAULT_INVALID` or `CONTRACT.ENUM_INVALID`. A `contract.json` that holds such a default stops `db init`, `db update` and `migration plan` with `CONTRACT.DEFAULT_INVALID`, and a `migration.ts` that holds one fails when it runs. Correct the value the error names.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.default\(\s*(?!now\(|sql`|autoincrement\()'
         - '\benumType\s*\('
@@ -443,7 +443,7 @@ changes:
     summary: |
       A PSL schema whose SQL enum member its codec does not take, or whose literal default its column's type does not hold, is now refused at `contract emit`, where it used to load. Correct the member or the default.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '@@type\(\s*"(?:pg|sql|sqlite)/'
         - '^\s*\w+\s*=\s*-?\d{10,}\s*$'
@@ -452,21 +452,21 @@ changes:
     summary: |
       A literal default on a field typed by a composite type must now match the composite type, with each member value read by the member's codec and each enum member value one of the enum's values, or the schema is refused. Fix the default the diagnostic names.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '^\s*type\s+\w+\s*\{'
   - id: composite-type-attributes-refused
     summary: |
       An attribute on a composite type or on one of its members is now refused, where it used to be ignored. Remove it.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '^\s*type\s+\w+\s*\{'
   - id: uuid-defaults-stored-as-postgresql-writes
     summary: |
       A uuid default written in upper case, in braces or without hyphens, in PSL or in a TypeScript `.default()`, is now stored as PostgreSQL writes it, so emitting the contract again changes its storage hash. Earlier versions could not apply such a contract: the command that applied it failed and changed nothing. Emit the contract again, then run that command again. With migrations, first delete the migration package that never applied.
     detection:
-      glob: "**/*.{prisma,ts,mts,cts,tsx}"
+      glob: '**/*.{prisma,ts,mts,cts,tsx}'
       matches:
         - '\bUuid\b[^\n]*@default\(\s*"(?![0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")\{?[0-9A-Fa-f]{4}'
         - '\b(?:uuidNative|pgUuidColumn)\s*\([^\n]*\.default\(\s*[''"`](?![0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[''"`])\{?[0-9A-Fa-f]{4}'
@@ -475,7 +475,7 @@ changes:
     summary: |
       The domain half of an emitted SQL contract now carries the type parameters and enum value sets the schema declares: on fields typed by a named type, on enum list fields, and on composite type members. In `contract.d.ts`, a composite type member with type parameters now has the parameterized output type. Re-emit the contract. This change leaves the storage half, every hash and migration snapshots unchanged.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       matches:
         - '"typeRef"\s*:'
         - '"valueObjects"\s*:'
@@ -487,7 +487,7 @@ changes:
       parameters). The Postgres `renderDefaultLiteral` takes `{ many, baseTypeName, dataType }`
       instead of `{ many?, nativeType, dataTypeId? }`, and `dataType` is required.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bDefaultRenderer\b'
         - '\brenderDefaultLiteral\b'
@@ -498,7 +498,7 @@ changes:
       `LiteralColumnDefault` and `FunctionColumnDefault` are removed. Nothing in Prisma Next called
       them.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bDdlColumnDefaultVisitor\b'
         - '\bDdlColumnRenderContext\b'
@@ -506,14 +506,14 @@ changes:
     summary: |
       `FunctionColumnDefault`, `CheckExpressionConstraint`, `PostgresCreatePolicy` and `PostgresCreateIndex` hold their SQL as an `OpaqueSql` value instead of a string, and `DdlIndexElements` changed with them. Wrap the string with `opaqueSql(...)` when you construct one, read `.text` where you read the SQL, and render it with `renderOpaqueSql(...)`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bnew\s+(?:[\w$]+\.)?(FunctionColumnDefault|CheckExpressionConstraint|PostgresCreatePolicy|PostgresCreateIndex)\s*\('
   - id: adapter-writes-column-defaults
     summary: |
       The control adapter writes every column's `DEFAULT …` clause, through a new required method, `renderColumnDefault(column, table)`, on `ExecuteRequestLowerer` and `SqlControlAdapter` (`family/control-adapter`). An adapter, and any fake lowerer in tests, must implement it. `buildColumnDefaultSql` is removed from `target/planner-ddl-builders`: build the column and call `renderColumnDefault`. `SetDefaultCall` (`target/op-factory-call`) takes the column, `new SetDefaultCall(schema, table, column, operationClass)`, instead of its name and `defaultSql`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bbuildColumnDefaultSql\b'
         - '\bnew\s+SetDefaultCall\s*\('
@@ -523,13 +523,13 @@ changes:
     summary: |
       In `migration.ts`, the adapter writes every column default, reading it with the column's codec. Postgres `setDefault` takes the column as `col(name, type, { default, codecRef })` instead of `column` (the name) and `defaultSql`. A SQLite `addColumn` or `recreateTable` column carries `default` and `codecRef` instead of `defaultSql`, and a `recreateTable` postcheck for a default is `{ description, columnDefault }`. An earlier `migration.ts` that uses `defaultSql` no longer compiles, and running it with `node migration.ts` stops with `MIGRATION.OPERATION_OPTION_REMOVED`; its `ops.json` still applies.
     detection:
-      glob: "**/migration.ts"
+      glob: '**/migration.ts'
       matches:
         - '\bdefaultSql\s*:'
   - id: rename-check-constraint-call-is-rename-constraint-call
     summary: Replace `RenameCheckConstraintCall` with `RenameConstraintCall`, which takes the constraint kind as a new third constructor argument; pass `'checkConstraint'` for a check constraint.
     detection:
-      glob: "**/*.{ts,mts,cts,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,js,mjs,cjs}'
       matches:
         - '(?<![\w$])RenameCheckConstraintCall(?![\w$])'
         - 'factoryName\s*[!=]==?\s*["'']renameCheckConstraint["'']'
@@ -544,7 +544,7 @@ changes:
       `lockMarker`. `ControlFamilyInstance.sign`, `ControlClient.sign`, `SignOptions` and
       `SignDatabaseResult` are removed.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bControlFamilyInstance\s*<'
         - '\bSignDatabaseResult\b'
@@ -554,7 +554,7 @@ changes:
       `db sign` now signs every contract space, the extension's included, and only a space whose
       schema verifies. Documentation that describes `db sign` for an extension's space says so.
     detection:
-      glob: "**/*.md"
+      glob: '**/*.md'
       matches:
         - '\bdb sign\b'
         - '\bfails verify and cannot repair it\b'
@@ -562,14 +562,14 @@ changes:
     summary: |
       `mapCaughtMigrationError` is removed from `@prisma/orm-toolchain/cli/control-api`. Use `errorFromCaught(error, why)`, which always returns an error: a CLI error as it is, any error with a structured code as itself, and anything else as `CLI.UNEXPECTED` with `why(message)`. It throws an `InternalError` again.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bmapCaughtMigrationError\b'
   - id: adapter-control-loads-temporal-polyfill
     summary: |
       The adapter's control entry, `adapter/control` of `@prisma/orm-postgres` and `@prisma/orm-target-postgres`, now loads `temporal-polyfill` too, as the target's control entry does since `temporal-polyfill-is-a-peer-dependency`. A Yarn project that added the polyfill for that change needs nothing more. An extension package that installs with Yarn and loads only the adapter's control entry in its tests or tooling must add `temporal-polyfill` (`^1.0.4`) to its `devDependencies`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '[''"]@prisma/orm-(?:target-)?postgres/adapter/control[''"]'
   - id: parameter-casts-use-base-names
@@ -579,31 +579,31 @@ changes:
       `smallint`, `bigint`, `real`, `double precision` and `boolean`. Tests that assert query text
       change to match.
     detection:
-      glob: "**/*.{ts,mts,cts,sql,json,snap}"
+      glob: '**/*.{ts,mts,cts,sql,json,snap}'
       matches:
         - '::(?:integer|smallint|bigint|real|double precision|boolean)\b'
   - id: sql-builder-reads-codec-descriptors
     summary: The sql-builder lane now reads `codecDescriptors` from the `ExecutionContext` passed to `sql()`. A hand-built test context must provide it.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - 'as unknown as ExecutionContext'
   - id: select-ast-options-carry-locking
-    summary: "SelectAstOptions has a new required key, locking; when rebuilding a select from an existing SelectAst, carry ast.locking so a row lock is not dropped."
+    summary: 'SelectAstOptions has a new required key, locking; when rebuilding a select from an existing SelectAst, carry ast.locking so a row lock is not dropped.'
     detection:
-      glob: "**/*.ts"
+      glob: '**/*.ts'
       contains:
-        - "new SelectAst("
+        - 'new SelectAst('
   - id: render-lowered-sql-takes-capabilities
     summary: "renderLoweredSql, the PostgreSQL adapter's renderer, takes two new required arguments after the codec descriptor registry: the data type lookup, and the capability matrix to check locking clauses against; pass postgresAdapterCapabilities from @prisma/orm-target-postgres/adapter/adapter."
     detection:
-      glob: "**/*.ts"
+      glob: '**/*.ts'
       contains:
-        - "renderLoweredSql("
+        - 'renderLoweredSql('
   - id: sql-runtime-close-refusal-option
     summary: "The options of SqlRuntimeBase and its subclasses (RuntimeOptions, for example new PostgresRuntimeImpl({ ... })) have a new optional key closeRefusal: 'when-idle' | 'at-once'. Pass 'at-once' for a runtime that many callers share; leaving it out means 'when-idle', which suits a runtime that one request owns."
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - 'new \w*RuntimeImpl\('
         - 'RuntimeOptions'
@@ -611,7 +611,7 @@ changes:
     summary: |
       A write (`update`, `updateAll`, `updateAndCount`, `delete`, `deleteAll`, `deleteAndCount`) on a collection that is filtered on some code paths and not on others no longer compiles. A pattern cannot tell which collections those are: act only where the compiler reports "The 'this' context of type '...' is not assignable to method's 'this' of type 'HasWhere'". Filter on every path, or make the write only where the filter was applied.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.(?:updateAll|updateAndCount|deleteAll|deleteAndCount)\s*\('
         - '\.update\s*\('
@@ -620,7 +620,7 @@ changes:
     summary: |
       `updateAll`, `updateAndCount`, `deleteAll` and `deleteAndCount` now throw `ORM.ARGUMENT_INVALID` on a collection that has a `limit`, an `offset`, a `cursor`, `distinct` or `distinctOn`. These writes change every row that matches the filter; their statement cannot apply any of these, so they were ignored and more rows changed than the chain asked for. Remove them before the write, or read the rows first and change them by their ids. `update` with a relation callback now throws on a collection with an order, a limit, an offset, a cursor, `distinct` or `distinctOn`, which it ignored; filter it to the one row instead. `update` and `delete` without a relation callback change the row `first()` returns, as before, except after `limit(0)`: they changed one row and now change none and return `null`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.(?:limit|offset|cursor|distinct|distinctOn)\s*\([^)]*\)[\s\S]{0,300}?\.(?:update|updateAll|updateAndCount|delete|deleteAll|deleteAndCount)\s*\('
         - '\.orderBy\s*\([\s\S]{0,300}?\.update\s*\('
@@ -628,35 +628,35 @@ changes:
     summary: |
       `cursor` and `distinctOn` now require an order on the collection they are called on, checked on the receiver. A cast on the argument, such as `cursor({ id } as never)`, no longer bypasses the check; add the `orderBy`, or cast the collection to `Ordered<C>` where the query is meant to have no order.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.(?:cursor|distinctOn)\s*\([^)]*\bas\s+never\b'
   - id: apply-is-a-collection-member
     summary: |
       Every collection now has an `apply` method. A custom collection class that declares its own `apply` member with another signature no longer compiles; rename it.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?:^|\n)[ \t]*(?:(?:public|protected|private|readonly|static|async|override)\s+)*apply\s*[(<:=?]'
   - id: scope-is-a-collection-member
     summary: |
       Every collection now has a `scope` method. A custom collection class that declares its own `scope` member with another signature no longer compiles; rename it.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?:^|\n)[ \t]*(?:(?:public|protected|private|readonly|static|async|override|get|set)\s+)*scope\s*[!(<:=?]'
   - id: overriding-a-chaining-method
     summary: |
       In a class that extends `Collection`, an override of a chaining method (`where`, `orderBy`, `limit`, `offset`, `distinct`, `distinctOn`, `cursor`, `include`) or of a method that returns rows (`all`, `first`, `create`, `createAll`, `upsert`, `update`, `updateAll`, `updateAndCount`, `delete`, `deleteAll`, `deleteAndCount`) must use the new signature, which takes a `this` parameter.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?:^|\n)[ \t]*(?:(?:public|protected|override|async)\s+)*(?:where|orderBy|limit|offset|distinct|distinctOn|cursor|include|all|first|create|createAll|upsert|update|updateAll|updateAndCount|delete|deleteAll|deleteAndCount)\s*[(<]'
   - id: collection-state-flags-are-boolean
     summary: |
       In `DefaultCollectionTypeState`, `hasWhere`, `hasOrderBy` and `hasUniqueFilter` are `boolean` (not known) instead of `false`. Code that expects `false` on a collection with no filter or order must expect `boolean`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bhas(?:Where|OrderBy|UniqueFilter)\b[''"]?\]?\s*,\s*false\b'
         - '\bhas(?:Where|OrderBy|UniqueFilter)\s*:\s*false\b'
@@ -664,14 +664,14 @@ changes:
     summary: |
       A collection's type state and row are read with `CollectionTypeStateOf<C>` and `CollectionRowOf<C>`, not by inferring the type arguments of `Collection`. The type arguments keep what the collection started with.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bCollection<[^;]*?\binfer\b'
   - id: return-type-of-a-chaining-method
     summary: |
       `ReturnType` of `where`, `orderBy`, `limit`, `offset`, `distinct`, `distinctOn`, `cursor` or `include` no longer gives a collection. Write `Filtered<C>` after `where`, `Ordered<C>` after `orderBy`, and `C` after the others, or take `typeof` of a value.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bReturnType<[^>]*\[[''"](?:where|orderBy|limit|offset|distinct|distinctOn|cursor|include)[''"]\]'
         - '\bReturnType<\s*typeof\s+[\w$.]+\.(?:where|orderBy|limit|offset|distinct|distinctOn|cursor|include)\b'
@@ -679,21 +679,21 @@ changes:
     summary: |
       `include`, `distinct` and `distinctOn` with explicit type arguments no longer compile: `posts.include<'user'>('user')` and `posts.distinct<['title']>('title')` fail, and `ReturnType<typeof posts.include<'user'>>` is `never`. Drop the type arguments; they are inferred from the arguments, so `posts.distinct('title')` needs none.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.(?:include|distinct|distinctOn)<'
   - id: custom-collection-methods-chain
     summary: |
       Optional. Custom collection methods now stay available after the built-in chaining methods. Where code repeats a class method's body inline after a chaining call, it can call the method instead.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bextends\s+Collection<'
   - id: variant-takes-discriminator-value
     summary: |
       `.variant()` on a polymorphic SQL or Mongo ORM collection takes the discriminator value a variant declares instead of the variant's model name: `db.orm.public.Task.variant('bug')` for `@@base(Task, "bug")`, where it used to be `.variant('Bug')`. A value the model does not declare, or a call on a model with no discriminator, now throws `ORM.ARGUMENT_INVALID` instead of returning the collection unchanged. `.variant()` on a collection that already has a variant selected is now rejected: select the variant from the base collection.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\.variant\('
 ---
@@ -764,14 +764,16 @@ import { type DataType, dataType } from '@prisma/orm-framework/components/codec'
 export const pgvectorVector: DataType = dataType('pgvector/vector', {
   listCast: {
     of: [pgInt2.id, pgInt4.id, pgInt8.id, pgNumeric.id],
-    cast: (elements) => elements.map(elementNumber),
+    cast: elements => elements.map(elementNumber),
   },
 });
 
 // after
 import type { DataType } from '@prisma/orm-framework/components/codec';
+
 import { sqlDataType } from '@prisma/orm-family-sql/contract/data-type';
 import { type as arktype } from 'arktype';
+
 import { VECTOR_MAX_DIM } from './constants';
 
 export const pgvectorVectorParams = arktype({
@@ -783,7 +785,7 @@ export const pgvectorVector = sqlDataType('pgvector/vector', {
   texts: [{ text: 'vector({length})', written: true, catalog: true }],
   listCast: {
     of: [pgInt2.id, pgInt4.id, pgInt8.id, pgNumeric.id],
-    cast: (elements) => elements.map(elementNumber),
+    cast: elements => elements.map(elementNumber),
   },
 });
 ```
@@ -806,7 +808,7 @@ export const postgisGeometry = sqlDataType('postgis/geometry', {
       display: 'geometry(Geometry,{srid})',
     },
   ],
-  casts: { [pgText.id]: (value) => value },
+  casts: { [pgText.id]: value => value },
 });
 ```
 
@@ -882,13 +884,13 @@ export const arktypeJsonExtensionDescriptor: SqlControlExtensionDescriptor<'post
       },
     },
   },
-  create: () => ({ /* … */ }),
+  create: () => ({/* … */}),
 };
 
 // after
 export const arktypeJsonExtensionDescriptor: SqlControlExtensionDescriptor<'postgres'> = {
   ...arktypeJsonPackMeta,
-  create: () => ({ /* … */ }),
+  create: () => ({/* … */}),
 };
 ```
 
@@ -950,13 +952,13 @@ A codec module's summary comment that lists what the descriptor carries names th
 const postgresSqlTextDescriptor = postgresCodec(sqlTextDescriptor, {
   dataType: pgText.id,
   nativeType: () => 'text',
-  jsonProjection: (expression) => expression,
+  jsonProjection: expression => expression,
 });
 
 // after
 const postgresSqlTextDescriptor = postgresCodec(sqlTextDescriptor, {
   dataType: pgText,
-  jsonProjection: (expression) => expression,
+  jsonProjection: expression => expression,
 });
 ```
 
@@ -1002,9 +1004,9 @@ import { pgVectorError } from '../core/errors';
  */
 export function vector<N extends number>(length: N) /* : … */ {
   if (!Number.isInteger(length) || length < 1 || length > VECTOR_MAX_DIM) {
-    throw pgVectorError('CONTRACT.ARGUMENT_INVALID', /* … */);
+    throw pgVectorError('CONTRACT.ARGUMENT_INVALID' /* … */);
   }
-  return { /* … */ } as const;
+  return {/* … */} as const;
 }
 
 // after
@@ -1015,7 +1017,7 @@ import { VECTOR_CODEC_ID } from '../core/constants';
  * @returns A column type descriptor with `typeParams.length` set
  */
 export function vector<N extends number>(length: N) /* : … */ {
-  return { /* … */ } as const;
+  return {/* … */} as const;
 }
 ```
 
@@ -1225,14 +1227,14 @@ This supersedes the section about lowering entries in the `data-types-column-def
 
 `sql` used to be a tag that named no data type and lowered its own body. It is now the tag of the data type `sql/expression`, which the SQL family defines and registers. The second kind of authoring entry is gone.
 
-| Removed | Replacement |
-| --- | --- |
-| `AuthoringDataTypeEntry` | `DataTypeAuthoringEntry`, from `@prisma/orm-framework/components/authoring` |
-| `DataTypeLoweringAuthoringEntry`, `loweringEntryKey`, `isLoweringEntryKey`, `isDataTypeLoweringEntry` | None. Remove the branch that told the two kinds of entry apart |
-| `TaggedLiteralValue` from `@prisma/orm-framework/components/control` | None |
-| `sqlDefaultLiteralTagEntry` from `@prisma/orm-family-sql/family/control` | Nothing to register. The SQL family descriptor registers `sqlExpressionAuthoringEntry` from `@prisma/orm-family-sql/contract/sql-expression` under `SQL_EXPRESSION_DATA_TYPE_ID` |
-| `PSL_INVALID_DEFAULT_SQL` from `@prisma/orm-family-sql/family/control` | The string `'PSL_INVALID_DEFAULT_SQL'`. The code itself is unchanged |
-| `createPostgresDataTypeEntries`, `createSqliteDataTypeEntries` in the adapters | `postgresDataTypeEntries()` from `@prisma/orm-target-postgres/target/data-types`, `sqliteDataTypeEntries()` from `@prisma/orm-target-sqlite/target/data-types` |
+| Removed                                                                                               | Replacement                                                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AuthoringDataTypeEntry`                                                                              | `DataTypeAuthoringEntry`, from `@prisma/orm-framework/components/authoring`                                                                                                      |
+| `DataTypeLoweringAuthoringEntry`, `loweringEntryKey`, `isLoweringEntryKey`, `isDataTypeLoweringEntry` | None. Remove the branch that told the two kinds of entry apart                                                                                                                   |
+| `TaggedLiteralValue` from `@prisma/orm-framework/components/control`                                  | None                                                                                                                                                                             |
+| `sqlDefaultLiteralTagEntry` from `@prisma/orm-family-sql/family/control`                              | Nothing to register. The SQL family descriptor registers `sqlExpressionAuthoringEntry` from `@prisma/orm-family-sql/contract/sql-expression` under `SQL_EXPRESSION_DATA_TYPE_ID` |
+| `PSL_INVALID_DEFAULT_SQL` from `@prisma/orm-family-sql/family/control`                                | The string `'PSL_INVALID_DEFAULT_SQL'`. The code itself is unchanged                                                                                                             |
+| `createPostgresDataTypeEntries`, `createSqliteDataTypeEntries` in the adapters                        | `postgresDataTypeEntries()` from `@prisma/orm-target-postgres/target/data-types`, `sqliteDataTypeEntries()` from `@prisma/orm-target-sqlite/target/data-types`                   |
 
 Prisma 8.0 no longer publishes `postgresDataTypeEntries()`: only the PostgreSQL target uses it. An extension registers entries for its own types under `authoring.dataTypes`.
 
@@ -1266,22 +1268,22 @@ The stored default does not change, so no migration follows.
 
 This matters only to code that reads PSL diagnostic codes, such as a test that asserts one. The messages did not change, except for a `sql` literal inside a list literal and the list of known tags, both described below the table.
 
-| Refusal | Old code | New code |
-| --- | --- | --- |
-| A tag no pack registered | `PSL_UNKNOWN_DEFAULT_LITERAL_TAG` | `PSL_UNKNOWN_LITERAL_TAG` |
-| A `json` literal whose text is not a JSON document | `PSL_INVALID_JSON_LITERAL` | `PSL_INVALID_LITERAL` |
-| Text an authoring entry or a cast refused | `PSL_INVALID_DEFAULT_LITERAL` | `PSL_INVALID_LITERAL` |
-| A value whose type the column's type has no cast from, including a list written on a column that holds one value | `PSL_DEFAULT_TYPE_INCOMPATIBLE` | `PSL_VALUE_TYPE_INCOMPATIBLE` |
-| A written form the target has no data type for | `PSL_DEFAULT_TYPE_INCOMPATIBLE` | `PSL_VALUE_TYPE_INCOMPATIBLE` |
-| A single value on a list column | `PSL_DEFAULT_TYPE_INCOMPATIBLE` | `PSL_DEFAULT_LIST_EXPECTED` |
-| A value the column's codec refused | `PSL_INVALID_DEFAULT_LITERAL` | unchanged |
-| A `sql` literal inside a list literal | `PSL_INVALID_DEFAULT_LITERAL`, at the element | `PSL_VALUE_TYPE_INCOMPATIBLE`, at the `@default` attribute |
+| Refusal                                                                                                          | Old code                                      | New code                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------- |
+| A tag no pack registered                                                                                         | `PSL_UNKNOWN_DEFAULT_LITERAL_TAG`             | `PSL_UNKNOWN_LITERAL_TAG`                                  |
+| A `json` literal whose text is not a JSON document                                                               | `PSL_INVALID_JSON_LITERAL`                    | `PSL_INVALID_LITERAL`                                      |
+| Text an authoring entry or a cast refused                                                                        | `PSL_INVALID_DEFAULT_LITERAL`                 | `PSL_INVALID_LITERAL`                                      |
+| A value whose type the column's type has no cast from, including a list written on a column that holds one value | `PSL_DEFAULT_TYPE_INCOMPATIBLE`               | `PSL_VALUE_TYPE_INCOMPATIBLE`                              |
+| A written form the target has no data type for                                                                   | `PSL_DEFAULT_TYPE_INCOMPATIBLE`               | `PSL_VALUE_TYPE_INCOMPATIBLE`                              |
+| A single value on a list column                                                                                  | `PSL_DEFAULT_TYPE_INCOMPATIBLE`               | `PSL_DEFAULT_LIST_EXPECTED`                                |
+| A value the column's codec refused                                                                               | `PSL_INVALID_DEFAULT_LITERAL`                 | unchanged                                                  |
+| A `sql` literal inside a list literal                                                                            | `PSL_INVALID_DEFAULT_LITERAL`, at the element | `PSL_VALUE_TYPE_INCOMPATIBLE`, at the `@default` attribute |
 
 `PSL_INVALID_JSON_LITERAL` no longer exists.
 
 The unknown-tag message lists the known tags in the order the stack registers them. The SQL family registers `sql` before the target registers `json`, so a Postgres or SQLite stack lists `sql, json`, where it used to list `json, sql, pg.sql` or `json, sql, sqlite.sql`. The completion list and the `Expected one of` message of `@default` offer `sql` before `json` for the same reason.
 
-A `sql` literal inside a list literal used to report `Literal tag "sql" produces a default of its own and cannot be an element of a list literal.` It is now refused by the cast rule, like any other value the column's type does not take: `Field "Post.tags" at element 1: pg/text has no cast from sql/expression; it casts from nothing`. Write the whole list as one `sql` literal instead, as in `` @default(sql`'{}'::text[]`) ``.
+A `sql` literal inside a list literal used to report `Literal tag "sql" produces a default of its own and cannot be an element of a list literal.` It is now refused by the cast rule, like any other value the column's type does not take: `Field "Post.tags" at element 1: pg/text has no cast from sql/expression; it casts from nothing`. Write the whole list as one `sql` literal instead, as in ``@default(sql`'{}'::text[]`)``.
 
 This supersedes the statement in the `data-types-column-defaults` extension instructions of the upgrade from 8.0.0-rc.11 to 8.0.0-rc.12 that a cast's refusal surfaces as `PSL_INVALID_DEFAULT_LITERAL`. It surfaces as `PSL_INVALID_LITERAL`.
 
@@ -1306,11 +1308,10 @@ Delete calls to `validateScalarTypeCodecIds`; the control stack checks the same 
 Import `assembleDataTypes` from `@prisma/orm-framework/components/codec`. Remove it from the `@prisma/orm-framework/components/control` import, and delete that import if nothing is left in it:
 
 ```ts
-// before
-import { assembleDataTypes } from '@prisma/orm-framework/components/control';
-
 // after
 import { assembleDataTypes } from '@prisma/orm-framework/components/codec';
+// before
+import { assembleDataTypes } from '@prisma/orm-framework/components/control';
 ```
 
 ## `number-text-helpers-moved`
@@ -1318,11 +1319,10 @@ import { assembleDataTypes } from '@prisma/orm-framework/components/codec';
 Import `numeralText` from `@prisma/orm-family-sql/contract/data-type`, adding it to an existing import from that module. Remove it from the `@prisma/orm-family-sql/relational-core/ast` import, and delete that import if nothing is left in it:
 
 ```ts
-// before
-import { numeralText } from '@prisma/orm-family-sql/relational-core/ast';
-
 // after
 import { numeralText } from '@prisma/orm-family-sql/contract/data-type';
+// before
+import { numeralText } from '@prisma/orm-family-sql/relational-core/ast';
 ```
 
 ## `data-type-support-moved`
@@ -1330,11 +1330,16 @@ import { numeralText } from '@prisma/orm-family-sql/contract/data-type';
 Import each helper listed in the summary from `@prisma/orm-family-sql/contract/data-type-support`. `CanonicalDateTimeOptions.dataTypeId` is also renamed `ownerId`; see `canonical-form-of-a-column`. Remove it from the `@prisma/orm-family-sql/relational-core/ast` import, and delete that import if nothing is left in it. Add `@prisma/orm-family-sql/contract` to the package's dependencies if it is not there:
 
 ```ts
-// before
-import { escapePslString, createNumberClassifier } from '@prisma/orm-family-sql/relational-core/ast';
-
 // after
-import { createNumberClassifier, escapePslString } from '@prisma/orm-family-sql/contract/data-type-support';
+import {
+  createNumberClassifier,
+  escapePslString,
+} from '@prisma/orm-family-sql/contract/data-type-support';
+// before
+import {
+  escapePslString,
+  createNumberClassifier,
+} from '@prisma/orm-family-sql/relational-core/ast';
 ```
 
 Prisma 8.0 no longer publishes `isNumeralText`. Where the extension checks that text is a number written out, build a classifier with `createNumberClassifier` from `@prisma/orm-framework/components/codec` that holds every number, and test whether it returns a value:
@@ -1343,7 +1348,11 @@ Prisma 8.0 no longer publishes `isNumeralText`. Where the extension checks that 
 import { createNumberClassifier, dataTypeId } from '@prisma/orm-framework/components/codec';
 
 const numeral = { type: dataTypeId('my-extension/numeral'), form: 'text' } as const;
-const classifyNumeral = createNumberClassifier({ integers: [], largerWhole: numeral, fraction: numeral });
+const classifyNumeral = createNumberClassifier({
+  integers: [],
+  largerWhole: numeral,
+  fraction: numeral,
+});
 
 function isNumeralText(text: string): boolean {
   return classifyNumeral(text) !== undefined;
@@ -1450,7 +1459,7 @@ SQLite cannot store NaN: bound as a parameter, it becomes NULL. So `create({ val
 The column's stored `dataType` is the data type its codec represents (see `contract-stores-data-type`), so the build needs both lookups. Through the facades, list every extension whose codec the contract uses:
 
 ```ts
-defineContract({ extensions: { pgvector } }, ({ field, model }) => ({ /* … */ }));
+defineContract({ extensions: { pgvector } }, ({ field, model }) => ({/* … */}));
 ```
 
 A contract written with an empty definition (`defineContract({}, …)`) that names an extension's codec passes the lookups itself, as an extension's own contract space does:
@@ -1473,6 +1482,7 @@ export const contract = defineContract({}, () => ({
 import { assembleDataTypes } from '@prisma/orm-framework/components/codec';
 import { assemblePostgresCodecRegistryWithBuiltins } from '@prisma/orm-target-postgres/target/codecs';
 import { postgresDataTypes } from '@prisma/orm-target-postgres/target/data-types';
+
 import { pgvectorDataTypes } from './core/data-types';
 import { pgvectorCodecRegistry } from './core/registry';
 
@@ -1482,22 +1492,19 @@ const dataTypeLookup = assembleDataTypes([
 ]).lookup;
 const codecLookup = assemblePostgresCodecRegistryWithBuiltins(
   [{ types: { codecTypes: { codecDescriptors: [...pgvectorCodecRegistry.values()] } } }],
-  dataTypeLookup,
+  dataTypeLookup
 );
 
-export const contract = defineContract(
-  { codecLookup, dataTypeLookup },
-  () => ({
-    types: {
-      [PGVECTOR_NATIVE_TYPE]: {
-        kind: 'codec-instance',
-        codecId: VECTOR_CODEC_ID,
-        typeParams: {},
-      },
+export const contract = defineContract({ codecLookup, dataTypeLookup }, () => ({
+  types: {
+    [PGVECTOR_NATIVE_TYPE]: {
+      kind: 'codec-instance',
+      codecId: VECTOR_CODEC_ID,
+      typeParams: {},
     },
-    models: {},
-  }),
-);
+  },
+  models: {},
+}));
 ```
 
 The `storage.types` entry loses `nativeType` as `column-descriptors-drop-native-type` describes. A column whose codec the lookup lacks fails with `CONTRACT.CODEC_DESCRIPTOR_MISSING`; one whose codec's data type the lookup lacks fails with `CONTRACT.DATA_TYPE_UNREGISTERED`. A direct call of `buildSqlContractFromDefinition(definition, codecLookup, dataTypeLookup)` passes both.
@@ -1538,7 +1545,7 @@ A package that exposes its own `defineContract` over `buildBoundContract`, as th
 
    ```ts
    const extensions: readonly ExtensionPackRef<'sql', string>[] = Object.values(
-     definition.extensions ?? {},
+     definition.extensions ?? {}
    );
    const dataTypeLookup =
      definition.dataTypeLookup ?? assembleDataTypes([postgresPack, ...extensions]).lookup;
@@ -1556,7 +1563,7 @@ A package that exposes its own `defineContract` over `buildBoundContract`, as th
 
    ```ts
    const extensionPacks: readonly ExtensionPackRef<'sql', string>[] = Object.values(
-     definition.extensions ?? {},
+     definition.extensions ?? {}
    );
    const bound = {
      ...definition,
@@ -1636,7 +1643,14 @@ Prisma 8.0 no longer publishes `createPostgresBuiltinCodecLookup`. Take the code
 ```ts
 // before
 deriveJsonSchema(fields, valueObjects, codecLookup, valueSets);
-derivePolymorphicJsonSchema(baseFields, discriminator, variants, valueObjects, codecLookup, valueSets);
+derivePolymorphicJsonSchema(
+  baseFields,
+  discriminator,
+  variants,
+  valueObjects,
+  codecLookup,
+  valueSets
+);
 
 // after
 deriveJsonSchema(fields, { codecLookup, dataTypeLookup }, valueObjects, valueSets);
@@ -1646,7 +1660,7 @@ derivePolymorphicJsonSchema(
   variants,
   { codecLookup, dataTypeLookup },
   valueObjects,
-  valueSets,
+  valueSets
 );
 ```
 
@@ -1705,17 +1719,17 @@ The PSL reader reads each literal default, and each member of a SQL `enum`, with
 
 Such a default used to load, and the migration planned and applied; the first insert that used the default then failed. A `Char` or bit column without a length, which did not apply on PostgreSQL whatever its default, now applies as `character(1)` or `bit(1)`. SQLite does not enforce a declared length, so on SQLite the char and varchar codecs take text of any length. Each of these is now refused at `contract emit`:
 
-| Schema | Diagnostic |
-| --- | --- |
-| `enum P { @@type("pg/int4@1") Low = "low" }` | `PSL_EXTENSION_INVALID_VALUE`: `enum "P" member "Low" was rejected by codec "pg/int4@1": pg/int4@1 JSON value must be an integer from -2147483648 to 2147483647` |
-| the same enum with a bare `Low` | `PSL_ENUM_BARE_MEMBER_NON_STRING_CODEC`: `enum "P" member "Low" has no value and codec "pg/int4@1" does not accept a bare name as input` |
-| `enum P { @@type("pg/text@1") Low = 1 }` | `PSL_EXTENSION_INVALID_VALUE`, `enum "P" member "Low": pg/text has no cast from pg/int2; it casts from nothing` |
-| an enum without `@@type` whose integer members include one outside -2147483648 to 2147483647, such as `Low = 3000000000` | `PSL_EXTENSION_INVALID_VALUE`, `enum "P" member "Low": pg/int4 has no cast from pg/int8; it casts from pg/int2` |
-| `u Uuid @default("nope")` | `PSL_INVALID_LITERAL`, `"nope" is not a UUID: PostgreSQL reads 32 hexadecimal digits, with a hyphen after any group of four and optionally in braces.` |
-| `s VarChar(3) @default("toolong")` | `PSL_INVALID_DEFAULT_LITERAL`, `sql/varchar@1 JSON value must be a string of at most 3 characters` |
-| `c Char @default("abc")` on PostgreSQL | `PSL_INVALID_DEFAULT_LITERAL`, `sql/char@1 JSON value must be a string of at most 1 character before any trailing spaces` |
-| `enum P { @@type("sql/int@1") Low = 3000000000 }` on PostgreSQL | `PSL_EXTENSION_INVALID_VALUE`, `enum "P" member "Low": pg/int4 has no cast from pg/int8; it casts from pg/int2` |
-| `n Numeric(5, 2) @default(1.555)` | `PSL_INVALID_DEFAULT_LITERAL`, `pg/numeric@1 JSON value must be a decimal string that numeric(5, 2) stores without rounding` |
+| Schema                                                                                                                   | Diagnostic                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enum P { @@type("pg/int4@1") Low = "low" }`                                                                             | `PSL_EXTENSION_INVALID_VALUE`: `enum "P" member "Low" was rejected by codec "pg/int4@1": pg/int4@1 JSON value must be an integer from -2147483648 to 2147483647` |
+| the same enum with a bare `Low`                                                                                          | `PSL_ENUM_BARE_MEMBER_NON_STRING_CODEC`: `enum "P" member "Low" has no value and codec "pg/int4@1" does not accept a bare name as input`                         |
+| `enum P { @@type("pg/text@1") Low = 1 }`                                                                                 | `PSL_EXTENSION_INVALID_VALUE`, `enum "P" member "Low": pg/text has no cast from pg/int2; it casts from nothing`                                                  |
+| an enum without `@@type` whose integer members include one outside -2147483648 to 2147483647, such as `Low = 3000000000` | `PSL_EXTENSION_INVALID_VALUE`, `enum "P" member "Low": pg/int4 has no cast from pg/int8; it casts from pg/int2`                                                  |
+| `u Uuid @default("nope")`                                                                                                | `PSL_INVALID_LITERAL`, `"nope" is not a UUID: PostgreSQL reads 32 hexadecimal digits, with a hyphen after any group of four and optionally in braces.`           |
+| `s VarChar(3) @default("toolong")`                                                                                       | `PSL_INVALID_DEFAULT_LITERAL`, `sql/varchar@1 JSON value must be a string of at most 3 characters`                                                               |
+| `c Char @default("abc")` on PostgreSQL                                                                                   | `PSL_INVALID_DEFAULT_LITERAL`, `sql/char@1 JSON value must be a string of at most 1 character before any trailing spaces`                                        |
+| `enum P { @@type("sql/int@1") Low = 3000000000 }` on PostgreSQL                                                          | `PSL_EXTENSION_INVALID_VALUE`, `enum "P" member "Low": pg/int4 has no cast from pg/int8; it casts from pg/int2`                                                  |
+| `n Numeric(5, 2) @default(1.555)`                                                                                        | `PSL_INVALID_DEFAULT_LITERAL`, `pg/numeric@1 JSON value must be a decimal string that numeric(5, 2) stores without rounding`                                     |
 
 Give each enum member a value its codec takes, and each default a value its column's type holds unchanged. A `Uuid` default is still read in any form PostgreSQL reads; see `uuid-defaults-stored-as-postgresql-writes`.
 
@@ -1723,7 +1737,7 @@ Give each enum member a value its codec takes, and each default a value its colu
 
 A literal default on a field typed by a composite type used to be stored whatever its shape. It is now checked, naming the path that is wrong, as in `Field "User.home.street"`:
 
-- A single value object takes a JSON object, and a list of them a JSON array: `` homes Address[] @default(json`{"street": "x"}`) `` is refused; write `@default([])` or `` @default(json`[{"street": "x"}]`) ``. JSON `null` is taken when the field is optional. `PSL_VALUE_TYPE_INCOMPATIBLE`.
+- A single value object takes a JSON object, and a list of them a JSON array: ``homes Address[] @default(json`{"street": "x"}`)`` is refused; write `@default([])` or ``@default(json`[{"street": "x"}]`)``. JSON `null` is taken when the field is optional. `PSL_VALUE_TYPE_INCOMPATIBLE`.
 - A key that is not a member is refused, and so is a missing member that is not optional, and `null` for a member that is not optional. `PSL_VALUE_TYPE_INCOMPATIBLE`.
 - The default holds each member in the form its codec stores, so the member's codec must read the value. A `Decimal`, `Numeric(p, s)` or `BigInt` member takes a decimal string, `"1.5"`, and a number is refused; a `String` member takes a JSON string, so `"street": 1` is refused; a `DateTime` member takes a date and time string; a `Json` member takes any JSON value. `PSL_INVALID_DEFAULT_LITERAL`, with the codec's message.
 - A member typed by an enum takes only the enum's values: `PSL_INVALID_DEFAULT_LITERAL`, `Expected one of:` the values.
@@ -1733,7 +1747,7 @@ Correct the value the diagnostic names.
 
 ## `composite-type-attributes-refused`
 
-An attribute inside a `type` block was ignored: `street String @default("x")` stored no default, and `@@map` mapped nothing. Each is now refused, `PSL_UNSUPPORTED_FIELD_ATTRIBUTE` on a member and `PSL_UNSUPPORTED_COMPOSITE_TYPE_ATTRIBUTE` on the type. Remove the attribute. To give a value object a default, write it on the model field as a whole value, such as `` home Address @default(json`{"street": "x"}`) ``.
+An attribute inside a `type` block was ignored: `street String @default("x")` stored no default, and `@@map` mapped nothing. Each is now refused, `PSL_UNSUPPORTED_FIELD_ATTRIBUTE` on a member and `PSL_UNSUPPORTED_COMPOSITE_TYPE_ATTRIBUTE` on the type. Remove the attribute. To give a value object a default, write it on the model field as a whole value, such as ``home Address @default(json`{"street": "x"}`)``.
 
 ## `uuid-defaults-stored-as-postgresql-writes`
 
@@ -1750,12 +1764,12 @@ Emit the contract again with this version. The stored default changes, and with 
 
 Run `prisma contract emit`. `contract.json` and `contract.d.ts` gain these entries in the domain half:
 
-| PSL | Added to the field's domain entry |
-| --- | --- |
-| `code Short`, with `types { Short = VarChar(10) }` (also `Short[]`) | `"typeParams": { "length": 10 }` on `type` |
-| `roles Role[]`, where `Role` is an `enum` | `"valueSet": { "plane": "domain", "entityKind": "enum", "namespaceId": "public", "entityName": "Role" }`, as `role Role` already had |
-| composite type member `amount Numeric(10, 2)` (also a list, or a named type) | `"typeParams": { "precision": 10, "scale": 2 }` on `type` |
-| composite type member `role Role` or `roles Role[]` | the same `valueSet` as a model field of that enum |
+| PSL                                                                          | Added to the field's domain entry                                                                                                    |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `code Short`, with `types { Short = VarChar(10) }` (also `Short[]`)          | `"typeParams": { "length": 10 }` on `type`                                                                                           |
+| `roles Role[]`, where `Role` is an `enum`                                    | `"valueSet": { "plane": "domain", "entityKind": "enum", "namespaceId": "public", "entityName": "Role" }`, as `role Role` already had |
+| composite type member `amount Numeric(10, 2)` (also a list, or a named type) | `"typeParams": { "precision": 10, "scale": 2 }` on `type`                                                                            |
+| composite type member `role Role` or `roles Role[]`                          | the same `valueSet` as a model field of that enum                                                                                    |
 
 A named type without parameters, such as `Email = String`, adds nothing.
 
@@ -1776,7 +1790,11 @@ renderDefaultLiteral(value, { many: true, nativeType: 'text', dataTypeId: 'pg/te
 
 // after
 const renderDefault: DefaultRenderer = (def, column, type) => render(def, type.baseTypeName);
-renderDefaultLiteral(value, { many: { elementNullable: false }, baseTypeName: 'text', dataType: 'pg/text' });
+renderDefaultLiteral(value, {
+  many: { elementNullable: false },
+  baseTypeName: 'text',
+  dataType: 'pg/text',
+});
 ```
 
 `baseTypeName` is the type's written name without parameters, for example `jsonb` or `varchar`. Compare `dataType`, for example `pg/jsonb`, when the decision depends on which type the column stores.
@@ -1787,7 +1805,10 @@ Code that dispatched a column default through `accept` reads its `kind` instead:
 
 ```ts
 // before
-const sql = node.accept({ literal: (n, ctx) => renderLiteral(n, ctx.nativeType), function: (n) => n.expression }, { nativeType: 'jsonb' });
+const sql = node.accept(
+  { literal: (n, ctx) => renderLiteral(n, ctx.nativeType), function: n => n.expression },
+  { nativeType: 'jsonb' }
+);
 
 // after
 const sql = node.kind === 'literal' ? renderLiteral(node, 'jsonb') : node.expression;
@@ -1797,14 +1818,14 @@ const sql = node.kind === 'literal' ? renderLiteral(node, 'jsonb') : node.expres
 
 SQL that Prisma places inside a larger statement now travels as an `OpaqueSql` value, exported with `opaqueSql` and `renderOpaqueSql` from `@prisma/orm-family-sql/relational-core/ast`. These types changed:
 
-| Type | Field | Was | Is |
-| --- | --- | --- | --- |
-| `FunctionColumnDefault` | `expression` | `string` | `OpaqueSql` |
-| `CheckExpressionConstraint` | `expression` | `string` | `OpaqueSql` |
-| `PostgresCreatePolicy` | `using`, `withCheck` | `string \| undefined` | `OpaqueSql \| undefined` |
-| `PostgresCreateIndex` | `where` | `string \| undefined` | `OpaqueSql \| undefined` |
-| `PostgresCreateIndex` | `elements.expression` | `string` | `OpaqueSql` |
-| `DdlIndexElements` (`@prisma/orm-target-postgres`) | `expression` | `string` | `OpaqueSql` |
+| Type                                               | Field                 | Was                   | Is                       |
+| -------------------------------------------------- | --------------------- | --------------------- | ------------------------ |
+| `FunctionColumnDefault`                            | `expression`          | `string`              | `OpaqueSql`              |
+| `CheckExpressionConstraint`                        | `expression`          | `string`              | `OpaqueSql`              |
+| `PostgresCreatePolicy`                             | `using`, `withCheck`  | `string \| undefined` | `OpaqueSql \| undefined` |
+| `PostgresCreateIndex`                              | `where`               | `string \| undefined` | `OpaqueSql \| undefined` |
+| `PostgresCreateIndex`                              | `elements.expression` | `string`              | `OpaqueSql`              |
+| `DdlIndexElements` (`@prisma/orm-target-postgres`) | `expression`          | `string`              | `OpaqueSql`              |
 
 Code that constructs one of these nodes directly wraps the string:
 
@@ -1850,11 +1871,14 @@ It returns the `DEFAULT …` clause for the column, or `''` when the column has 
 
   ```typescript
   // before
-  const clause = buildColumnDefaultSql({ kind: 'literal', value: 'member' }, { nativeType: 'text' });
+  const clause = buildColumnDefaultSql(
+    { kind: 'literal', value: 'member' },
+    { nativeType: 'text' }
+  );
   // after
   const clause = await adapter.renderColumnDefault(
     col('role', 'text', { default: lit('member'), codecRef: { codecId: 'pg/text@1' } }),
-    'user',
+    'user'
   );
   ```
 
@@ -1864,7 +1888,12 @@ It returns the `DEFAULT …` clause for the column, or `''` when the column has 
   // before
   new SetDefaultCall('public', 'user', 'role', "DEFAULT 'member'", 'widening');
   // after
-  new SetDefaultCall('public', 'user', col('role', 'text', { default: lit('member'), codecRef: { codecId: 'pg/text@1' } }), 'widening');
+  new SetDefaultCall(
+    'public',
+    'user',
+    col('role', 'text', { default: lit('member'), codecRef: { codecId: 'pg/text@1' } }),
+    'widening'
+  );
   ```
 
 ## `migration-ts-column-defaults`
@@ -1875,9 +1904,12 @@ On PostgreSQL, `setDefault` takes the column and its default:
 
 ```typescript
 // before
-this.setDefault({ table: 'user', column: 'role', defaultSql: "DEFAULT 'member'" })
+this.setDefault({ table: 'user', column: 'role', defaultSql: "DEFAULT 'member'" });
 // after
-this.setDefault({ table: 'user', column: col('role', 'text', { default: lit('member'), codecRef: { codecId: 'pg/text@1' } }) })
+this.setDefault({
+  table: 'user',
+  column: col('role', 'text', { default: lit('member'), codecRef: { codecId: 'pg/text@1' } }),
+});
 ```
 
 On SQLite, a column in `addColumn` or `recreateTable` carries the default and its codec, and a `recreateTable` postcheck that checks a default names the column:
@@ -1942,15 +1974,15 @@ For each Yarn project whose tests or tooling load the adapter's control entry, `
 
 A cast written into query text names the data type's base name and never its parameters, because an explicit cast to `varchar(n)` truncates and to `numeric(p,s)` rounds:
 
-| Before | After |
-| --- | --- |
-| `$1::integer` | `$1::int4` |
-| `$1::smallint` | `$1::int2` |
-| `$1::bigint` | `$1::int8` |
-| `$1::real` | `$1::float4` |
+| Before                 | After        |
+| ---------------------- | ------------ |
+| `$1::integer`          | `$1::int4`   |
+| `$1::smallint`         | `$1::int2`   |
+| `$1::bigint`           | `$1::int8`   |
+| `$1::real`             | `$1::float4` |
 | `$1::double precision` | `$1::float8` |
-| `$1::boolean` | `$1::bool` |
-| `$1::integer[]` | `$1::int4[]` |
+| `$1::boolean`          | `$1::bool`   |
+| `$1::integer[]`        | `$1::int4[]` |
 
 Update test expectations and snapshots that assert such text. Extension types keep their names (`$1::vector`, `$1::geometry`).
 
@@ -1967,7 +1999,13 @@ When a computed projection such as `fns.eq` or `fns.raw` names a codec id but no
 `renderLoweredSql(ast, contract, codecDescriptorRegistry)` is now `renderLoweredSql(ast, contract, codecDescriptorRegistry, dataTypeLookup, capabilities)`. The renderer writes PostgreSQL parameter casts from the data type lookup (see `parameter-casts-use-base-names`): pass the stack's, or the target's own from `createPostgresBuiltinDataTypeLookup()` in `@prisma/orm-target-postgres/target/data-types`. It refuses a locking clause whose strength or option the given capabilities do not report. To render as the Postgres adapter does, pass its capabilities:
 
 ```ts
-renderLoweredSql(ast, contract, codecDescriptorRegistry, dataTypeLookup, postgresAdapterCapabilities);
+renderLoweredSql(
+  ast,
+  contract,
+  codecDescriptorRegistry,
+  dataTypeLookup,
+  postgresAdapterCapabilities
+);
 ```
 
 Prisma 8.0 no longer publishes `createPostgresBuiltinDataTypeLookup`. Pass the stack's data type lookup.
@@ -2122,7 +2160,12 @@ A type of your own that sets a flag to `false` should set it to `boolean`. The w
 To keep a helper of your own, constrain its parameter, because both helpers require one:
 
 ```ts
-import type { CollectionRowOf, CollectionTypeStateOf, HasRow, HasTypeState } from '@prisma/orm-family-sql/orm-client';
+import type {
+  CollectionRowOf,
+  CollectionTypeStateOf,
+  HasRow,
+  HasTypeState,
+} from '@prisma/orm-family-sql/orm-client';
 
 type RowOf<C extends HasRow> = CollectionRowOf<C>;
 type StateOf<C extends HasTypeState> = CollectionTypeStateOf<C>;

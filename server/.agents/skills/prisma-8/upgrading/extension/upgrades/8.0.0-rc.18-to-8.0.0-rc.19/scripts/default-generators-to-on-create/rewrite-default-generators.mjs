@@ -36,7 +36,7 @@ function spansOf(line) {
 
 function rewrite(text) {
   let count = 0;
-  const lines = text.split('\n').map((line) =>
+  const lines = text.split('\n').map(line =>
     spansOf(line)
       .map(({ text: span, code }) =>
         code
@@ -44,9 +44,9 @@ function rewrite(text) {
               count += 1;
               return `@onCreate(${call})`;
             })
-          : span,
+          : span
       )
-      .join(''),
+      .join('')
   );
   return { text: lines.join('\n'), count };
 }
@@ -70,7 +70,7 @@ for (const file of files) {
 for (const [file, text] of texts) {
   if (!PRISMA8_DIRECTIVE.test(text)) {
     process.stdout.write(
-      `${file}: has no "// use prisma-8" directive, so it is not a Prisma 8 schema; left unchanged. A Prisma 7 schema keeps @default(uuid()).\n`,
+      `${file}: has no "// use prisma-8" directive, so it is not a Prisma 8 schema; left unchanged. A Prisma 7 schema keeps @default(uuid()).\n`
     );
     continue;
   }
@@ -81,6 +81,6 @@ for (const [file, text] of texts) {
   }
   writeFileSync(file, rewritten.text);
   process.stdout.write(
-    `${file}: rewrote ${rewritten.count} @default ${rewritten.count === 1 ? 'call' : 'calls'} to @onCreate.\n`,
+    `${file}: rewrote ${rewritten.count} @default ${rewritten.count === 1 ? 'call' : 'calls'} to @onCreate.\n`
   );
 }

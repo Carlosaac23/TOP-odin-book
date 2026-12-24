@@ -1,6 +1,6 @@
 ---
-from: "8.0.0-rc.12"
-to: "8.0.0-rc.13"
+from: '8.0.0-rc.12'
+to: '8.0.0-rc.13'
 changes:
   - id: execution-ref-entry-field
     summary: |
@@ -9,7 +9,7 @@ changes:
       are the same table and column names. Re-emit the contract; code that reads `.ref.table` or
       `.ref.column` reads `.ref.entry` and `.ref.field`.
     detection:
-      glob: "**/*.{json,ts,mts,cts}"
+      glob: '**/*.{json,ts,mts,cts}'
       matches:
         - '"ref"\s*:\s*\{(?![^{}]*"kind")[^{}]*"(?:table|column)"\s*:'
         - '\.ref\??\.(?:table|column)\b'
@@ -19,7 +19,7 @@ changes:
     summary: |
       `defineContract` from the Postgres and SQLite packages now encodes every literal `.default(value)` through the column's codec. The literal is the codec's input type. TypeScript checks it for fields built inside the `defineContract` factory, and the build fails with `CONTRACT.DEFAULT_INVALID` for a value the codec refuses. Pass a value of the codec's input type, or choose the field preset whose codec takes the value you have.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\.default\(\s*(?!now\(\)|autoincrement\(\)|sql`)'
   - id: contract-format-formats-prisma7-schema
@@ -29,9 +29,9 @@ changes:
   - id: policy-expression-json-escapes
     summary: A policy expression in a PSL contract decodes every JSON escape, so \t, \b, \f, \/ and \uXXXX no longer read as written.
   - id: cursor-rejects-expression-orders
-    summary: "cursor() now throws ORM.ARGUMENT_INVALID when an active orderBy item is not a plain column (extension-operation orders such as vector distance were previously dropped from the keyset silently)"
+    summary: 'cursor() now throws ORM.ARGUMENT_INVALID when an active orderBy item is not a plain column (extension-operation orders such as vector distance were previously dropped from the keyset silently)'
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\.cursor\('
   - id: mongo-codec-subpaths-move-to-target
@@ -43,7 +43,7 @@ changes:
       rewritten or re-emitted. Under `skipLibCheck: true` that import fails silently and the
       contract's field types turn wrong where they are used, instead of failing to compile.
     detection:
-      glob: "**/*.{ts,mts,cts,md}"
+      glob: '**/*.{ts,mts,cts,md}'
       matches:
         - '@prisma/orm-(?:target-)?mongo/adapter/(?:codec-types|codecs|codec-ids|data-types)(?![\w-])'
   - id: create-mongo-runner-deps-removed
@@ -51,7 +51,7 @@ changes:
       `createMongoRunnerDeps(...)` is removed from `@prisma/orm-mongo/adapter/control`. Build the
       runner dependencies with `new MongoControlAdapterImpl().createRunnerDependencies(controlDriver)`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bcreateMongoRunnerDeps\b'
   - id: mongo-runner-dependency-types-move-to-family
@@ -59,7 +59,7 @@ changes:
       `MongoRunnerDependencies` and `MarkerOperations` are no longer exported from
       `adapter/control` or `target/control`; import them from `@prisma/orm-mongo/family/control-adapter`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\b(?:MongoRunnerDependencies|MarkerOperations)\b[^;]*?from\s*[''"]@prisma/orm-(?:target-)?mongo/(?:adapter|target)/control[''"]'
   - id: mongo-create-runner-needs-adapter-on-stack
@@ -70,7 +70,7 @@ changes:
       `adapter`, fails with "Mongo family requires an adapter descriptor in ControlStack" when the
       runner executes.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'createMongoFamilyInstance\(\s*\{\s*\}'
         - 'createControlStack\(\s*\{(?:(?!adapter)[^}])*mongoTargetDescriptor(?:(?!adapter)[^}])*\}\s*\)'
@@ -83,7 +83,7 @@ changes:
       in the Prisma 8 contract source and its `migrations/app/*/contract.prisma` copies, never in a
       Prisma 6 `schema.prisma`.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\s\S])(?![\s\S]*\bprovider\s*=\s*"mongodb")[\s\S]*?(?:^|\n)[ \t]*[A-Za-z_][A-Za-z0-9_]*[ \t]+(?:Int|Float|Boolean|DateTime)(?:\[\])?\??(?![ \t]*\{)(?=\s|$)'
   - id: mongo-variant-field-codecs
@@ -97,7 +97,7 @@ changes:
       to 8.0.0-rc.13. Run `contract emit` once after upgrading so the emitted artifacts match
       the installed toolchain.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       contains:
         - '"version": "8.0.0-rc.12"'
 ---
@@ -126,13 +126,14 @@ A contract with generated defaults (`temporal.createdAt()`, `temporal.updatedAt(
    The script reads every `.json` and `.d.ts` file under a `migrations/` directory, skipping `node_modules`, `.git` and `dist`, and changes only `execution.mutations.defaults[].ref` entries. In each one it renames `table` to `entry` and `column` to `field`, and writes the keys in the order `entry`, `field`, `namespace`, which is the order `prisma contract emit` writes. The old key order varies between files: older `contract.d.ts` files list `namespace`, `table`, `column`, newer ones `column`, `namespace`, `table`. The script handles any order; a hand edit or a search-and-replace that assumes one order misses some refs. A `contract.json` in canonical form stays canonical, so a snapshot matches a fresh emit apart from `executionHash`; an indented JSON file keeps its indentation. The script leaves every `executionHash` as it is. That hash no longer matches the renamed content, but the snapshot loader re-hashes only the storage section, so nothing checks it. `storageHash` and `profileHash` do not move, so snapshot directory names stay the same. A second run changes nothing. Pass `--check` to list the files it would change without writing them; it exits 1 if any would change. A `.json` file it cannot parse is listed as `NOT JSON` and also makes it exit 1.
 
    To confirm the rewrite, name one migration directory under `migrations/app/` as both ends of a plan: `prisma migration plan --from <dir> --to <dir>`. It loads that migration's snapshot without touching the database. Before the rewrite it fails with `CONTRACT.VALIDATION_FAILED` and `execution.mutations.defaults[0].ref.entry must be a string`; after the rewrite it prints `No changes detected` and writes no migration. In a project with extensions it also re-pins their files under `migrations/<space-id>/`, as every `migration plan` does. `prisma db migrate --to <hash>` does not confirm it: it applies migrations, and on a database already past that snapshot it has no route back, so it fails either way. `prisma migration check` and `prisma db verify` never validate an app snapshot's `execution` section, so they pass before and after the rewrite.
+
 3. Code that reads the section directly changes `.ref.table` to `.ref.entry` and `.ref.column` to `.ref.field`.
 
 `executionHash` changes for every contract with generated defaults, because the canonical JSON changes. Nothing compares it against the database, so no migration or re-sign is needed.
 
 ## `ts-defaults-encoded-by-codec`
 
-A TypeScript contract used to store the value passed to `.default(value)` as it stood. The column's codec now encodes it, so the value must be the codec's input type. For a field built inside the `defineContract` factory, `.default()` is typed with that input type, so a wrong value is a type error in `contract.ts`. PSL contracts, `.default(now())`, `.default(autoincrement())` and `` .default(sql`...`) `` are not affected.
+A TypeScript contract used to store the value passed to `.default(value)` as it stood. The column's codec now encodes it, so the value must be the codec's input type. For a field built inside the `defineContract` factory, `.default()` is typed with that input type, so a wrong value is a type error in `contract.ts`. PSL contracts, `.default(now())`, `.default(autoincrement())` and ``.default(sql`...`)`` are not affected.
 
 What now fails, on Postgres:
 
@@ -149,11 +150,11 @@ CONTRACT.DEFAULT_INVALID: Field "Event.createdAt" has a default that its codec r
 2. Type-check the contract file, then run `prisma contract emit`. TypeScript reports a default of the wrong type; the emit reports each default the codec refuses, with its model and field.
 3. For each one, either pass the codec's type or change the preset:
 
-| You have | Write |
-| --- | --- |
-| an ISO 8601 string | `field.temporal.timestamptzString().default('2024-01-01T00:00:00Z')` |
-| a JavaScript `Date` | `field.temporal.timestamptzJsDate().default(new Date('2024-01-01T00:00:00Z'))` |
-| a `Temporal.Instant` | `field.dateTime().default(Temporal.Instant.from('2024-01-01T00:00:00Z'))` |
+| You have             | Write                                                                          |
+| -------------------- | ------------------------------------------------------------------------------ |
+| an ISO 8601 string   | `field.temporal.timestamptzString().default('2024-01-01T00:00:00Z')`           |
+| a JavaScript `Date`  | `field.temporal.timestamptzJsDate().default(new Date('2024-01-01T00:00:00Z'))` |
+| a `Temporal.Instant` | `field.dateTime().default(Temporal.Instant.from('2024-01-01T00:00:00Z'))`      |
 
 Changing the preset changes the column's codec, and so the type your queries read and write for that field. On Postgres, `field.bigint()` takes a `bigint` and `field.bytes()` takes a `Uint8Array`. On SQLite, `field.temporal.datetime()` takes a `Date`, `field.column(bigintColumn)` takes a `bigint` and `field.column(blobColumn)` takes a `Uint8Array`.
 
@@ -165,11 +166,11 @@ A JavaScript `number` on a `bigint` field (codec `pg/int8@1`), such as `field.bi
 
 A default that gets past the type check, for example from an untyped caller, is stored in a different form than before:
 
-| Default | Stored before | Stored now |
-| --- | --- | --- |
-| `field.bigint().default(1)` (also SQLite `bigintColumn`) | `1` | `"1"` |
-| `field.bytes().default('x')` | `"x"` | `"eA=="` (base64) |
-| SQLite `blobColumn` with `.default('x')` | `"x"` | `"78"` (hex) |
+| Default                                                  | Stored before | Stored now        |
+| -------------------------------------------------------- | ------------- | ----------------- |
+| `field.bigint().default(1)` (also SQLite `bigintColumn`) | `1`           | `"1"`             |
+| `field.bytes().default('x')`                             | `"x"`         | `"eA=="` (base64) |
+| SQLite `blobColumn` with `.default('x')`                 | `"x"`         | `"78"` (hex)      |
 
 A contract with such a default emits a different `contract.json` and a different storage hash. Re-emit the contract and review the diff of `contract.json`.
 
@@ -207,8 +208,7 @@ For each `.cursor(` call on a `db.orm` chain that also calls `.orderBy(`, look a
 - Paginate with `.limit(n).offset(n)` and remove `.cursor(...)`:
 
   ```ts
-  const page = await db.orm.public.Post
-    .orderBy((p) => p.embedding.cosineDistance(v).asc())
+  const page = await db.orm.public.Post.orderBy(p => p.embedding.cosineDistance(v).asc())
     .limit(20)
     .offset(pageIndex * 20)
     .all();
@@ -222,12 +222,12 @@ For each `.cursor(` call on a `db.orm` chain that also calls `.orderBy(`, look a
 
 The Mongo target package owns the codecs now. Rewrite each specifier, in every file that names it (source, emitted `contract.d.ts`, the `contract.d.ts` in each `migrations/snapshots/<hash>/` directory, and docs):
 
-| Before | After |
-| --- | --- |
-| `@prisma/orm-mongo/adapter/codec-types` | `@prisma/orm-mongo/target/codec-types` |
-| `@prisma/orm-mongo/adapter/codecs` | `@prisma/orm-mongo/target/codecs` |
-| `@prisma/orm-mongo/adapter/codec-ids` | `@prisma/orm-mongo/target/codec-ids` |
-| `@prisma/orm-mongo/adapter/data-types` | `@prisma/orm-mongo/target/data-types` |
+| Before                                         | After                                         |
+| ---------------------------------------------- | --------------------------------------------- |
+| `@prisma/orm-mongo/adapter/codec-types`        | `@prisma/orm-mongo/target/codec-types`        |
+| `@prisma/orm-mongo/adapter/codecs`             | `@prisma/orm-mongo/target/codecs`             |
+| `@prisma/orm-mongo/adapter/codec-ids`          | `@prisma/orm-mongo/target/codec-ids`          |
+| `@prisma/orm-mongo/adapter/data-types`         | `@prisma/orm-mongo/target/data-types`         |
 | `@prisma/orm-target-mongo/adapter/<same four>` | `@prisma/orm-target-mongo/target/<same four>` |
 
 The exported names are unchanged. For the application's own `contract.d.ts`, running `prisma contract emit` produces the same result as the rewrite. Snapshot `contract.d.ts` files under `migrations/snapshots/` are not re-emitted, so rewrite them. The contract JSON and every hash stay the same.
@@ -241,13 +241,13 @@ Do not rely on `tsc` to find the `contract.d.ts` files. They are declaration fil
 import { createMongoRunnerDeps, extractDb } from '@prisma/orm-mongo/adapter/control';
 import { MongoDriverImpl } from '@prisma/orm-mongo/driver';
 const runner = new MongoMigrationRunner(
-  createMongoRunnerDeps(controlDriver, MongoDriverImpl.fromDb(extractDb(controlDriver)), family),
+  createMongoRunnerDeps(controlDriver, MongoDriverImpl.fromDb(extractDb(controlDriver)), family)
 );
 
 // after
 import { MongoControlAdapterImpl } from '@prisma/orm-mongo/adapter/control';
 const runner = new MongoMigrationRunner(
-  new MongoControlAdapterImpl().createRunnerDependencies(controlDriver),
+  new MongoControlAdapterImpl().createRunnerDependencies(controlDriver)
 );
 ```
 
@@ -263,12 +263,16 @@ Build the family instance from a control stack that includes the Mongo adapter:
 
 ```ts
 import mongoAdapter from '@prisma/orm-mongo/adapter/control';
-import { createMongoFamilyInstance, mongoFamilyDescriptor } from '@prisma/orm-mongo/family/control';
 import { createControlStack } from '@prisma/orm-mongo/components/control';
+import { createMongoFamilyInstance, mongoFamilyDescriptor } from '@prisma/orm-mongo/family/control';
 import { mongoTargetDescriptor } from '@prisma/orm-mongo/target/control';
 
 const family = createMongoFamilyInstance(
-  createControlStack({ family: mongoFamilyDescriptor, target: mongoTargetDescriptor, adapter: mongoAdapter }),
+  createControlStack({
+    family: mongoFamilyDescriptor,
+    target: mongoTargetDescriptor,
+    adapter: mongoAdapter,
+  })
 );
 ```
 
@@ -284,12 +288,12 @@ Never rename in a Prisma 6 `schema.prisma`, such as one kept beside the Prisma 8
 
 In each field whose type is one of the deprecated names, replace the type name, keeping any `[]` and `?`:
 
-| Deprecated | Use | Stored as |
-| --- | --- | --- |
-| `Int` | `Int32` | BSON int |
-| `Float` | `Double` | BSON double |
-| `Boolean` | `Bool` | BSON bool |
-| `DateTime` | `Date` | BSON date |
+| Deprecated | Use      | Stored as   |
+| ---------- | -------- | ----------- |
+| `Int`      | `Int32`  | BSON int    |
+| `Float`    | `Double` | BSON double |
+| `Boolean`  | `Bool`   | BSON bool   |
+| `DateTime` | `Date`   | BSON date   |
 
 ```prisma
 // before

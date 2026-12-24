@@ -70,11 +70,11 @@ function renameInJson(text: string): string | undefined {
   for (const entry of defaults) {
     if (!isObject(entry) || !isObject(entry['ref'])) continue;
     const keys = Object.keys(entry['ref']);
-    if (!keys.some((key) => RENAMES.has(key))) continue;
+    if (!keys.some(key => RENAMES.has(key))) continue;
     entry['ref'] = sortKeys(
       Object.fromEntries(
-        Object.entries(entry['ref']).map(([key, value]) => [RENAMES.get(key) ?? key, value]),
-      ),
+        Object.entries(entry['ref']).map(([key, value]) => [RENAMES.get(key) ?? key, value])
+      )
     );
     changed = true;
   }
@@ -109,7 +109,7 @@ function commentEnd(text: string, start: number): number {
 }
 
 function isDefaultElement(open: readonly OpenBlock[]): boolean {
-  const members = open.slice(-DEFAULT_ELEMENT_PATH.length).map((block) => block.member);
+  const members = open.slice(-DEFAULT_ELEMENT_PATH.length).map(block => block.member);
   return members.join('/') === DEFAULT_ELEMENT_PATH.join('/');
 }
 
@@ -182,7 +182,7 @@ async function main(): Promise<void> {
     if (!check) await replaceFile(path, after);
   }
   console.log(
-    `${files.length} file(s) under migrations/ scanned, ${changed} ${check ? 'need' : 'got'} the rename.`,
+    `${files.length} file(s) under migrations/ scanned, ${changed} ${check ? 'need' : 'got'} the rename.`
   );
   if (unparseable > 0) {
     console.log(`${unparseable} .json file(s) could not be parsed; check them by hand.`);

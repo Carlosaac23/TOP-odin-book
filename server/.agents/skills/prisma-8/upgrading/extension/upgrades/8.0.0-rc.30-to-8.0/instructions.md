@@ -1,12 +1,12 @@
 ---
-from: "8.0.0-rc.30"
-to: "8.0"
+from: '8.0.0-rc.30'
+to: '8.0'
 changes:
   - id: peer-dependencies-become-ranges
     summary: |
       Prisma packages no longer share one exact version, and an extension no longer pins one. A package that is Generally Available (GA) is `8.0.1`, and one at Early Access is `8.0.1-ea.0`. Under `peerDependencies`, list a caret on each GA package, and a tilde on each one at Early Access and on a GA one whose `ea_`, `preview_` or `rc_` functions you use. Under `devDependencies`, list a tilde on each.
     detection:
-      glob: "**/{package.json,pnpm-workspace.yaml,.yarnrc.yml}"
+      glob: '**/{package.json,pnpm-workspace.yaml,.yarnrc.yml}'
       matches:
         - '@prisma/orm-[a-z0-9-]+["'']?\s*:\s*["'']?[~^=]?8\.0\.0-rc\.\d+'
         - '(?:^|[\s{,"''])prisma["'']?\s*:\s*["'']?[~^=]?8\.0\.0-rc\.\d+'
@@ -14,7 +14,7 @@ changes:
     summary: |
       A CI check that every `@prisma/orm-*` entry is one exact version, such as the one-line `node -e` check of the extension upgrade reference, fails on the new ranges. Remove it.
     detection:
-      glob: "{**/{package.json,*.yml,*.yaml,*.sh},.github/workflows/*.{yml,yaml},.gitlab-ci.yml,.circleci/*.{yml,yaml},.buildkite/*.{yml,yaml}}"
+      glob: '{**/{package.json,*.yml,*.yaml,*.sh},.github/workflows/*.{yml,yaml},.gitlab-ci.yml,.circleci/*.{yml,yaml},.buildkite/*.{yml,yaml}}'
       matches:
         - 'belongs in peerDependencies, or in devDependencies alone'
   - id: extension-version-follows-the-release

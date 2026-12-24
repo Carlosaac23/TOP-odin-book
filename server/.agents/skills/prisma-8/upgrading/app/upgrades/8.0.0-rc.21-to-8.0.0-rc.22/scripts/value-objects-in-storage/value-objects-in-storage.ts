@@ -157,7 +157,7 @@ function isFamilyPreservedEmpty(family: Family, path: readonly string[]): boolea
     return (
       path.at(-1) === 'additionalProperties' ||
       (path.includes('jsonSchema') && (path.at(-2) === 'properties' || path.at(-1) === 'items')) ||
-      MONGO_PRESERVED_EMPTY.some((pattern) => matchesPath(path, pattern))
+      MONGO_PRESERVED_EMPTY.some(pattern => matchesPath(path, pattern))
     );
   }
   if (
@@ -165,18 +165,18 @@ function isFamilyPreservedEmpty(family: Family, path: readonly string[]): boolea
     matchesPath(path.slice(0, COLUMN_DEFAULT_VALUE.length), COLUMN_DEFAULT_VALUE)
   )
     return true;
-  return SQL_PRESERVED_EMPTY.some((pattern) => matchesPath(path, pattern));
+  return SQL_PRESERVED_EMPTY.some(pattern => matchesPath(path, pattern));
 }
 
 function isPreservedEmpty(family: Family, path: readonly string[], key: string): boolean {
   if (key === 'nullable') return true;
   if (key === 'elementNullable' && path.at(-2) === 'many') return true;
-  if (FRAMEWORK_PRESERVED_EMPTY.some((pattern) => matchesPath(path, pattern))) return true;
+  if (FRAMEWORK_PRESERVED_EMPTY.some(pattern => matchesPath(path, pattern))) return true;
   return isFamilyPreservedEmpty(family, path);
 }
 
 function omitDefaults(family: Family, value: Json, path: readonly string[]): Json {
-  if (Array.isArray(value)) return value.map((item) => omitDefaults(family, item, path));
+  if (Array.isArray(value)) return value.map(item => omitDefaults(family, item, path));
   if (!isRecord(value)) return value;
   const result: JsonRecord = {};
   for (const [key, child] of Object.entries(value)) {
@@ -342,7 +342,7 @@ function listFiles(root: string): ProjectFiles {
     }
     const entries = listed.entries.sort((a, b) => compareCodeUnits(a.name, b.name));
     const inMigrationPackage = entries.some(
-      (entry) => entry.name === 'migration.json' && isFileEntry(dir, entry),
+      entry => entry.name === 'migration.json' && isFileEntry(dir, entry)
     );
     for (const entry of entries) {
       const path = join(dir, entry.name);
@@ -365,7 +365,7 @@ function listFiles(root: string): ProjectFiles {
   visit(root);
   const files = [...found.values()];
   const named = (test: (file: FoundFile, name: string) => boolean): string[] =>
-    files.filter((file) => test(file, basename(file.path))).map((file) => file.path);
+    files.filter(file => test(file, basename(file.path))).map(file => file.path);
   return {
     json: named((_file, name) => name.endsWith('.json')),
     migrationJson: named((_file, name) => name === 'migration.json'),
@@ -408,7 +408,7 @@ function replaceQuotedHashes(text: string, hashes: ReadonlyMap<string, string>):
 function replaceHashTokens(text: string, hashes: ReadonlyMap<string, string>): string {
   return text.replace(
     /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g,
-    (hash: string) => hashes.get(hash) ?? hash,
+    (hash: string) => hashes.get(hash) ?? hash
   );
 }
 
@@ -497,7 +497,7 @@ function withValueObjectCoordinate(
   field: JsonRecord,
   namespaceOf: (name: string) => string | undefined,
   where: string,
-  problems: string[],
+  problems: string[]
 ): JsonRecord {
   const type = field['type'];
   if (!isRecord(type) || type['kind'] !== 'valueObject' || typeof type['name'] !== 'string')
@@ -505,7 +505,7 @@ function withValueObjectCoordinate(
   const namespaceId = namespaceOf(type['name']);
   if (namespaceId === undefined) {
     problems.push(
-      `${where} holds the value object ${type['name']}, which the contract does not declare`,
+      `${where} holds the value object ${type['name']}, which the contract does not declare`
     );
     return field;
   }
@@ -535,7 +535,7 @@ function rewrittenMember(
   stored: JsonRecord,
   storageNamespaces: JsonRecord,
   where: string,
-  problems: string[],
+  problems: string[]
 ): JsonRecord {
   const member = withStorageModifiers(stored);
   const valueSet = member['valueSet'];
@@ -551,7 +551,7 @@ function rewrittenMember(
     !Object.hasOwn(valueSetsOf(storageNamespace), name)
   ) {
     problems.push(
-      `${where} is typed by the enum ${String(name)}, which has no value set in storage namespace ${String(namespaceId)}`,
+      `${where} is typed by the enum ${String(name)}, which has no value set in storage namespace ${String(namespaceId)}`
     );
     return member;
   }
@@ -562,7 +562,7 @@ function rewrittenMember(
 function writeDiscriminatorValueSets(
   domainNamespaces: JsonRecord,
   storageNamespaces: JsonRecord,
-  problems: string[],
+  problems: string[]
 ): boolean {
   let changed = false;
   for (const [modelNamespaceId, namespace] of recordsOf(domainNamespaces)) {
@@ -599,7 +599,7 @@ function writeDiscriminatorValueSets(
       const valueSets = isRecord(entries['valueSet']) ? entries['valueSet'] : {};
       if (Object.hasOwn(valueSets, name)) {
         problems.push(
-          `the discriminator ${name} writes the value set ${name} in storage namespace ${namespaceId}, which already holds a value set of that name; rename the enum`,
+          `the discriminator ${name} writes the value set ${name} in storage namespace ${namespaceId}, which already holds a value set of that name; rename the enum`
         );
         continue;
       }
@@ -657,14 +657,14 @@ function rewriteContract(contract: JsonRecord, family: Family): Rewrite {
             field,
             namespaceFor(namespaceId),
             `field ${modelName}.${fieldName}`,
-            problems,
+            problems
           );
     }
     if (!isRecord(valueObjects)) continue;
     const storageNamespace = storageNamespaces[namespaceId];
     if (!isRecord(storageNamespace)) {
       problems.push(
-        `the value objects of domain namespace ${namespaceId} have no storage namespace ${namespaceId} to move to`,
+        `the value objects of domain namespace ${namespaceId} have no storage namespace ${namespaceId} to move to`
       );
       continue;
     }
@@ -678,7 +678,7 @@ function rewriteContract(contract: JsonRecord, family: Family): Rewrite {
           withValueObjectCoordinate(member, namespaceFor(namespaceId), where, problems),
           storageNamespaces,
           where,
-          problems,
+          problems
         );
       }
       moved[name] = { ...valueObject, fields: members };
@@ -748,7 +748,7 @@ function scanBlocks(text: string): Block[] {
     if (char === '{') {
       const key =
         /(?:readonly\s+)?([\p{ID_Start}_$][\p{ID_Continue}$]*|'[^']*'|"[^"]*")\s*\??\s*:\s*$/u.exec(
-          text.slice(Math.max(0, index - 200), index),
+          text.slice(Math.max(0, index - 200), index)
         );
       const block: Block = {
         start: index,
@@ -781,7 +781,7 @@ function indentOf(text: string, position: number): string {
 }
 
 function childBlocks(blocks: readonly Block[], parent: Block): Block[] {
-  return blocks.filter((block) => block.parent === parent);
+  return blocks.filter(block => block.parent === parent);
 }
 
 function isUnder(block: Block, labels: readonly string[]): boolean {
@@ -798,7 +798,7 @@ function reindent(literal: string, from: string, to: string): string {
   return literal
     .split('\n')
     .map((line, index) =>
-      index === 0 || !line.startsWith(from) ? line : `${to}${line.slice(from.length)}`,
+      index === 0 || !line.startsWith(from) ? line : `${to}${line.slice(from.length)}`
     )
     .join('\n');
 }
@@ -824,7 +824,7 @@ const DTS_LINE_WIDTH = 100;
 function rewriteDts(
   text: string,
   valueObjectNamespaces: ReadonlyMap<string, string>,
-  hashes: ReadonlyMap<string, string>,
+  hashes: ReadonlyMap<string, string>
 ): string {
   const lineEnding = lineEndingOf(text);
   const blocks = scanBlocks(text);
@@ -842,7 +842,7 @@ function rewriteDts(
       edits.push({ start: lineStart(text, block.start), end: memberEnd(text, block), text: '' });
     } else if (
       namespace !== undefined &&
-      childBlocks(blocks, namespace).some((sibling) => sibling.label === 'domain')
+      childBlocks(blocks, namespace).some(sibling => sibling.label === 'domain')
     ) {
       edits.push({ start: lineStart(text, block.start), end: memberEnd(text, block), text: '' });
     }
@@ -873,17 +873,17 @@ function rewriteDts(
         _nameQuote: string,
         name: string,
         offset: number,
-        whole: string,
+        whole: string
       ) => {
         const namespaceId = valueObjectNamespaces.get(name);
         return namespaceId === undefined
           ? match
           : coordinateTypeLiteral(namespaceId, name, whole, offset, lineEnding);
-      },
+      }
     )
     .replace(
       /ValueObjectTypesFromDomain<(\s*)ContractBase\['domain'\]\['namespaces'\]/g,
-      `ValueObjectTypesFromStorage<$1${STORAGE_NAMESPACES}`,
+      `ValueObjectTypesFromStorage<$1${STORAGE_NAMESPACES}`
     )
     .replace(/\bValueObjectTypesFromDomain\b/g, 'ValueObjectTypesFromStorage');
   return replaceHashTokens(withStorageNamespacesArgument(result), hashes);
@@ -897,7 +897,7 @@ function withStorageNamespacesArgument(text: string): string {
     (_match: string, head: string, _quote: string, space: string) =>
       space.includes('\n')
         ? `${head},${lineEnding}  ${STORAGE_NAMESPACES}${lineEnding}>`
-        : `${head}, ${STORAGE_NAMESPACES}>`,
+        : `${head}, ${STORAGE_NAMESPACES}>`
   );
 }
 
@@ -907,7 +907,7 @@ function coordinateTypeLiteral(
   name: string,
   text: string,
   offset: number,
-  lineEnding: string,
+  lineEnding: string
 ): string {
   const members = [
     "readonly kind: 'valueObject'",
@@ -919,7 +919,7 @@ function coordinateTypeLiteral(
   const single = `{ ${members.join('; ')} }`;
   if (offset - lineStart(text, offset) + single.length + 1 <= DTS_LINE_WIDTH) return single;
   const indent = indentOf(text, offset);
-  const lines = members.map((member) => `${indent}  ${member};`);
+  const lines = members.map(member => `${indent}  ${member};`);
   return `{${lineEnding}${lines.join(lineEnding)}${lineEnding}${indent}}`;
 }
 
@@ -956,7 +956,7 @@ function summary(
   contractsFound: number,
   files: number,
   directories: number,
-  hashes: ReadonlyMap<string, string>,
+  hashes: ReadonlyMap<string, string>
 ): readonly string[] {
   if (contractsFound === 0)
     return [`No SQL or MongoDB contract was found under ${root}; nothing changed.`];
@@ -993,9 +993,9 @@ function main({
       `${files.unreadable
         .map(
           ({ dir, code }) =>
-            `${display(dir)}: cannot read the directory (${code}); give the script read access to it, or move it out of the project, and run the script again`,
+            `${display(dir)}: cannot read the directory (${code}); give the script read access to it, or move it out of the project, and run the script again`
         )
-        .join('\n')}\n`,
+        .join('\n')}\n`
     );
     return 1;
   }
@@ -1034,14 +1034,14 @@ function main({
     const computed = computeStorageHash(family, contract);
     if (computed !== oldHash || (typeof stored === 'string' && stored !== oldHash)) {
       stops.push(
-        `${display(path)}: the stored storage hash ${oldHash} does not match the contract's content, which hashes to ${computed}; restore the file from version control, or re-emit it, and run the script again`,
+        `${display(path)}: the stored storage hash ${oldHash} does not match the contract's content, which hashes to ${computed}; restore the file from version control, or re-emit it, and run the script again`
       );
       continue;
     }
     if (rewrite.problems.length > 0) {
       for (const problem of rewrite.problems)
         stops.push(
-          `${display(path)}: ${problem}; restore the file from version control, or re-emit it, and run the script again`,
+          `${display(path)}: ${problem}; restore the file from version control, or re-emit it, and run the script again`
         );
       continue;
     }
@@ -1160,7 +1160,7 @@ function main({
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(
-      `${message}; the upgrade stopped partway, run the script again to finish it\n`,
+      `${message}; the upgrade stopped partway, run the script again to finish it\n`
     );
     return 1;
   }
@@ -1172,8 +1172,8 @@ function main({
 }
 
 function parseRoot(args: readonly string[]): { readonly root: string; readonly errors: string[] } {
-  const errors = args.filter((arg) => arg.startsWith('-')).map((arg) => `${arg}: unknown option`);
-  const positional = args.filter((arg) => !arg.startsWith('-'));
+  const errors = args.filter(arg => arg.startsWith('-')).map(arg => `${arg}: unknown option`);
+  const positional = args.filter(arg => !arg.startsWith('-'));
   if (positional.length > 1) errors.push(`expected one project root, got ${positional.length}`);
   const root = resolve(positional[0] ?? process.cwd());
   if (errors.length === 0 && !isDirectory(root)) errors.push(`${root}: not a directory`);

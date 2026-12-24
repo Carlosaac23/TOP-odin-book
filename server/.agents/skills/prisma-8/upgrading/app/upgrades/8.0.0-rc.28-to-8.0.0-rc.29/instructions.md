@@ -1,40 +1,40 @@
 ---
-from: "8.0.0-rc.28"
-to: "8.0.0-rc.29"
+from: '8.0.0-rc.28'
+to: '8.0.0-rc.29'
 changes:
   - id: other-sql-oldest-supported-version-enforced
     summary: |
       `prisma db sign`, `db verify`, `db migrate`, `db update` and `db init` now refuse a database older than the oldest version Prisma supports: MySQL 8.4, MariaDB 10.11, SQLite 3.38. Every MySQL 8.0 to 8.3 server is refused, and so is a MySQL-compatible server that reports a MySQL 8.0 version, such as Aurora MySQL 3 or TiDB, and a server behind ProxySQL when ProxySQL answers `SELECT VERSION()` itself. No Prisma setting relaxes the check. Check every database's version before any other change; on an older database, stay on the release you are on.
     detection:
-      glob: "**/*.{ts,mts,cts,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,js,mjs,cjs}'
       matches:
         - '@prisma/orm-(?:mysql|mariadb|sqlite)/config[''"]'
   - id: mysql-prisma-tables-renamed
     summary: |
       On MySQL and MariaDB, Prisma's own tables `_prisma_marker` and `_prisma_ledger` are replaced by `prisma_signatures` (one row per contract space: `space`, `core_hash`, `profile_hash`, `invariants`, `signed_at`), `prisma_config` (at most one row, the database's policies in `policies`) and `prisma_ledger`. The first `db migrate`, `db update`, `db init` or `db sign` of this release migrates the Prisma contract space from its earlier contract to this release's: it copies the rows and drops the old tables, unless something in the database depends on them, which stops it first. Queries, scripts and project docs that name `_prisma_marker` or `_prisma_ledger` name the new tables instead.
     detection:
-      glob: "**/*"
+      glob: '**/*'
       matches:
         - '\b_prisma_(?:marker|ledger)\b'
   - id: mongo-prisma-collections-renamed
     summary: |
       On MongoDB, Prisma's own collection `_prisma_migrations` is replaced by `prisma_signatures` (one document per contract space: `_id` is the space, with `storageHash`, `profileHash`, `invariants`, `updatedAt`), `prisma_config` (at most one document, `_id: 1`, the database's policies in `policies`) and `prisma_ledger` (one document per applied migration). The first `db migrate`, `db update`, `db init` or `db sign` of this release migrates the Prisma contract space from its earlier contract to this release's: it copies the documents and drops `_prisma_migrations`. Code, scripts and project docs that read `_prisma_migrations` read the new collections instead.
     detection:
-      glob: "**/package.json"
+      glob: '**/package.json'
       matches:
         - '"@prisma/orm-mongo"'
   - id: engine-pin-moves-to-0-12-2
     summary: |
       The toolchain now requires `@prisma/cli-engine@0.12.2` (up from 0.10.4 in the last release, or 0.11.0, 0.12.0 or 0.12.1 in a development build). A project that depends on `@prisma/cli-engine` itself and uses it with the ORM toolchain must move to `0.12.2`; a pin no package uses with the toolchain can stay, as listed below.
     detection:
-      glob: "**/{package.json,pnpm-workspace.yaml}"
+      glob: '**/{package.json,pnpm-workspace.yaml}'
       matches:
         - '(?<![\s\S])(?:(?=\s*\{)(?=[\s\S]*(?:"@prisma/orm-[a-z-]+"\s*:|"(?:overrides|resolutions)"\s*:\s*\{(?:[^{}]|\{[^{}]*\})*?(?:\{[^{}]*?)?@prisma/cli-engine(?:@[^"\s]*)?"\s*:))|(?!\s*\{))[\s\S]*@prisma/cli-engine(?:@[^''"\s:]*)?[''"]?\s*:(?!\s*[''"]?0\.12\.2[''"]?\s*(?:[,}\r\n#]|$))'
   - id: psl-namespace-unbound-spelling
     summary: |
       PSL reads only `namespace unbound { … }` as the late-binding namespace. `namespace __unbound__ { … }`, which it read as the same namespace, is now an ordinary namespace named `__unbound__`: on PostgreSQL it declares a schema of that name, and SQLite, MySQL, MariaDB and MongoDB refuse it, as they refuse every namespace block. Rename each `namespace __unbound__` block to `namespace unbound`, and each type qualified as `__unbound__.Name` to `unbound.Name`, before you emit the contract with this release.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '\bnamespace\s+__unbound__\b'
         - '\b__unbound__\.[A-Za-z_]'
@@ -42,7 +42,7 @@ changes:
     summary: |
       The late-binding namespace, whose database or schema comes from the connection, has the id `unbound` in every file Prisma writes; until now `contract.json`, `contract.d.ts` and a migration's operations called it `__unbound__`. Every model on SQLite, MySQL, MariaDB and MongoDB is in it, and so is everything PSL declares in `namespace unbound { … }` on PostgreSQL, so the storage hash of every such contract changes, and with it the snapshot directories, the migrations and the refs that name it. Before upgrading, deploy every pending migration to every database. Then, in a release of your own app that upgrades Prisma and every extension and adds no migration that changes the database, run the colocated script, which renames the id and rewrites every hash in the project's stored files, run `prisma contract emit`, and rename `__unbound__` to `unbound` in your code, such as `FieldOutputTypes['__unbound__']`, `FieldInputTypes['__unbound__']` and `db.enums.__unbound__`. In that release's deploy, run `prisma db sign --no-advance-ref` and then `prisma db migrate` against every database that existed before it.
     detection:
-      glob: "**/*.{json,ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{json,ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '__unbound__'
     script: ./scripts/unbound-namespace-id/unbound-namespace-id.ts
@@ -50,84 +50,84 @@ changes:
     summary: |
       A MySQL, MariaDB or SQLite contract now lists every capability it requires, in its own source, and the list is required. A Prisma schema writes it in a `capabilities` block: `capabilities { +mysql8_4 +mysqlDriver }`, one entry per line. A TypeScript contract writes it in `defineContract`: `defineContract({ requiredCapabilities: [...mysql8_4, ...mysqlDriver] }, ...)`, with the lists imported beside `defineContract`. MariaDB's lists are `mariadb10_11` and `mariadbDriver`, SQLite's `sqlite3_38` and `sqliteDriver`. A Prisma schema's list may instead be written in the config, as `contract: { path: './prisma/contract.prisma', requiredCapabilities: [...mysql8_4, ...mysqlDriver] }`, but not in both places. A TypeScript contract without the list is a type error; a contract with no list anywhere is refused when it is read. Then run `prisma contract emit` and commit what it writes. Each database that existed before is signed again with `prisma db sign --no-advance-ref`, in the deploy that `unbound-namespace-id` describes.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '@prisma/orm-(?:mysql|mariadb|sqlite)/(?:config|contract-builder)[''"]'
   - id: other-sql-hand-built-config-lists-capabilities
     summary: |
       A config that builds a MySQL, MariaDB or SQLite contract source with `prismaContract(path, options)` from `@prisma/orm-family-sql/contract-psl/provider`, rather than through the database's `defineConfig`, passes `requiredCapabilities` in its options, imported from the database's `/config`. Without it the contract requires nothing: nothing adds the adapter's list any more.
     detection:
-      glob: "**/*.{ts,mts,cts,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,js,mjs,cjs}'
       matches:
         - '\bprismaContract\s*\('
   - id: other-sql-adapter-capability-exports-removed
     summary: |
       `mysqlAdapterCapabilities`, `mariadbAdapterCapabilities` and `sqliteAdapterCapabilities` are removed. Replace a spread of one with the database version's list and the driver's, such as `[...mysql8_4, ...mysqlDriver]`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\b(?:mysql|mariadb|sqlite)AdapterCapabilities\b'
   - id: other-sql-capability-keys-removed
     summary: |
       MySQL, MariaDB and SQLite contracts no longer list `db.limit`, `db.orderBy`, `db.foreignKeys` or `db.enums`. Nothing read them as capabilities. Remove them from any list written by hand in TypeScript. Never edit `contract.json` by hand: `prisma contract emit` removes them from it. The client's `db.enums` accessor is unrelated and unchanged.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,json}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,json}'
       matches:
         - '[''"]db\.(?:limit|orderBy|foreignKeys|enums)[''"]'
   - id: psl-decimal-reads-a-bignumber
     summary: |
       On PostgreSQL, MySQL, MariaDB and MongoDB, a `Decimal` field written without `as` now reads and writes a `BigNumber` from `bignumber.js` where it read and wrote decimal text, such as `"12.50"`. The column, or the BSON type, and the stored values do not change. To keep reading text, write `Decimal(as: string)`, keeping the other arguments; to take the new value, pass and read `BigNumber` values, imported from the target's package. A Prisma 7 PostgreSQL schema read with `prisma7Schema` and a Prisma 6 MongoDB schema read with `prisma6Schema` read their `Decimal` fields as a `BigNumber` too. SQLite is not affected.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?:\n[ \t]*|\{[ \t]*)[A-Za-z_]\w*[ \t]+(?:=[ \t]*)?Decimal(?![\w$])(?![ \t]*\{)(?!\([^)]*(?<![\w$])as[ \t]*:)'
   - id: ts-decimal-reads-a-bignumber
     summary: |
       In a TypeScript contract on PostgreSQL, MySQL, MariaDB or MongoDB, `type.Decimal(...)` now reads and writes a `BigNumber`. To keep reading decimal text, call `type.Decimal({ as: 'string', ... })` with the other options; to take the new value, pass and read `BigNumber` values.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])type\.Decimal\((?![^)]*(?<![\w$])as[ \t]*:)'
   - id: contract-types-list-the-bignumber-aggregates
     summary: |
       The `contract.d.ts` that `prisma contract emit` writes for a PostgreSQL, MySQL or MariaDB contract now lists the aggregate results of the new `BigNumber` codecs, whether or not the contract has a `Decimal` field. Re-emit each contract; `contract.json` and its hashes do not change unless a field is a `Decimal` without `as`.
     detection:
-      glob: "**/contract.d.ts"
+      glob: '**/contract.d.ts'
       matches:
         - "(?<![\\s\\S])(?![\\s\\S]*-bignumber@1')[\\s\\S]*readonly '(?:pg/numeric|mysql/decimal)@1'"
   - id: query-operations-by-codec
     summary: |
       An emitted `contract.d.ts` now joins the query operations of the target and each extension with `|`, one record for each package, where it joined them with `&`. Run `prisma contract emit` again so the file has the new form. A file emitted earlier keeps compiling while no two packages give an operation one name, which was the only case it supported. Migration snapshots need no change.
     detection:
-      glob: "**/contract.d.ts"
+      glob: '**/contract.d.ts'
       matches:
         - 'export type QueryOperationTypes =[^;]*&'
   - id: re-emit-for-numeric-operations
     summary: |
       The SQL query builder's `fns` gains `add`, `subtract`, `multiply` and `divide` on every SQL database, and `integerDivide` on SQLite, MySQL and MariaDB. A Postgres contract has their types without being emitted again. A SQLite, MySQL or MariaDB contract gets them when its `contract.d.ts` is emitted again, so run `prisma contract emit` for it. No application code changes.
     detection:
-      glob: "**/contract.d.ts"
+      glob: '**/contract.d.ts'
       matches:
         - 'export type QueryOperationTypes = Record<string, never>'
   - id: postgres-postcheck-create-index-ordering
     summary: |
       On PostgreSQL, the check that runs after `createIndex` also checks the sort direction and the nulls placement of each column of the index. An `ops.json` written before this change keeps its old check, which compares only the names of the columns, so the runner can find it already true for an index of the same name and columns with another ordering, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "create index \\"(?:[^"\\]|\\.)*?\\"",(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify index \\"(?:[^"\\]|\\.)*?\\" exists on \\"(?:[^"\\]|\\.)*?\\" with the planned definition",\s*"sql": "(?!(?:[^"\\]|\\.)*indoption)(?:[^"\\]|\\.)*key_attribute'
   - id: mongo-check-paths-cross-arrays
     summary: |
       On MongoDB, a migration check whose field path passes through an array now looks into the array's elements, as a MongoDB query does, where before it found nothing. Only checks written by hand in a project's `migration.ts` can be affected.
     detection:
-      glob: "**/migrations/**/ops.json"
+      glob: '**/migrations/**/ops.json'
       matches:
         - '"kind": "field"'
   - id: orm-update-first-delete-first
     summary: |
       The ORM write that changes the first matching row is `updateFirst()`, and the one that removes it is `deleteFirst()`. They were `update()` and `delete()`. This applies to a collection of the SQL ORM client and of the MongoDB ORM (`db.orm...`), and to the parameter of a relation callback in the SQL ORM client. The old names are gone. The SQL query builder's `update()` and `delete()` (`db.sql...`) keep their names. The detection matches `.update(` and `.delete(` calls, with or without space before the `(` and also in the optional form `.update?.(`, and `['update']` and `['delete']` lookups, so it also matches code that needs no change.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
       matches:
         - '\.(?:update|delete)\s*(?:\?\.\s*)?\('
         - '\[\s*[''"`](?:update|delete)[''"`]\s*\]'
@@ -135,14 +135,14 @@ changes:
     summary: |
       `updateFirst` on an ORM collection has a second type parameter, so a call with one explicit type argument, such as `updateFirst<typeof posts>(...)`, no longer compiles. Remove the type argument.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\.update(?:First)?<'
   - id: orm-update-first-parameter-field
     summary: |
       A type that reads a field from the first parameter of `updateFirst`, such as `Parameters<Db['public']['Post']['updateFirst']>[0]['comments']`, no longer compiles. Write `MutationUpdateInput<Contract, 'Post'>['comments']`. For a scalar field, write `ScalarUpdateInput<Contract, 'Post'>['title']`, which has the type the parameter's field had; `MutationUpdateInput<Contract, 'Post'>['title']` now also includes `Expression`. In code generic over the model, read a relation callback's mutator with `... extends (mutator: infer P) => unknown ? P : never` instead of `Parameters<NonNullable<MutationUpdateInput<C, M>[R]>>`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - 'Parameters<[^>]*update[^>]*>\[0\]\['
         - 'Parameters<NonNullable<MutationUpdateInput<'
@@ -150,7 +150,7 @@ changes:
     summary: |
       On a model without relations, a function passed to `updateFirst` compiled as the object form and the call changed nothing; it is now the callback form, and the values it returns are written. An object held in a variable with no field of the model and a key that is not a field compiled and failed with `ORM.FIELD_UNKNOWN`; it no longer compiles. Do not edit such a call: report it to the user, say what it did before and what it does now, and ask.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\.update(?:First)?\(\s*(?:async\s+)?(?:\([^()]*\)|[\w$]+)\s*=>(?!\s*\[)'
         - '\.update(?:First)?\(\s*(?:async\s+)?function\b'
@@ -162,14 +162,14 @@ changes:
     summary: |
       A scalar field of `MutationUpdateInput`, such as `MutationUpdateInput<Contract, 'Post'>['title']`, now also has the type `Expression`, so code that reads it as a plain value, or passes a `MutationUpdateInput` value as the `update` part of `upsert`, no longer compiles. Use `ScalarUpdateInput<Contract, 'Post'>`, which has the plain field types.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - 'MutationUpdateInput<'
   - id: relation-update-callback
     summary: |
       A relation's nested `updateFirst` and `updateAll` take a callback that returns the values to set. `updateFirst` is the name `orm-update-first-delete-first` gives `update`, so the code may still say `update`. `updateFirst` on a relation the record holds the key for, such as `Post.author`, and `updateFirst` and `updateAll` on a many-to-many relation used to accept any function and update nothing; such a function is now the callback, so its result is checked and written. Remove a call whose function does not return an object, such as `author.updateFirst(() => 1)`, which no longer compiles. Do not edit a call whose function returns an object other than `{}`, which now writes where it wrote nothing: report it to the user and ask. A scalar field read from the `data` member of an `updateFirst` or `updateAll` descriptor also has the type `Expression`: report code that reads it as a plain value to the user.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.update(?:First|All)?\(\s*(?:async\s+)?(?:function\b|(?:<[^>]*>\s*)?\([^)]*\)\s*(?::[^=]*)?=>|[\w$]+\s*=>)'
         - '\.update(?:First|All)?\(\s*[\w$.]+\s*\)'
@@ -177,14 +177,14 @@ changes:
     summary: |
       A comparison on a field of the ORM's model accessor, such as `p.views.gt(100)`, returns an expression of the contract's boolean codec, not a syntax-tree node; a node method or member read on it no longer compiles.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\.(?:eq|neq|gt|gte|lt|lte|like|in|notIn|isNull|isNotNull)\([^()]*\)\s*\.(?:not\(|kind\b|left\b|right\b|op\b|expr\b|accept\(|rewrite\()'
   - id: and-or-not-return-conditions
     summary: |
       `and`, `or` and `not` from `@prisma/orm-family-sql/orm-client` return an expression when every operand is typed as an expression, and a node or an expression when the operands are a spread or typed `Condition<Contract>`; `AndExpr`, `OrExpr` and node methods or members on such a result no longer compile.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\b(?:and|or|not)\((?:[^()]|\([^()]*\))*\)\s*\.(?:not\(|exprs\b|kind\b|expr\b)'
         - '\b(?:AndExpr|OrExpr)\b'
@@ -193,7 +193,7 @@ changes:
     summary: |
       `Condition` and `WhereCallbackResult` from `@prisma/orm-family-sql/orm-client` take the contract, as `Condition<Contract>`; a use without a type argument no longer compiles.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?<!\b(?:import|export)\s+(?:type\s+)?\{[^}]*)\b(?:Condition|WhereCallbackResult)\b(?!\s*<)'
   - id: where-takes-only-boolean-conditions
@@ -203,56 +203,56 @@ changes:
     summary: |
       `fns.and` and `fns.or` count a field comparison among their operands with the comparison's own nullability, so their result may be typed not nullable.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\bfns\.(?:and|or)\('
   - id: mongo-orm-select-narrows-every-row
     summary: |
       In the MongoDB ORM, a collection after `select(...)` now has one row type: only the selected fields, and `_id` only when it is selected. Reads already returned only those fields at run time; their types now say so, and `create`, `createAll`, `updateFirst`, `deleteFirst` and `upsert` after `select(...)` now also return only the selected fields, where they returned the whole document. Reading an unselected field of such a row is a type error, and a collection after `select(...)` is no longer assignable to the plain collection type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*@prisma/orm-mongo)[\s\S]*\.select\('
   - id: mongo-orm-variant-updates-take-variant-fields
     summary: |
       In the MongoDB ORM, `updateFirst`, `updateAll`, `updateAndCount` and `upsert` on a collection narrowed with `variant(...)` now accept the variant's own fields, by object and in an update callback. A `// @ts-expect-error` written to set such a field is now unused, which TypeScript reports as an error: remove it.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*\.variant\()(?=[\s\S]*@prisma/orm-mongo)[\s\S]*@ts-expect-error'
   - id: mongo-query-builder-find-and-modify-decodes
     summary: |
       In the MongoDB query builder, the document `findOneAndUpdate()` and `findOneAndDelete()` return is now decoded as a read's rows are: `_id` and every other `ObjectId` field is a hex string, not an `ObjectId`, and each field has the value its codec reads, as the row type already said.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*@prisma/orm-mongo)[\s\S]*(?<![\w$])findOneAnd(?:Update|Delete)\('
   - id: mongo-query-builder-to-object-id
     summary: |
       In the MongoDB query builder, `fn.toObjectId(...)` no longer throws, and its result is typed as an `ObjectId` field (`mongo/objectId@1`), not as a field of its argument's type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\w$])fn\.toObjectId\('
   - id: mongo-query-builder-operators-take-bson-scalars
     summary: |
       In the MongoDB query builder, the filter operators (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `nin`) and the update operators (`set`, `min`, `max`, `push`, `addToSet`, `pull`, `pullAll`, `setOnInsert`) now take a BSON scalar such as an `ObjectId` directly as the operand. A BSON scalar inside an array or document operand, such as `f.refs.set([id])`, still needs a `MongoParamRef`; the lists of `in`, `nin` and `pullAll` are the exception and take one directly. A `MongoParamRef` written only to pass one still works.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*@prisma/orm-mongo)[\s\S]*(?<![\w$])MongoParamRef(?![\w$])'
   - id: mongo-query-builder-unknown-root-message
     summary: |
       The `ORM.MODEL_UNKNOWN` error that the MongoDB query builder's `from(name)`, and `from(name)` inside `lookup()`, raise for a name the contract has no root for now reads `from(): the contract has no root "<name>". A root is a model's name on the ORM client, such as "users" in db.orm.users. Roots: <roots>`, and its `meta` is `{ root }`. Code that matches the old text, `Unknown root: "<name>". Valid roots: ...` or `lookup() unknown root: ...`, must match the new text or the code.
     detection:
-      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap}"
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap}'
       matches:
         - '[Uu]nknown root|Valid roots'
   - id: scalars-and-shape-from-components-runtime
     summary: |
       `Scalars` and `Shape` are no longer exported from a facade's `family-contract/types` (`family-contract` on MongoDB) or `contract-types` paths, nor from the SQL and MongoDB family packages' `contract` paths. Import them from your facade's `components/runtime`, such as `@prisma/orm-postgres/components/runtime`; the types do not change.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:Shape|Scalars)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-(?:postgres|sqlite|mysql|mariadb)/family-contract/types['\"`]"
         - "import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?\\*\\s*as\\s+([\\w$]+)\\s+from\\s*['\"`]@prisma/orm-(?:postgres|sqlite|mysql|mariadb)/family-contract/types['\"`][\\s\\S]*?(?:(?<![\\w$])\\1\\s*\\.\\s*(?:Shape|Scalars)(?![\\w$])|(?<![\\w$])\\1\\s*\\[\\s*['\"`](?:Shape|Scalars)['\"`]\\s*\\]|\\{[^}]*(?<![\\w$])(?:Shape|Scalars)(?![\\w$])[^}]*\\}\\s*=\\s*\\1(?![\\w$]))"
@@ -278,7 +278,7 @@ changes:
     summary: |
       Some paths of each database's facade forward a platform path whole, and that platform path no longer passes on names another package owns, so the facade's path loses them too. Most stay published on another path of the facade, with the same declaration, mainly `components/runtime`; the few that no facade path publishes are not part of what an application uses. `@prisma/orm-extension-supabase/runtime` no longer exports `IsolationLevel`; import it from `@prisma/orm-postgres/runtime`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:RelationNamesOf|BsonInputValue|BsonScalar|BsonValue|ShapeSpec)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-(?:mongo)/contract-types['\"`]"
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:RelationNamesOf|ShapeSpec)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-(?:mariadb|mysql|postgres|sqlite)/contract-types['\"`]"
@@ -312,7 +312,7 @@ changes:
     summary: |
       Each SQL facade's `family-runtime` path no longer exports `StatementActivity` or `StatementEnded`. Import them from the same facade's `components/runtime`, which exports the same declarations.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:StatementActivity|StatementEnded)(?![\\w$])[^}]*\\}\\s*from\\s*['\"\\`]@prisma/orm-(?:postgres|mysql|mariadb|sqlite)/family-runtime['\"\\`]"
         - "import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?\\*\\s*as\\s+([\\w$]+)\\s+from\\s*['\"\\`]@prisma/orm-(?:postgres|mysql|mariadb|sqlite)/family-runtime['\"\\`][\\s\\S]*?(?:(?<![\\w$])\\1\\s*\\.\\s*(?:StatementActivity|StatementEnded)(?![\\w$])|(?<![\\w$])\\1\\s*\\[\\s*['\"`](?:StatementActivity|StatementEnded)['\"`]\\s*\\]|\\{[^}]*(?<![\\w$])(?:StatementActivity|StatementEnded)(?![\\w$])[^}]*\\}\\s*=\\s*\\1(?![\\w$]))"
@@ -320,7 +320,7 @@ changes:
     summary: |
       `@prisma/orm-postgres`'s `target/codec-ids` and `target/runtime` paths no longer export names nothing outside the PostgreSQL target imported. An application that imports one of them changes the import as the step says.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:PG_TEXT_ARRAY_CODEC_ID|PG_VARCHAR_CODEC_ID|SQL_FLOAT_CODEC_ID|PG_FLOAT_CODEC_ID|SQL_TEXT_CODEC_ID|PG_CHAR_CODEC_ID|SQL_INT_CODEC_ID)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-postgres/target/codec-ids['\"`]"
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:validatePostgresIsolationLevel|PostgresFullTextMethods|decodePostgresListText|postgresNowGenerators)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-postgres/target/runtime['\"`]"
@@ -330,7 +330,7 @@ changes:
     summary: |
       Each facade's `migration-tools/aggregate`, `migration-tools/hash`, `migration-tools/io` and `migration-tools/spaces` paths no longer export the names nothing outside the toolchain imported. An application that imports one of them runs the `prisma` command for that step instead.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:ContractSignatureCheckSection|buildFabricatedMigrationEdge|ContractSignatureCheckResult|createAggregateContractSpace|createContractSpaceAggregate|ContractSignatureRecordLike|allStorageElementsExternal|collectAggregateNamespaces|computeIntegrityViolations|loadContractSpaceAggregate|ResolveRecordedPathOutcome|IntegrityComputationInput|ResolveRecordedPathInputs|AggregateCurrentDBState|contractHashAtSignature|AggregateContractSpace|AppSpacePlanningInputs|ContractSpaceAggregate|ContractSpaceWithGraph|DeclaredExtensionEntry|loadProblemToViolation|IntegrityQueryOptions|IntegritySpaceState|resolveRecordedPath|IntegrityViolation|LoadAggregateInput|SchemaCheckSection|spacesInApplyOrder|ContractAtOptions|ContractAtResult|VerifierSuccess|verifyMigration|PlannerSuccess|requireHeadRef|VerifierOutput|planMigration|PlannerOutput|VerifierError|VerifierInput|CallerPolicy|PerSpacePlan|PlannerError|PlannerInput)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-(?:postgres|sqlite|mysql|mariadb|mongo)/migration-tools/aggregate['\"`]"
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:verifyMigrationHash|VerifyResult)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-(?:postgres|sqlite|mysql|mariadb|mongo)/migration-tools/hash['\"`]"
@@ -344,14 +344,14 @@ changes:
     summary: |
       A contract signature, as a control client's `readSignature()` or `readAllSignatures()` returns it, no longer has `contractJson`, `canonicalVersion`, `appTag` or `meta`; it has only `storageHash`, `profileHash`, `updatedAt` and `invariants`. No target fills the four fields any more. Read the database's policies with the control client's `readDatabaseConfig()`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
       matches:
         - '\b(readSignature|readAllSignatures|ContractSignatureRecord)\b'
   - id: control-client-read-contract
     summary: |
       `ControlClient`, from `@prisma/orm-toolchain/cli/control-api`, has a new required method `readContract(storageHash)`, and `bringPrismaContractSpaceUpToDate` takes an optional `{ ledgerContracts }`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
       matches:
         - '\bControlClient\b'
   - id: app-control-policy-may-grow
@@ -379,7 +379,7 @@ changes:
 
       - A misspelled policy, such as `control: 'extrenal'`, no longer fails to compile. It is refused, naming the value, when the contract is validated: by `contract emit`, by any command that reads the contract, and when the client loads it.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\bControlPolicy\b'
         - '\b(?:controlPolicy|defaultControlPolicy)\b'
@@ -388,7 +388,7 @@ changes:
     summary: |
       Names that said "Prisma space" now say "Prisma contract space". From `@prisma/orm-framework`: `PRISMA_SPACE_ID` is `PRISMA_CONTRACT_SPACE_ID` (still `'_prisma'`) and `isPrismaSpace` is `isPrismaContractSpace`. From `@prisma/orm-toolchain`'s control client: `bringPrismaSpaceUpToDate` is `bringPrismaContractSpaceUpToDate`, `PrismaSpaceListener` is `PrismaContractSpaceListener`, `onPrismaSpaceApplied` is `onPrismaContractSpaceApplied`, and `ExecuteDbVerifyOptions.prismaSpace` is `prismaContractSpace`. On MongoDB, `ContractSignatureOperations` from `@prisma/orm-family-mongo` is `PrismaCollectionOperations`, `MongoRunnerDependencies.signatureOps` is `prismaCollectionOps`, `MongoMigrationPlanner.plan` has a new required option, `spaceId`, and from `@prisma/orm-family-sql`, the signature read's kind `'earlier-release'` is `'earlier-contract'`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\w$])(?:PRISMA_SPACE_ID|isPrismaSpace|bringPrismaSpaceUpToDate|PrismaSpaceListener|onPrismaSpaceApplied|ContractSignatureOperations|signatureOps)(?![\w$])'
         - '(?<![\w$])prismaSpace\s*:'
@@ -398,14 +398,14 @@ changes:
     summary: |
       The error code `CONTRACT.PRISMA_SPACE_BEHIND` is renamed `CONTRACT.PRISMA_CONTRACT_SPACE_BEHIND`, and its `meta` no longer has `situation`: it has only `spaceId`. Code and agent guidance that match on the old code, or on `meta.situation` (`releaseCandidateSchema`, `missingRow`, `olderContract`), match on the new code alone. `errorPrismaSpaceBehind` from `@prisma/orm-framework/errors` is renamed `errorPrismaContractSpaceBehind` and no longer takes `situation`.
     detection:
-      glob: "**/*"
+      glob: '**/*'
       matches:
         - '(?<![\w$])(?:PRISMA_SPACE_BEHIND|errorPrismaSpaceBehind|releaseCandidateSchema)(?![\w$])'
   - id: json-output-is-one-envelope
     summary: |
       Under `--json`, a Prisma ORM command now prints exactly one JSON envelope on stdout: no event lines and no `{ "kind": "result", "envelope": … }` wrapper. A script that read `.envelope.result` or `.envelope.error` from the last line reads `.result` or `.error` from the whole output.
     detection:
-      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml}"
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml}'
       matches:
         - '\.envelope\??\.(?:result|error|ok|exitCode|diagnostics|nextActions|commandId)\b'
         - 'kind\s*===?\s*[''"]result[''"]'
@@ -415,7 +415,7 @@ changes:
     summary: |
       The `--json` result of every Prisma ORM command now uses one name per concept, carries no `ok`, `summary`, `timings` or `null`, and reports warnings in the envelope's `diagnostics`. Code that reads a field of a command's `result` must read the new names.
     detection:
-      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml}"
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml}'
       matches:
         - '\b(?:fromContract|toContract|migrationsApplied|migrationsTotal|plannerWarnings|tieBreakReasons|nextSteps|plannedAdvanceRef|signatureHash|pendingPlaceholders|emittedExtensionDirs)\b'
         - '\bresult\??\.(?:ok|summary|timings|warnings|target|package|failures|records\[\d+\]\.(?:space|name|hash))\b'
@@ -424,7 +424,7 @@ changes:
     summary: |
       `db migrate --show` is now `db migrate --dry-run`, as in `db init` and `db update`. `--show` stops with an error that names `--dry-run`.
     detection:
-      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,json,sh,bash,yml,yaml,md}"
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,json,sh,bash,yml,yaml,md}'
       matches:
         - 'db migrate[^\n]*--show\b'
         - '[''"]migrate[''"],\s*[''"]--show[''"]'
@@ -432,21 +432,21 @@ changes:
     summary: |
       When `db sign` leaves a contract space unsigned, it now fails: `ok: false`, exit code 2, and the error `MIGRATION.SIGN_SPACES_NOT_SIGNED`, whose `meta.spaces` says how every space ended. It exited 4 with `ok: true` before. The other spaces are still signed.
     detection:
-      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,sh,bash,yml,yaml}"
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,sh,bash,yml,yaml}'
       matches:
         - 'db sign'
   - id: orm-init-failures-fail-the-run
     summary: |
       When `orm init` cannot install the dependencies or emit the contract, it now fails: `ok: false`, exit code 2, and the error `CLI.INIT_INSTALL_FAILED` or `CLI.INIT_EMIT_FAILED`. It exited 4 or 5 with `ok: true` before.
     detection:
-      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,sh,bash,yml,yaml}"
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,sh,bash,yml,yaml}'
       matches:
         - 'orm init'
   - id: error-meta-one-name-per-concept
     summary: |
       Wherever an error code is raised, its `meta` now names each thing the same way, as the commands' results do: a contract space is `spaceId`, a ref is `ref: { name }` (or `{ name, hash }`), a database signature is `signature: { storageHash, profileHash? }`, a migration is `dirName`, and a contract hash on its own is `storageHash`. Some sites of a code still add fields or carry another documented payload. Code that reads the `meta` of these errors must read the new names.
     detection:
-      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml}"
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml}'
       matches:
         - 'SIGNATURE_READ_FAILED|SIGNATURE_ROW_CORRUPT|CONCURRENT_CHANGE|CONTRACT_SPACE_VIOLATION|INVALID_OPERATION_ENTRY|PRINT_UNSUPPORTED|INSTALLED_SPACE_UNREACHABLE|SIGNATURE_ORIGIN_MISMATCH|INVALID_REF_NAME|UNKNOWN_REF\b|NO_INVARIANT_PATH|UNKNOWN_INVARIANT|REF_NOT_RESOLVABLE|BUNDLE_NOT_FOUND_FOR_GRAPH_NODE|REF_NOT_WRITTEN|REF_TARGET_EMPTY|HASH_NOT_IN_GRAPH|REF_SET_BUNDLE_NOT_FOUND|REF_SET_EMPTY_SENTINEL|SAME_SOURCE_AND_TARGET|DATA_PROTECTION_FORBIDS|(?<!CONTRACT_)SNAPSHOT_MISSING|STATEMENT_ORIGIN_UNKNOWN'
         - '\bmeta\??\.(?:space|refName|signatureHash|resolvedHash|signatureStorageHash|signatureProfileHash|explicitLabel|identifier|viaRef|migration|hash|name)\b'
@@ -458,14 +458,14 @@ changes:
     summary: |
       The `docsUrl` of a Prisma ORM error is now `https://www.prisma.io/docs/orm/reference/error-reference/<CODE>`. It was `https://docs.prisma.io/docs/orm/v8/reference/error-reference#<CODE>` or `…/error-reference/<CODE>`. Code or snapshots that match the old address must use the new one.
     detection:
-      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml,md}"
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml,md}'
       matches:
         - 'docs\.prisma\.io/docs/orm/v8/reference/error-reference'
   - id: contract-infer-asks-before-overwriting
     summary: |
       `prisma contract infer` now asks before it replaces a file at its output path, unless the file is the untouched starter contract `prisma orm init` wrote. A script or CI job that runs it over a contract that already exists must pass `--confirm <path>`, or it fails with `CLI.CONSENT_REQUIRED`.
     detection:
-      glob: "**/{package.json,*.sh,*.yml,*.yaml,Makefile}"
+      glob: '**/{package.json,*.sh,*.yml,*.yaml,Makefile}'
       matches:
         - 'contract infer(?![^\n]*--confirm)'
   - id: contract-format-writes-lf
@@ -475,7 +475,7 @@ changes:
     summary: |
       A project that runs Prisma 6 beside Prisma 8 as the `prisma6` npm alias needs a `postinstall` script that generates the Prisma 6 client. Without it, a fresh install leaves the client ungenerated and the app fails with "@prisma/client did not initialize yet". `prisma orm init` now prints this step.
     detection:
-      glob: "**/package.json"
+      glob: '**/package.json'
       matches:
         - '(?<![\s\S])(?![\s\S]*"postinstall"\s*:[^\n]*prisma6)[\s\S]*node_modules/prisma6/build/index\.js'
   - id: init-new-app-is-an-es-module
@@ -491,7 +491,7 @@ changes:
     summary: |
       The upgrade to `8.0.0-rc.26` told projects to guard a `prisma db sign --no-advance-ref` line in their deploy script with `case "$verify" in *'"situation":"releaseCandidateSchema"'*)`, to sign once each PostgreSQL or SQLite database last deployed before `8.0.0-rc.26`. `db verify --json` no longer prints `situation`, so the guard matches nothing. Make sure every such database has been deployed at least once with `8.0.0-rc.26` or later, then delete the guard block. Do not match the new code in its place. Leave the guard that `unbound-namespace-id` adds, which matches `CONTRACT.SIGNATURE_MISSING`.
     detection:
-      glob: "**/*"
+      glob: '**/*'
       matches:
         - '"situation":"releaseCandidateSchema"'
         - 'db verify --signature-only --json'
@@ -527,14 +527,14 @@ Every `db` command refuses MySQL older than 8.4, MariaDB older than 10.11 and SQ
 
 If you cannot reach a database, ask the user for its version and wait.
 
-| Setup | Remedy |
-| --- | --- |
-| MySQL 8.0 to 8.3, MariaDB before 10.11 | Upgrade the server. |
-| Aurora MySQL 3 | Move to Aurora MySQL 8.4. |
-| TiDB | Set `server-version` to 8.4 or later. |
-| Vitess before 23 | Set `mysql_server_version` to 8.4 or later, or move to Vitess 23. |
-| ProxySQL with `mysql-select_version_forwarding` 0, or 2 when it cannot forward | Set it to 1 or 3. |
-| Node whose SQLite is older than 3.38 | Use the official Node binaries or a newer Node. |
+| Setup                                                                          | Remedy                                                            |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| MySQL 8.0 to 8.3, MariaDB before 10.11                                         | Upgrade the server.                                               |
+| Aurora MySQL 3                                                                 | Move to Aurora MySQL 8.4.                                         |
+| TiDB                                                                           | Set `server-version` to 8.4 or later.                             |
+| Vitess before 23                                                               | Set `mysql_server_version` to 8.4 or later, or move to Vitess 23. |
+| ProxySQL with `mysql-select_version_forwarding` 0, or 2 when it cannot forward | Set it to 1 or 3.                                                 |
+| Node whose SQLite is older than 3.38                                           | Use the official Node binaries or a newer Node.                   |
 
 Changing a server setting is the user's decision: ask first. If any database is too old and cannot be fixed now, stay on the current release: revert the bump if you made it, and make no other change in this guide.
 
@@ -609,6 +609,7 @@ Before emitting, rename each `namespace __unbound__ {` to `namespace unbound {`,
    ```
 
    It renames the id and rewrites every hash in contracts, snapshots (and their folder names), `migration.json`, `ops.json`, `migration.ts` and ref files, including the copies of extension migrations. It checks everything first and changes nothing if a check fails. Exit code 1 means a check failed, or some files were left unchanged; each printed line says what to do. It removes an extension's migration in `migrations/<extension>/` that names a contract the project has no snapshot of, and leaves that extension's `refs/head.json`; the emit writes both again from the upgraded extension. For an application ref, set it again after the upgrade with `prisma migration ref set <name> <contract>`. Running it twice is safe.
+
 3. **Emit and change code.** Run `prisma contract emit`. Then rename `__unbound__` to `unbound` in code: `FieldOutputTypes['unbound']`, `FieldInputTypes['unbound']`, `db.enums.unbound.Role`, `typeof models.unbound.User`. `Models.unbound_User` is unchanged. Type-check, and commit with the script's changes.
 4. **Deploy:** see "Deploy and sign every database".
 
@@ -620,11 +621,11 @@ A test or example project whose own script deletes and plans its migrations agai
 
 MySQL, MariaDB and SQLite only. The contract lists its capabilities; nothing is added for it any more. Include the version list and the driver list:
 
-| Package | Lists |
-| --- | --- |
-| `@prisma/orm-mysql` | `mysql8_4`, `mysqlDriver` |
+| Package               | Lists                           |
+| --------------------- | ------------------------------- |
+| `@prisma/orm-mysql`   | `mysql8_4`, `mysqlDriver`       |
 | `@prisma/orm-mariadb` | `mariadb10_11`, `mariadbDriver` |
-| `@prisma/orm-sqlite` | `sqlite3_38`, `sqliteDriver` |
+| `@prisma/orm-sqlite`  | `sqlite3_38`, `sqliteDriver`    |
 
 A Prisma schema writes a block after `// use prisma-8`, and the config keeps `contract: './prisma/contract.prisma'`:
 
@@ -642,9 +643,12 @@ A TypeScript contract:
 ```ts
 import { defineContract, mysql8_4, mysqlDriver } from '@prisma/orm-mysql/contract-builder';
 
-export const contract = defineContract({ requiredCapabilities: [...mysql8_4, ...mysqlDriver] }, ({ field, model, type }) => ({
-  // ...
-}));
+export const contract = defineContract(
+  { requiredCapabilities: [...mysql8_4, ...mysqlDriver] },
+  ({ field, model, type }) => ({
+    // ...
+  })
+);
 ```
 
 A TypeScript contract without the list does not compile, and an empty list is refused when `defineContract` runs, as on `prisma contract emit`. A PSL contract with neither a block nor a list in the config is refused when it is read.
@@ -719,7 +723,7 @@ Do this first. `update()` and `delete()` on an ORM collection, and on the parame
 ```ts
 await db.orm.public.User.where({ id }).updateFirst({
   name: 'Ada',
-  posts: (posts) => posts.where({ id: 1 }).updateFirst({ title: 'Draft' }),
+  posts: posts => posts.where({ id: 1 }).updateFirst({ title: 'Draft' }),
 });
 await db.orm.users.where({ email }).deleteFirst(); // MongoDB
 ```
@@ -817,14 +821,14 @@ Import `Scalars` and `Shape` from `@prisma/orm-<database>/components/runtime`, n
 
 ## `names-re-exported-from-another-package`
 
-| Old path | Names | New path |
-| --- | --- | --- |
-| `contract-types`; `family-contract/types` (`family-contract` on MongoDB) | `RelationNamesOf`, `ShapeSpec` | `components/runtime` |
-| `contract-types`, `target/codec-types` (MongoDB) | `BsonInputValue`, `BsonScalar`, `BsonValue` | `value` |
-| `family-runtime` (SQL) | `Activity`, `ActivityEndedResult`, `ActivityFinalizedResult`, `ActivityInterceptResult`, `ActivityParent`, `ClientActivity`, `ClientActivityEnd`, `ClientActivityKind`, `ClientActivityResult`, `ExecuteInterceptResult`, `QueryInterceptResult`, `RuntimeMode`, `StartActivity` | `components/runtime` |
-| `family-runtime` (SQL) | `Log` | `RuntimeLog` from `components/runtime` |
-| `relational-core/ast` (SQL) | `CodecDescriptor` | `contract-builder` |
-| `target/codec-ids` (`sqlite`, `mysql`, `postgres`) | `SQL_CHAR_CODEC_ID`, `SQL_RAW_CODEC_ID`, `SQL_VARCHAR_CODEC_ID`, and on SQLite `SQL_FLOAT_CODEC_ID`, `SQL_INT_CODEC_ID` | `relational-core/ast` |
+| Old path                                                                 | Names                                                                                                                                                                                                                                                                            | New path                               |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `contract-types`; `family-contract/types` (`family-contract` on MongoDB) | `RelationNamesOf`, `ShapeSpec`                                                                                                                                                                                                                                                   | `components/runtime`                   |
+| `contract-types`, `target/codec-types` (MongoDB)                         | `BsonInputValue`, `BsonScalar`, `BsonValue`                                                                                                                                                                                                                                      | `value`                                |
+| `family-runtime` (SQL)                                                   | `Activity`, `ActivityEndedResult`, `ActivityFinalizedResult`, `ActivityInterceptResult`, `ActivityParent`, `ClientActivity`, `ClientActivityEnd`, `ClientActivityKind`, `ClientActivityResult`, `ExecuteInterceptResult`, `QueryInterceptResult`, `RuntimeMode`, `StartActivity` | `components/runtime`                   |
+| `family-runtime` (SQL)                                                   | `Log`                                                                                                                                                                                                                                                                            | `RuntimeLog` from `components/runtime` |
+| `relational-core/ast` (SQL)                                              | `CodecDescriptor`                                                                                                                                                                                                                                                                | `contract-builder`                     |
+| `target/codec-ids` (`sqlite`, `mysql`, `postgres`)                       | `SQL_CHAR_CODEC_ID`, `SQL_RAW_CODEC_ID`, `SQL_VARCHAR_CODEC_ID`, and on SQLite `SQL_FLOAT_CODEC_ID`, `SQL_INT_CODEC_ID`                                                                                                                                                          | `relational-core/ast`                  |
 
 `@prisma/orm-extension-supabase/runtime` no longer exports `IsolationLevel`: import it from `@prisma/orm-postgres/runtime`.
 
@@ -868,13 +872,13 @@ An object that implements `ControlClient` itself, such as a test double, adds `r
 
 Rename where the project uses them:
 
-| Before | After |
-| --- | --- |
-| `PRISMA_SPACE_ID`, `isPrismaSpace` | `PRISMA_CONTRACT_SPACE_ID`, `isPrismaContractSpace` |
-| `bringPrismaSpaceUpToDate()` | `bringPrismaContractSpaceUpToDate()` |
-| `onPrismaSpaceApplied`, `PrismaSpaceListener` | `onPrismaContractSpaceApplied`, `PrismaContractSpaceListener` |
-| `ContractSignatureOperations`, `signatureOps` (MongoDB) | `PrismaCollectionOperations`, `prismaCollectionOps` |
-| kind `'earlier-release'` | `'earlier-contract'` |
+| Before                                                  | After                                                         |
+| ------------------------------------------------------- | ------------------------------------------------------------- |
+| `PRISMA_SPACE_ID`, `isPrismaSpace`                      | `PRISMA_CONTRACT_SPACE_ID`, `isPrismaContractSpace`           |
+| `bringPrismaSpaceUpToDate()`                            | `bringPrismaContractSpaceUpToDate()`                          |
+| `onPrismaSpaceApplied`, `PrismaSpaceListener`           | `onPrismaContractSpaceApplied`, `PrismaContractSpaceListener` |
+| `ContractSignatureOperations`, `signatureOps` (MongoDB) | `PrismaCollectionOperations`, `prismaCollectionOps`           |
+| kind `'earlier-release'`                                | `'earlier-contract'`                                          |
 
 `executeDbVerify` is no longer published; call the control client's `dbVerify` instead. `MongoMigrationPlanner`'s `plan` takes a required `spaceId`: `'app'` for the application's space.
 
@@ -899,21 +903,21 @@ Apply in order: read the whole envelope, then rename `result` fields, then `meta
 
 Rename fields of a command's `result`. Everywhere: `ok`, `summary` and `timings` are gone (a check reports `outcome`); values that were `null` are left out (test `=== undefined`); a migration is `{ dirName, migrationHash, from, to }` (was `name`, `hash`, `fromContract`, `toContract`); a space is `spaceId`; the target is `target: { familyId, id }`; hashes are `contract: { storageHash, profileHash }` and `signature: { storageHash, profileHash }`; paths are `path`, `baselinePath`, `placeholderPaths`, `sourcePaths`, never `dir`; preview statements are `{ body, language }`; warnings are envelope `diagnostics` with a `code` (planner warnings `MIGRATION.PLANNER_WARNING`); statements use `fromCoordinate`, `toCoordinate`, `coordinate`; `appliedStatements[].description` and `.verb` are gone (read `statement.kind`). In command error `meta`, a ref is `ref: { name, hash? }` and `MIGRATION.AMBIGUOUS_MIGRATION_REF`'s `ref` is `reference`.
 
-| Command | Changes |
-| --- | --- |
-| `migration list`, `log`, `graph`, `show` | migration and space fields as above; `graph`'s `contracts[].hash` is `storageHash` |
-| `migration status` | `currentContract` and `status` left out when empty; findings only in envelope `diagnostics`; each space gains `origin` and `state`, read where the summary sentence was read |
-| `migration check` | `outcome` (`passed` or `failed`); failures are `error` diagnostics with `meta.spaceId` |
-| `migration plan`, `new` | `path`, `baselinePath`, `placeholderPaths`, `emittedExtensionMigrations`; warnings as diagnostics (`MIGRATION.PLAN_ORIGIN_FORKS`) |
-| `migration ref list` | `refs` is a sorted array of `{ name, hash, invariants, policies }` |
-| `migration ref set`, `delete`, `policy …` | `ref: { name, … }`; undeclared policy settings and `before`/`after` left out |
-| `db init`, `db update` | `target`, `to`, `operations`, `preview`; one `advancedRef` read with `mode`; `argument` replaces each `text` |
-| `db migrate` | `mode`, `migrations[]` (count with `.length`), `perSpace`, `pathDecision.{from, to, ref}`, `advancedRef`, `signature`; `selectedPath[].providedInvariants`; `tieBreakReasons` gone |
-| `db verify` | one shape: `mode`, `outcome` (`match`, `signature-mismatch`, `schema-drift`), `contract`, `target`, `signature`, `schemaVerification`, and with a schema check `strict`, `spaces[]`, `unclaimed` |
-| `db sign` | `spaces[].{spaceId, outcome, contract, previous}`, `advancedRefs[].spaceId` |
-| `db schema`, `contract print`, `contract infer` | `meta.dbUrl` gone; `contract print`'s `source` is `sourcePaths` |
-| `contract emit` | `contract: { storageHash, executionHash, profileHash }`; `outDir` gone; `rewrittenSnapshot.path` |
-| `orm init` | `targetPackage: { name, shortName }`; next steps in `nextActions`; warnings as `CLI.INIT_WARNING` |
+| Command                                         | Changes                                                                                                                                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `migration list`, `log`, `graph`, `show`        | migration and space fields as above; `graph`'s `contracts[].hash` is `storageHash`                                                                                                               |
+| `migration status`                              | `currentContract` and `status` left out when empty; findings only in envelope `diagnostics`; each space gains `origin` and `state`, read where the summary sentence was read                     |
+| `migration check`                               | `outcome` (`passed` or `failed`); failures are `error` diagnostics with `meta.spaceId`                                                                                                           |
+| `migration plan`, `new`                         | `path`, `baselinePath`, `placeholderPaths`, `emittedExtensionMigrations`; warnings as diagnostics (`MIGRATION.PLAN_ORIGIN_FORKS`)                                                                |
+| `migration ref list`                            | `refs` is a sorted array of `{ name, hash, invariants, policies }`                                                                                                                               |
+| `migration ref set`, `delete`, `policy …`       | `ref: { name, … }`; undeclared policy settings and `before`/`after` left out                                                                                                                     |
+| `db init`, `db update`                          | `target`, `to`, `operations`, `preview`; one `advancedRef` read with `mode`; `argument` replaces each `text`                                                                                     |
+| `db migrate`                                    | `mode`, `migrations[]` (count with `.length`), `perSpace`, `pathDecision.{from, to, ref}`, `advancedRef`, `signature`; `selectedPath[].providedInvariants`; `tieBreakReasons` gone               |
+| `db verify`                                     | one shape: `mode`, `outcome` (`match`, `signature-mismatch`, `schema-drift`), `contract`, `target`, `signature`, `schemaVerification`, and with a schema check `strict`, `spaces[]`, `unclaimed` |
+| `db sign`                                       | `spaces[].{spaceId, outcome, contract, previous}`, `advancedRefs[].spaceId`                                                                                                                      |
+| `db schema`, `contract print`, `contract infer` | `meta.dbUrl` gone; `contract print`'s `source` is `sourcePaths`                                                                                                                                  |
+| `contract emit`                                 | `contract: { storageHash, executionHash, profileHash }`; `outDir` gone; `rewrittenSnapshot.path`                                                                                                 |
+| `orm init`                                      | `targetPackage: { name, shortName }`; next steps in `nextActions`; warnings as `CLI.INIT_WARNING`                                                                                                |
 
 Each result's JSON Schema is published as `@prisma/orm-toolchain/cli/<command>-output.schema.json`.
 

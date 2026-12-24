@@ -1,12 +1,12 @@
 ---
-from: "8.0.0-rc.20"
-to: "8.0.0-rc.21"
+from: '8.0.0-rc.20'
+to: '8.0.0-rc.21'
 changes:
   - id: mongo-contract-target-option
     summary: |
       `mongoContract(schemaPath, options)` now requires `options.target`, the MongoDB target pack, which the contract records. Pass `{ target: mongoTargetPack }` with `mongoTargetPack` imported from `@prisma/orm-mongo/target/pack`, alongside any options you already pass. A config written with `defineConfig` from `@prisma/orm-mongo/config` needs no change.
     detection:
-      glob: "**/*.{ts,mts,cts,js,mjs}"
+      glob: '**/*.{ts,mts,cts,js,mjs}'
       matches:
         - '(?<![\w$.])mongoContract\(\s*[^,()]*(?:\([^()]*\)[^,()]*)*,?\s*\)'
         - '(?<![\w$.])mongoContract\(\s*[^,()]*(?:\([^()]*\)[^,()]*)*,\s*\{(?![^{}]*\btarget\b)[^{}]*\}\s*\)'
@@ -15,7 +15,7 @@ changes:
     summary: |
       The MongoDB type for the object you pass to `defineContract`, `ContractDefinition`, is renamed `ContractInput`. It is the same type under SQL's name for it. `ContractDefinition` now names the plain-data definition every MongoDB contract source builds from, which takes no type parameters, so the detection flags an import from `@prisma/orm-family-mongo/contract-ts` only where the file writes `ContractDefinition<...>`. Import `ContractInput` from `@prisma/orm-mongo/contract-builder` where you imported `ContractDefinition`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?:import|export)\s+(?:type\s+)?\{[^}]*\bContractDefinition\b[^}]*\}\s*from\s*[\x27"]@prisma/orm-mongo/contract-builder[\x27"]'
         - '(?:import|export)\s+(?:type\s+)?\{[^}]*\bContractDefinition\b[^}]*\}\s*from\s*[\x27"]@prisma/orm-family-mongo/contract-ts(?:/contract-builder)?[\x27"][\s\S]*\bContractDefinition<'
@@ -23,21 +23,21 @@ changes:
     summary: |
       `MongoModelDefinition` is removed. It was another name for `ContractModel<MongoModelStorage>`. Write `ContractModel<MongoModelStorage>` instead, with `ContractModel` from `@prisma/orm-mongo/contract/types` and `MongoModelStorage` from `@prisma/orm-mongo/family-contract`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])MongoModelDefinition(?![\w$])'
   - id: mongo-ts-polymorphism-rules
     summary: |
       `defineContract` now applies the MongoDB polymorphism rules that PSL applied. It refuses a discriminator that is optional, a list or not text, such as an `Int32` field (`CONTRACT.ARGUMENT_INVALID`); a variant value the discriminator field cannot hold or that is not a member of its enum; a variant listed in `discriminator.variants` that no model declares with that base; a variant stored in another collection than its base (`CONTRACT.COLLECTION_INVALID`); and, in TypeScript and PSL, a variant field stored under a name a field of its base is stored under, such as the discriminator (`CONTRACT.NAME_DUPLICATE`, `PSL_DUPLICATE_STORED_NAME`), which would overwrite that field; and, in TypeScript and PSL, a variant field that restates a base field with a different stored name, type, nullability or list shape (`CONTRACT.ARGUMENT_INVALID`, `PSL_VARIANT_FIELD_DIFFERS_FROM_BASE`), whose documents the collection's validator, written from the base, would refuse. Make the discriminator a required `field.string()` or a string enum, list only declared variants, leave a variant's `collection` out or set it to its base's, give each variant field a stored name its base does not use, and restate a base field on a variant exactly as the base declares it, or not at all.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '@prisma/orm-(?:mongo|family-mongo/contract-ts)/contract-builder[\x27"][\s\S]*\bdiscriminator\s*:\s*\{'
   - id: mongo-index-shape-rules
     summary: |
       Every MongoDB contract source now refuses an index MongoDB would refuse (`CONTRACT.INDEX_INVALID` in TypeScript, `PSL_INVALID_INDEX` in PSL): a unique wildcard index, a wildcard with a hashed, 2d or 2dsphere key, a hashed index on several fields, a TTL wildcard index, a wildcard projection without a wildcard key, a collation without a locale, and a second text index in one collection. PSL also refuses an index that another model on the same collection, or the same model, already declares, such as `@unique` and `@@unique` on one field. Remove the index or change it to a shape MongoDB accepts; remove a duplicate.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,prisma}"
+      glob: '**/*.{ts,mts,cts,tsx,prisma}'
       matches:
         - '@prisma/orm-(?:mongo|family-mongo/contract-ts)/contract-builder[\x27"][\s\S]*(?:\$\*\*|\bwildcardProjection\b|[\x27"]hashed[\x27"]|\bcollation\s*:)'
         - '\bwildcard\('
@@ -57,14 +57,14 @@ changes:
     summary: |
       A client member that returns a promise or a result no longer throws at the call when the client or the transaction is in a failed state. On `postgres()`, `sqlite()`, a `supabase()` role-bound client and a transaction, `query`, `execute`, `prepare`, `transaction`, ORM calls and a prepared statement's `query(target, params)` and `execute(target, params)` now report a closed client, a failed connection or an ended transaction through what they return: the promise rejects, and a result rejects when it is awaited or read. Error codes and messages do not change. Code that wraps such a call in `try`/`catch` without awaiting it no longer catches the error; add `await`, or handle it with `.catch(...)`. `db.runtime()` still throws at the call, and so does a mistake in the call itself, such as an ORM query the database's capabilities do not allow. The detection matches a file that imports an `@prisma/orm-*` package and has a `try` block, one line or many, nested or not, that calls one of these members or an ORM terminal (`all`, `first`, `create`, `update`, `delete`, `upsert`, …) without `await` directly before it, on a receiver shaped like a client: a name ending in `db`, `tx`, a name ending in `client`, `admin`, a prepared statement, or a chain through `.orm`; chains may span lines and take callbacks; leave a call whose result is awaited or returned to an awaiting caller as it is.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*[\x27\x22]@prisma/orm-)[\s\S]*\btry\s*\{(?:(?!\}\s*(?:catch|finally)\b)[\s\S])*?(?<![\w$.])(?<!\bawait\s+)(?:this\s*\.\s*)?(?:[\w$]*(?:db|Db|DB)|tx|trx|[\w$]*[Cc]lient|admin|[\w$]*[Pp]repared[\w$]*|[\w$]+\s*\.\s*orm)(?:\s*\.\s*[\w$]+(?:\s*\((?:[^()]|\([^()]*\))*\))?)*?\s*\.\s*(?:query|execute|prepare|transaction|all|first|firstOrThrow|create|createAll|createAndCount|update|updateAll|updateAndCount|delete|deleteAll|deleteAndCount|upsert|aggregate)\s*\('
   - id: close-ends-the-client-not-your-pool
     summary: |
       `close()` on a Postgres or Supabase client built on a pool or `pg.Client` you passed in now also closes its runtime, so a runtime you captured with `db.runtime()` before `close()` refuses new work. Your pool or `pg.Client` stays open, as before; end it yourself.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?:postgres|supabase)\(\s*\{[\s\S]*?\b(?:pg|binding|pool|client)\s*[:,}]'
   - id: sqlite-open-failure-is-a-connection-error
@@ -74,42 +74,42 @@ changes:
     summary: |
       `verifyContractSpaces` (from the `spaces` subpath of the migration tools) takes a required `markerLocation`, the name of the target's marker table or collection, which the remediation of an orphan marker names.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,mjs,cjs}'
       matches:
         - '(?<![\w$])verifyContractSpaces\s*\('
   - id: refuse-marker-outside-graph-removed
     summary: |
       `refuseMarkerOutsideGraph` is no longer exported from `@prisma/orm-toolchain/cli/control-api`. The control client's `migrate` and `executeMigrateShowPlan` now check every contract space's marker against its migration graph themselves, and fail with `MIGRATION.MARKER_MISMATCH` when a marker is outside it. Delete the call and its handling; branch on the `MIGRATION.MARKER_MISMATCH` failure those operations return instead.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\brefuseMarkerOutsideGraph\b'
   - id: execute-migrate-show-plan-requires-invocation
     summary: |
       `executeMigrateShowPlan` takes a required `invocation` option, `{ cwd, configPath, dbGiven }`, like the control client's `migrate`: where the commands its advice prints are run from, the `--config` they repeat, and whether they repeat `--db`. Pass the same `invocation` you pass to `migrate`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\bexecuteMigrateShowPlan\s*\('
   - id: marker-mismatch-meta
     summary: |
       The `meta` of `MIGRATION.MARKER_MISMATCH` no longer has `reachableHashes`. It has `spaceId`, `markerHash` and `targetHash`; `lastGraphHash`, the last contract in the migration graph the database applied, when its ledger shows one; and `missingMigrations`, the applied migrations after it that are no longer on disk, absent when the ledger could not be read. Code that read `reachableHashes` should read these fields, or show the error's `why` and `nextActions`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\breachableHashes\b'
   - id: psl-temporal-type-renames
     summary: |
       On PostgreSQL, the PSL types `Timestamptz`, `Timestamp` and `Interval` are renamed to `TimestamptzTemporal`, `TimestampTemporal` and `IntervalParts`, and the old names are errors. Rename each use in your `.prisma` files, keeping its arguments: `Timestamptz(3)` becomes `TimestamptzTemporal(3)`. Each new name reads the same value with the same codec, so the contract and its hashes do not change. `@db.Timestamp` and `@db.Timestamptz` in a Prisma 7 schema are not affected.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\w$.@"\x27`])(?:Timestamptz|Timestamp|Interval)(?![\w$])'
   - id: ts-temporal-type-helpers-renamed
     summary: |
       In a TypeScript contract, `type.Timestamptz(...)`, `type.Timestamp(...)` and `type.Interval(...)` are renamed to `type.TimestamptzTemporal(...)`, `type.TimestampTemporal(...)` and `type.IntervalParts(...)`, and the column helper `intervalColumn(...)` from `@prisma/orm-postgres/adapter/column-types` is renamed to `intervalPartsColumn(...)`. Rename each call; the arguments do not change.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])type\.(?:Timestamptz|Timestamp|Interval)\('
         - '(?<![\w$])intervalColumn(?![\w$])'
@@ -117,21 +117,21 @@ changes:
     summary: |
       An `IntervalParts(p)` column, an interval with a precision, is now typed as the `{ months, days, micros }` object its codec reads, as an interval without a precision already was, instead of a string. Type such a value as `PgInterval` from `@prisma/orm-postgres/target/codec-types`. Code that treated the value as a string was wrong at run time and now fails to type-check.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - 'import\s+(?:type\s+)?\{[^}]*(?<![\w$])Interval(?![\w$])[^}]*\}\s*from\s*[\x27"]@prisma/orm-postgres/(?:contract-builder|target/codec-types)[\x27"]'
   - id: branded-time-types-removed
     summary: |
       The string types `Timestamp`, `Timestamptz`, `Time` and `Interval` are no longer exported from `@prisma/orm-postgres/target/codec-types` (and `Interval` no longer from `@prisma/orm-postgres/contract-builder`). No column was typed by the first three. Remove each of these names from the import that names it, and delete the import if it names nothing else. An emitted `contract.d.ts` imports them without using them. Re-emit it with `prisma contract emit`; do not edit it by hand. Only a frozen copy in a migration snapshot, `migrations/snapshots/<hash>/contract.d.ts`, is never re-emitted: remove the names from its import by hand, and change nothing else in it.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - 'import\s+(?:type\s+)?\{[^}]*(?<![\w$])(?:Timestamptz|Timestamp|Time|Interval)(?![\w$])[^}]*\}\s*from\s*[\x27"]@prisma/orm-postgres/(?:contract-builder|target/codec-types)[\x27"]'
   - id: temporal-types-from-temporal-spec
     summary: |
       Temporal fields are now typed with the `Temporal` types of the `temporal-spec` package rather than a global `Temporal` declaration, so they are typed even in a project without the polyfill's global types. The values are the same and assign to and from the global types. A type test that requires a field to be exactly `Temporal.Instant` (or another `Temporal` type) from the global declarations now fails: add `temporal-spec` (`1.0.1`) to your development dependencies and import the type with `import type { Temporal } from 'temporal-spec'` in that test.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\s\S])(?![\s\S]*import\s+(?:type\s+)?\{[^}]*(?<![\w$])Temporal(?![\w$])(?!\s+as(?![\w$]))[^}]*\}\s*from\s*[\x27"]temporal-spec[\x27"])[\s\S]*toEqualTypeOf<\s*Temporal\.'
   - id: contract-types-list-new-aggregates
@@ -141,7 +141,7 @@ changes:
     summary: |
       The PostgreSQL text date and time types (`TimestamptzString`, `TimestampString`, `DateString`, `TimeString`, `Timetz`) read and write ISO 8601, the form the contract stores, instead of the text PostgreSQL prints. A `timestamptz` reads as the instant in UTC whatever the session's time zone, as in `2024-01-01T00:00:00Z`. A literal default or enum member on these types must be written in that form.
     detection:
-      glob: "**/*.{prisma,ts,tsx,mts,cts,js,mjs,cjs}"
+      glob: '**/*.{prisma,ts,tsx,mts,cts,js,mjs,cjs}'
       matches:
         - '(?<![\w$])(?:TimestamptzString|TimestampString|DateString|TimeString|Timetz)(?![\w$])'
         - '(?<![\w$])(?:timestamptzStringColumn|timestampStringColumn|dateStringColumn|timeStringColumn|timetzColumn|createdAtString|updatedAtString)(?![\w$])'
@@ -150,7 +150,7 @@ changes:
     summary: |
       The PostgreSQL driver ensures `DateStyle=ISO` on every connection it uses, including a `pg.Pool` or `pg.Client` the application passes to Prisma, which it sets with a statement. A statement in the application that sets a `DateStyle` other than `ISO`, or a pooler that drops the startup option, makes every read of a date or timestamp fail with `RUNTIME.DATE_STYLE_NOT_ISO`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,mjs,cjs,sql,env}"
+      glob: '**/*.{ts,tsx,mts,cts,js,mjs,cjs,sql,env}'
       matches:
         - 'new\s+(?:pg\.)?(?:Pool|Client)\s*\('
         - '\b[Ss][Ee][Tt]\s+(?:[Ss][Ee][Ss][Ss][Ii][Oo][Nn]\s+|[Ll][Oo][Cc][Aa][Ll]\s+)?[Dd][Aa][Tt][Ee][Ss][Tt][Yy][Ll][Ee]\b'
@@ -159,7 +159,7 @@ changes:
     summary: |
       PSL field presets are removed. A field typed with a preset call, such as `id.uuidv4String()`, `nanoid({ size: 12 })`, `temporal.createdAt()` or `temporal.time(3, onUpdate: now)`, is refused with `PSL_UNRESOLVED_REFERENCE`, and the message gives the exact replacement. Rewrite each call as the tables in this guide say: a type constructor or a contributed alias, plus `@id`, `@onCreate(...)` and `@onUpdate(...)`. The contract does not change, so there is nothing to re-emit, sign or migrate. The detection matches schema files that type a field with a preset call.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?:^|\n)[ \t]*\w+[ \t]+(?:temporal|id)\.[a-z]\w*[ \t]*\('
         - '(?:^|\n)[ \t]*\w+[ \t]+(?:text|int|bigint|float|decimal|boolean|json|bytes|dateTime|uuidString|uuidNative|ulid|nanoid|cuid2|ksuid)[ \t]*\('
@@ -167,7 +167,7 @@ changes:
     summary: |
       The TypeScript contract builders have no field presets. `field.text()`, `field.uuidString()`, `field.json()` (on Postgres) and the other scalar presets, every `field.id.*` and every `field.temporal.*` no longer exist. TypeScript reports a missing property, and `prisma contract emit` on a contract that was not type-checked fails with `CONTRACT.FIELD_HELPER_UNKNOWN`, which names the rewrite. Rewrite each call as `field.column(type.X(...))` with `.id()`, `.onCreate(gen.fn())` and `.onUpdate(gen.fn())`, as the tables in this guide say, including the fields of query fragments. The contract does not change. MongoDB's `field.date()`, `field.string()`, `field.json()` and the other codec helpers are not presets and stay. The detection matches TypeScript files that call a preset; it matches a `field.json()` call only in a file that names `@prisma/orm-postgres`, so a Postgres file that imports its builder through a local module is not matched.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$.])field\.(?:id|temporal)\.'
         - '(?<![\w$.])field\.(?:text|int|bigint|float|decimal|boolean|bytes|dateTime|uuidString|uuidNative|ulid|nanoid|cuid2|ksuid)\('
@@ -176,7 +176,7 @@ changes:
     summary: |
       `field.generated(...)` and the spec helpers `uuidv4()`, `uuidv7()`, `ulid()`, `nanoid()`, `cuid2()` and `ksuid()` from `@prisma/orm-framework/ids` are removed. Write the identifier's type alias with `.onCreate(gen.fn())` instead, such as `field.column(type.Ulid()).onCreate(gen.ulid())`, as the table in this guide says, and remove the import. The contract does not change. The detection matches TypeScript files that call `field.generated` or import one of those helpers.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$.])field\.generated\('
         - 'import\s*(?:type\s*)?\{[^}]*(?<![\w$])(?:uuidv4|uuidv7|ulid|nanoid|cuid2|ksuid)(?![\w$])[^}]*\}\s*from\s*[\x27"]@prisma/orm-framework/ids[\x27"]'
@@ -193,14 +193,14 @@ changes:
     summary: |
       A contract from `prisma7Schema(...)` now reads Prisma 7's `@default(now())` on a date or time field as both the database default `now()` and the client generator `now` on create, as Prisma 8 PSL reads `@default(now()) @onCreate(now())`. A create through Prisma 8 now writes the current UTC time, as Prisma 7's client did, instead of leaving the column to the database's clock in the session time zone. Re-emit the contract with `prisma contract emit` and commit it. Only the execution hash changes, so the database needs no migration and no `db sign`.
     detection:
-      glob: "**/prisma.config.{ts,mts,cts,js,mjs}"
+      glob: '**/prisma.config.{ts,mts,cts,js,mjs}'
       matches:
         - '\bprisma7Schema\s*\('
   - id: contract-artifacts-restamp
     summary: |
       An extension that writes its own package version into the contracts it emits, such as the Supabase extension, now writes 8.0.0-rc.21. Run `contract emit` once after upgrading so the emitted `contract.json` and `contract.d.ts` match the installed extension.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       contains:
         - '"version": "8.0.0-rc.20"'
 ---
@@ -422,11 +422,11 @@ The error's text changes too. `prisma db migrate` now prints `The database's mar
 
 On PostgreSQL, a column type that several codecs read now names the kind of value in its name. The `Temporal` types gain the suffix `Temporal`, and the interval type that reads `{ months, days, micros }` gains the suffix `Parts`:
 
-| Before | After | Reads |
-| --- | --- | --- |
-| `Timestamptz(p?)` | `TimestamptzTemporal(p?)` | `Temporal.Instant` |
-| `Timestamp(p?)` | `TimestampTemporal(p?)` | `Temporal.PlainDateTime` |
-| `Interval(p?)` | `IntervalParts(p?)` | `{ months, days, micros }` |
+| Before            | After                     | Reads                      |
+| ----------------- | ------------------------- | -------------------------- |
+| `Timestamptz(p?)` | `TimestamptzTemporal(p?)` | `Temporal.Instant`         |
+| `Timestamp(p?)`   | `TimestampTemporal(p?)`   | `Temporal.PlainDateTime`   |
+| `Interval(p?)`    | `IntervalParts(p?)`       | `{ months, days, micros }` |
 
 This change leaves `DateTime`, `Date` and `Time` as they are, and adds `DateTemporal` and `TimeTemporal` as the explicit names of what `Date` and `Time` read today. A later release gives `DateTime`, `Date` and `Time` new meanings, as convenience date and time types, and brings its own instructions. To keep what a field reads today through that change, you can already write the explicit name: `TimestamptzTemporal` for `DateTime`, `DateTemporal` for `Date` and `TimeTemporal` for `Time`.
 
@@ -467,10 +467,7 @@ const span: PgInterval = row.span; // an IntervalParts(6) column
 In source files you wrote, remove the four names from the import. Re-emit every emitted `contract.d.ts` with `prisma contract emit` instead of editing it. The only `contract.d.ts` files to edit by hand are the frozen copies in migration snapshots, `migrations/snapshots/<hash>/contract.d.ts`, which are never re-emitted. In those, remove the four names from the import and leave the rest of the file as it is:
 
 ```ts
-import type {
-  CodecTypes as PgTypes,
-  JsonValue,
-} from '@prisma/orm-postgres/target/codec-types'; // was also importing Interval, Time, Timestamp and Timestamptz
+import type { CodecTypes as PgTypes, JsonValue } from '@prisma/orm-postgres/target/codec-types'; // was also importing Interval, Time, Timestamp and Timestamptz
 ```
 
 ### `temporal-types-from-temporal-spec`
@@ -493,12 +490,12 @@ No change is needed now. The next `prisma contract emit` adds rows for the three
 
 A column of `TimestamptzString`, `TimestampString`, `DateString`, `TimeString` or `Timetz` used to read the text PostgreSQL prints, which depends on the session's `TimeZone` and `DateStyle`. It now reads ISO 8601, the same on every server:
 
-| Type | Before | After |
-| --- | --- | --- |
-| `TimestamptzString` | `2024-01-01 01:00:00+01` on a server in `Europe/Berlin` | `2024-01-01T00:00:00Z` |
-| `TimestampString` | `2024-01-01 12:34:56.5` | `2024-01-01T12:34:56.5` |
-| `DateString`, 44 BC | `0044-03-15 BC` | `-000043-03-15` |
-| `Timetz` | `12:34:56+02`, `12:34:56+00` | `12:34:56+02:00`, `12:34:56Z` |
+| Type                | Before                                                  | After                         |
+| ------------------- | ------------------------------------------------------- | ----------------------------- |
+| `TimestamptzString` | `2024-01-01 01:00:00+01` on a server in `Europe/Berlin` | `2024-01-01T00:00:00Z`        |
+| `TimestampString`   | `2024-01-01 12:34:56.5`                                 | `2024-01-01T12:34:56.5`       |
+| `DateString`, 44 BC | `0044-03-15 BC`                                         | `-000043-03-15`               |
+| `Timetz`            | `12:34:56+02`, `12:34:56+00`                            | `12:34:56+02:00`, `12:34:56Z` |
 
 The same text is read inside an `.include()`. `infinity` and `-infinity` are unchanged. The generated `now()` values of these columns, such as `temporal.UpdatedAtString`, are written in the same form.
 
@@ -519,7 +516,7 @@ scheduledAt: field.column(timestamptzStringColumn).default('2024-01-15 10:30:00+
 scheduledAt: field.column(timestamptzStringColumn).default('2024-01-15T10:30:00Z'),
 ```
 
-`contract emit` refuses a default in another form with `CONTRACT.DEFAULT_INVALID`, and the message shows the form to write. A PSL default written with a tag, such as `` @default(timestamptz`2024-01-15 10:30:00+00`) ``, is unchanged. An enum on `TimestampString`, `TimestamptzString` or `Timetz` is now allowed.
+`contract emit` refuses a default in another form with `CONTRACT.DEFAULT_INVALID`, and the message shows the form to write. A PSL default written with a tag, such as ``@default(timestamptz`2024-01-15 10:30:00+00`)``, is unchanged. An enum on `TimestampString`, `TimestamptzString` or `Timetz` is now allowed.
 
 The `now()` value of a `TimestampString(p)` or `TimestamptzString(p)` column is now rounded down to the column's precision, as a time column's is, so the column stores the value generated. Emit the contract again: its execution hash changes where such a column has a `now()` generator.
 
@@ -597,21 +594,21 @@ In the tables, a PSL preset is written as in a schema. Its TypeScript form is th
 
 Each identifier preset is replaced by the type alias for its column: `UuidString`, `Ulid`, `Nanoid`, `Cuid2` or `Ksuid`. The field writes `@id` and `@onCreate(...)` itself where the preset set them. On Postgres, write the alias as a top-level name, `Ulid` in PSL and `type.Ulid()` in TypeScript, as the table does. On SQLite, write it in the `sql` namespace, `sql.Ulid` and `type.sql.Ulid()`. Both forms store the same column as `Char(26)`. A nanoid of another size has no alias, so its column is written out: `Char(n)` on Postgres, `sql.Char(n)` on SQLite.
 
-| Preset | Stores | PSL replacement | TypeScript replacement |
-|---|---|---|---|
-| `uuidString()` | `sql/char@1`, `{ length: 36 }` | `UuidString` | `field.column(type.UuidString())` |
-| `ulid()` | `sql/char@1`, `{ length: 26 }` | `Ulid` | `field.column(type.Ulid())` |
-| `nanoid()` | `sql/char@1`, `{ length: 21 }` | `Nanoid` | `field.column(type.Nanoid())` |
-| `nanoid({ size: n })` | `sql/char@1`, `{ length: n }` | `Char(n)` | `field.column(type.Char(n))` |
-| `cuid2()` | `sql/char@1`, `{ length: 24 }` | `Cuid2` | `field.column(type.Cuid2())` |
-| `ksuid()` | `sql/char@1`, `{ length: 27 }` | `Ksuid` | `field.column(type.Ksuid())` |
-| `id.uuidv4String()` | as `uuidString()`, `@id`, `uuidv4` on create | `UuidString @id @onCreate(uuid())` | `field.column(type.UuidString()).id().onCreate(gen.uuid())` |
-| `id.uuidv7String()` | as above, `uuidv7` | `UuidString @id @onCreate(uuid(7))` | `field.column(type.UuidString()).id().onCreate(gen.uuid(7))` |
-| `id.ulid()` | `{ length: 26 }`, `@id`, `ulid` | `Ulid @id @onCreate(ulid())` | `field.column(type.Ulid()).id().onCreate(gen.ulid())` |
-| `id.nanoid()` | `{ length: 21 }`, `@id`, `nanoid` | `Nanoid @id @onCreate(nanoid())` | `field.column(type.Nanoid()).id().onCreate(gen.nanoid())` |
-| `id.nanoid({ size: n })` | `{ length: n }`, `@id`, `nanoid` of size `n` | `Char(n) @id @onCreate(nanoid(n))` | `field.column(type.Char(n)).id().onCreate(gen.nanoid(n))` |
-| `id.cuid2()` | `{ length: 24 }`, `@id`, `cuid2` | `Cuid2 @id @onCreate(cuid(2))` | `field.column(type.Cuid2()).id().onCreate(gen.cuid(2))` |
-| `id.ksuid()` | `{ length: 27 }`, `@id`, `ksuid` | `Ksuid @id @onCreate(ksuid())` | `field.column(type.Ksuid()).id().onCreate(gen.ksuid())` |
+| Preset                   | Stores                                       | PSL replacement                     | TypeScript replacement                                       |
+| ------------------------ | -------------------------------------------- | ----------------------------------- | ------------------------------------------------------------ |
+| `uuidString()`           | `sql/char@1`, `{ length: 36 }`               | `UuidString`                        | `field.column(type.UuidString())`                            |
+| `ulid()`                 | `sql/char@1`, `{ length: 26 }`               | `Ulid`                              | `field.column(type.Ulid())`                                  |
+| `nanoid()`               | `sql/char@1`, `{ length: 21 }`               | `Nanoid`                            | `field.column(type.Nanoid())`                                |
+| `nanoid({ size: n })`    | `sql/char@1`, `{ length: n }`                | `Char(n)`                           | `field.column(type.Char(n))`                                 |
+| `cuid2()`                | `sql/char@1`, `{ length: 24 }`               | `Cuid2`                             | `field.column(type.Cuid2())`                                 |
+| `ksuid()`                | `sql/char@1`, `{ length: 27 }`               | `Ksuid`                             | `field.column(type.Ksuid())`                                 |
+| `id.uuidv4String()`      | as `uuidString()`, `@id`, `uuidv4` on create | `UuidString @id @onCreate(uuid())`  | `field.column(type.UuidString()).id().onCreate(gen.uuid())`  |
+| `id.uuidv7String()`      | as above, `uuidv7`                           | `UuidString @id @onCreate(uuid(7))` | `field.column(type.UuidString()).id().onCreate(gen.uuid(7))` |
+| `id.ulid()`              | `{ length: 26 }`, `@id`, `ulid`              | `Ulid @id @onCreate(ulid())`        | `field.column(type.Ulid()).id().onCreate(gen.ulid())`        |
+| `id.nanoid()`            | `{ length: 21 }`, `@id`, `nanoid`            | `Nanoid @id @onCreate(nanoid())`    | `field.column(type.Nanoid()).id().onCreate(gen.nanoid())`    |
+| `id.nanoid({ size: n })` | `{ length: n }`, `@id`, `nanoid` of size `n` | `Char(n) @id @onCreate(nanoid(n))`  | `field.column(type.Char(n)).id().onCreate(gen.nanoid(n))`    |
+| `id.cuid2()`             | `{ length: 24 }`, `@id`, `cuid2`             | `Cuid2 @id @onCreate(cuid(2))`      | `field.column(type.Cuid2()).id().onCreate(gen.cuid(2))`      |
+| `id.ksuid()`             | `{ length: 27 }`, `@id`, `ksuid`             | `Ksuid @id @onCreate(ksuid())`      | `field.column(type.Ksuid()).id().onCreate(gen.ksuid())`      |
 
 A foreign key that holds one of these identifiers uses the alias alone, as in `authorId Ulid`, because its value is copied from the row it points at.
 
@@ -643,34 +640,34 @@ A TypeScript `id` preset's trailing `{ name }`, as in `field.id.uuidv4String({ n
 
 #### Postgres presets
 
-| Preset | Stores | PSL replacement | TypeScript replacement |
-|---|---|---|---|
-| `text()` | `pg/text@1` | `String` | `field.column(type.String())` |
-| `int()` | `pg/int4@1` | `Int` | `field.column(type.Int())` |
-| `bigint()` | `pg/int8@1` | `BigInt` | `field.column(type.BigInt())` |
-| `float()` | `pg/float8@1` | `Float` | `field.column(type.Float())` |
-| `decimal()` | `pg/numeric@1`, no parameters | `Decimal` | `field.column(type.Decimal())` |
-| `boolean()` | `pg/bool@1` | `Boolean` | `field.column(type.Boolean())` |
-| `json()` | `pg/jsonb@1` | `Jsonb` (not `Json`, which is `pg/json@1`) | `field.column(type.Jsonb())` |
-| `bytes()` | `pg/bytea@1` | `Bytes` | `field.column(type.Bytes())` |
-| `dateTime()` | `pg/timestamptz-temporal@1` | `DateTime` | `field.column(type.DateTime())` |
-| `uuidNative()` | `pg/uuid@1` | `Uuid` | `field.column(type.Uuid())` |
-| `id.uuidv4Native()` | `pg/uuid@1`, `@id`, `uuidv4` | `Uuid @id @onCreate(uuid())` | `field.column(type.Uuid()).id().onCreate(gen.uuid())` |
-| `id.uuidv7Native()` | `pg/uuid@1`, `@id`, `uuidv7` | `Uuid @id @onCreate(uuid(7))` | `field.column(type.Uuid()).id().onCreate(gen.uuid(7))` |
-| `temporal.createdAt()` | `pg/timestamptz-temporal@1`, now on create | `temporal.CreatedAt` | `field.column(type.temporal.CreatedAt())` |
-| `temporal.updatedAt()` | the same, on create and update | `temporal.UpdatedAt` | `field.column(type.temporal.UpdatedAt())` |
-| `temporal.createdAtString()`, `temporal.updatedAtString()` | `pg/timestamptz-string@1` | `temporal.CreatedAtString`, `temporal.UpdatedAtString` | `field.column(type.temporal.CreatedAtString())`, `field.column(type.temporal.UpdatedAtString())` |
-| `temporal.createdAtJsDate()`, `temporal.updatedAtJsDate()` | `pg/timestamptz-date@1` | `temporal.CreatedAtJsDate`, `temporal.UpdatedAtJsDate` | `field.column(type.temporal.CreatedAtJsDate())`, `field.column(type.temporal.UpdatedAtJsDate())` |
-| `temporal.timestamp(p, onCreate: now, onUpdate: now)` | `pg/timestamp-temporal@1`, `{ precision: p }` | `TimestampTemporal(p) @onCreate(now()) @onUpdate(now())` | `field.column(type.TimestampTemporal(p)).onCreate(gen.now()).onUpdate(gen.now())` |
-| `temporal.timestamptz(...)` | `pg/timestamptz-temporal@1` | `TimestamptzTemporal(p)` and the attributes | `field.column(type.TimestamptzTemporal(p))` and the calls |
-| `temporal.timestampString(...)` | `pg/timestamp-string@1` | `TimestampString(p)` and the attributes | `field.column(type.TimestampString(p))` and the calls |
-| `temporal.timestamptzString(...)` | `pg/timestamptz-string@1` | `TimestamptzString(p)` and the attributes | `field.column(type.TimestamptzString(p))` and the calls |
-| `temporal.timestamptzJsDate(...)` | `pg/timestamptz-date@1` | `TimestamptzJsDate(p)` and the attributes | `field.column(type.TimestamptzJsDate(p))` and the calls |
-| `temporal.date(onCreate: now, onUpdate: now)` | `pg/date-temporal@1` | `Date` and the attributes | `field.column(type.Date())` and the calls |
-| `temporal.dateString(...)` | `pg/date-string@1` | `DateString` and the attributes | `field.column(type.DateString())` and the calls |
-| `temporal.time(p, ...)` | `pg/time-temporal@1` | `Time(p)` and the attributes | `field.column(type.Time(p))` and the calls |
-| `temporal.timeString(p, ...)` | `pg/time-string@1` | `TimeString(p)` and the attributes | `field.column(type.TimeString(p))` and the calls |
-| `temporal.timetz(p, ...)` | `pg/timetz@1` | `Timetz(p)` and the attributes | `field.column(type.Timetz(p))` and the calls |
+| Preset                                                     | Stores                                        | PSL replacement                                          | TypeScript replacement                                                                           |
+| ---------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `text()`                                                   | `pg/text@1`                                   | `String`                                                 | `field.column(type.String())`                                                                    |
+| `int()`                                                    | `pg/int4@1`                                   | `Int`                                                    | `field.column(type.Int())`                                                                       |
+| `bigint()`                                                 | `pg/int8@1`                                   | `BigInt`                                                 | `field.column(type.BigInt())`                                                                    |
+| `float()`                                                  | `pg/float8@1`                                 | `Float`                                                  | `field.column(type.Float())`                                                                     |
+| `decimal()`                                                | `pg/numeric@1`, no parameters                 | `Decimal`                                                | `field.column(type.Decimal())`                                                                   |
+| `boolean()`                                                | `pg/bool@1`                                   | `Boolean`                                                | `field.column(type.Boolean())`                                                                   |
+| `json()`                                                   | `pg/jsonb@1`                                  | `Jsonb` (not `Json`, which is `pg/json@1`)               | `field.column(type.Jsonb())`                                                                     |
+| `bytes()`                                                  | `pg/bytea@1`                                  | `Bytes`                                                  | `field.column(type.Bytes())`                                                                     |
+| `dateTime()`                                               | `pg/timestamptz-temporal@1`                   | `DateTime`                                               | `field.column(type.DateTime())`                                                                  |
+| `uuidNative()`                                             | `pg/uuid@1`                                   | `Uuid`                                                   | `field.column(type.Uuid())`                                                                      |
+| `id.uuidv4Native()`                                        | `pg/uuid@1`, `@id`, `uuidv4`                  | `Uuid @id @onCreate(uuid())`                             | `field.column(type.Uuid()).id().onCreate(gen.uuid())`                                            |
+| `id.uuidv7Native()`                                        | `pg/uuid@1`, `@id`, `uuidv7`                  | `Uuid @id @onCreate(uuid(7))`                            | `field.column(type.Uuid()).id().onCreate(gen.uuid(7))`                                           |
+| `temporal.createdAt()`                                     | `pg/timestamptz-temporal@1`, now on create    | `temporal.CreatedAt`                                     | `field.column(type.temporal.CreatedAt())`                                                        |
+| `temporal.updatedAt()`                                     | the same, on create and update                | `temporal.UpdatedAt`                                     | `field.column(type.temporal.UpdatedAt())`                                                        |
+| `temporal.createdAtString()`, `temporal.updatedAtString()` | `pg/timestamptz-string@1`                     | `temporal.CreatedAtString`, `temporal.UpdatedAtString`   | `field.column(type.temporal.CreatedAtString())`, `field.column(type.temporal.UpdatedAtString())` |
+| `temporal.createdAtJsDate()`, `temporal.updatedAtJsDate()` | `pg/timestamptz-date@1`                       | `temporal.CreatedAtJsDate`, `temporal.UpdatedAtJsDate`   | `field.column(type.temporal.CreatedAtJsDate())`, `field.column(type.temporal.UpdatedAtJsDate())` |
+| `temporal.timestamp(p, onCreate: now, onUpdate: now)`      | `pg/timestamp-temporal@1`, `{ precision: p }` | `TimestampTemporal(p) @onCreate(now()) @onUpdate(now())` | `field.column(type.TimestampTemporal(p)).onCreate(gen.now()).onUpdate(gen.now())`                |
+| `temporal.timestamptz(...)`                                | `pg/timestamptz-temporal@1`                   | `TimestamptzTemporal(p)` and the attributes              | `field.column(type.TimestamptzTemporal(p))` and the calls                                        |
+| `temporal.timestampString(...)`                            | `pg/timestamp-string@1`                       | `TimestampString(p)` and the attributes                  | `field.column(type.TimestampString(p))` and the calls                                            |
+| `temporal.timestamptzString(...)`                          | `pg/timestamptz-string@1`                     | `TimestamptzString(p)` and the attributes                | `field.column(type.TimestamptzString(p))` and the calls                                          |
+| `temporal.timestamptzJsDate(...)`                          | `pg/timestamptz-date@1`                       | `TimestamptzJsDate(p)` and the attributes                | `field.column(type.TimestamptzJsDate(p))` and the calls                                          |
+| `temporal.date(onCreate: now, onUpdate: now)`              | `pg/date-temporal@1`                          | `Date` and the attributes                                | `field.column(type.Date())` and the calls                                                        |
+| `temporal.dateString(...)`                                 | `pg/date-string@1`                            | `DateString` and the attributes                          | `field.column(type.DateString())` and the calls                                                  |
+| `temporal.time(p, ...)`                                    | `pg/time-temporal@1`                          | `Time(p)` and the attributes                             | `field.column(type.Time(p))` and the calls                                                       |
+| `temporal.timeString(p, ...)`                              | `pg/time-string@1`                            | `TimeString(p)` and the attributes                       | `field.column(type.TimeString(p))` and the calls                                                 |
+| `temporal.timetz(p, ...)`                                  | `pg/timetz@1`                                 | `Timetz(p)` and the attributes                           | `field.column(type.Timetz(p))` and the calls                                                     |
 
 The `temporal.<type>(...)` presets take an optional precision `p` (the first argument, or `precision: p`) and the phases `onCreate: now` and `onUpdate: now`. Write the precision as the constructor's argument, and leave it out when the preset left it out: `temporal.timestamptz()` is `TimestamptzTemporal`. Write each phase the preset set as its attribute, `@onCreate(now())` or `@onUpdate(now())`, and leave out a phase it did not set: `temporal.time(3, onUpdate: now)` is `Time(3) @onUpdate(now())`. A preset with no phase is the bare constructor.
 
@@ -680,34 +677,34 @@ Attributes and calls written after the preset stay after the replacement: `tempo
 
 #### SQLite presets
 
-| Preset | Stores | PSL replacement | TypeScript replacement |
-|---|---|---|---|
-| `temporal.createdAt()`, `temporal.updatedAt()` | `sqlite/datetime@1`, now on create, and on update for `updatedAt` | `temporal.CreatedAt`, `temporal.UpdatedAt` | `field.column(type.temporal.CreatedAt())`, `field.column(type.temporal.UpdatedAt())` |
-| `temporal.datetime(onCreate: now, onUpdate: now)` | `sqlite/datetime@1` | `DateTime @onCreate(now()) @onUpdate(now())` | `field.column(type.DateTime()).onCreate(gen.now()).onUpdate(gen.now())` |
+| Preset                                            | Stores                                                            | PSL replacement                              | TypeScript replacement                                                               |
+| ------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `temporal.createdAt()`, `temporal.updatedAt()`    | `sqlite/datetime@1`, now on create, and on update for `updatedAt` | `temporal.CreatedAt`, `temporal.UpdatedAt`   | `field.column(type.temporal.CreatedAt())`, `field.column(type.temporal.UpdatedAt())` |
+| `temporal.datetime(onCreate: now, onUpdate: now)` | `sqlite/datetime@1`                                               | `DateTime @onCreate(now()) @onUpdate(now())` | `field.column(type.DateTime()).onCreate(gen.now()).onUpdate(gen.now())`              |
 
 The SQL family presets in the first table also existed on SQLite. Their replacements use the `sql.` aliases, such as `sql.Ulid` and `type.sql.Ulid()`, and `sql.Char(n)` and `type.sql.Char(n)` for a nanoid of another size.
 
 #### MongoDB presets
 
-| Preset | Stores | PSL replacement | TypeScript replacement |
-|---|---|---|---|
-| `temporal.createdAt()` | `mongo/date@1`, now on create | `temporal.CreatedAt` | `field.date().onCreate(gen.now())` |
-| `temporal.updatedAt()` | the same, on create and update | `temporal.UpdatedAt` | `field.date().onCreate(gen.now()).onUpdate(gen.now())` |
-| `temporal.timestamp(onCreate: now, onUpdate: now)` | `mongo/date@1` | `Date @onCreate(now()) @onUpdate(now())` | `field.date().onCreate(gen.now()).onUpdate(gen.now())` |
+| Preset                                             | Stores                         | PSL replacement                          | TypeScript replacement                                 |
+| -------------------------------------------------- | ------------------------------ | ---------------------------------------- | ------------------------------------------------------ |
+| `temporal.createdAt()`                             | `mongo/date@1`, now on create  | `temporal.CreatedAt`                     | `field.date().onCreate(gen.now())`                     |
+| `temporal.updatedAt()`                             | the same, on create and update | `temporal.UpdatedAt`                     | `field.date().onCreate(gen.now()).onUpdate(gen.now())` |
+| `temporal.timestamp(onCreate: now, onUpdate: now)` | `mongo/date@1`                 | `Date @onCreate(now()) @onUpdate(now())` | `field.date().onCreate(gen.now()).onUpdate(gen.now())` |
 
 The MongoDB TypeScript builder has no `type` helpers, so its replacements use `field.date()`.
 
 #### `field.generated(...)`, in the SQL TypeScript builder
 
-| Before | After |
-|---|---|
-| `field.generated(uuidv4())` | `field.column(type.UuidString()).onCreate(gen.uuid())` |
-| `field.generated(uuidv7())` | `field.column(type.UuidString()).onCreate(gen.uuid(7))` |
-| `field.generated(ulid())` | `field.column(type.Ulid()).onCreate(gen.ulid())` |
-| `field.generated(nanoid())` | `field.column(type.Nanoid()).onCreate(gen.nanoid())` |
-| `field.generated(nanoid({ size: n }))` | `field.column(type.Char(n)).onCreate(gen.nanoid(n))` |
-| `field.generated(cuid2())` | `field.column(type.Cuid2()).onCreate(gen.cuid(2))` |
-| `field.generated(ksuid())` | `field.column(type.Ksuid()).onCreate(gen.ksuid())` |
+| Before                                 | After                                                   |
+| -------------------------------------- | ------------------------------------------------------- |
+| `field.generated(uuidv4())`            | `field.column(type.UuidString()).onCreate(gen.uuid())`  |
+| `field.generated(uuidv7())`            | `field.column(type.UuidString()).onCreate(gen.uuid(7))` |
+| `field.generated(ulid())`              | `field.column(type.Ulid()).onCreate(gen.ulid())`        |
+| `field.generated(nanoid())`            | `field.column(type.Nanoid()).onCreate(gen.nanoid())`    |
+| `field.generated(nanoid({ size: n }))` | `field.column(type.Char(n)).onCreate(gen.nanoid(n))`    |
+| `field.generated(cuid2())`             | `field.column(type.Cuid2()).onCreate(gen.cuid(2))`      |
+| `field.generated(ksuid())`             | `field.column(type.Ksuid()).onCreate(gen.ksuid())`      |
 
 On SQLite write the `sql.` forms, such as `type.sql.Ulid()` and `type.sql.Char(n)`. A `.id()` after `field.generated(...)` stays `.id()` on the replacement.
 
@@ -743,16 +740,16 @@ A query fragment that declares its fields with the `field` exported by `@prisma/
 import { field } from '@prisma/orm-postgres/contract-builder';
 
 export const createdSince = (since: Temporal.Instant) =>
-  db.orm.fragment({ createdAt: field.temporal.timestamptz() }, (rows) =>
-    rows.where((row) => row.createdAt.gte(since)),
+  db.orm.fragment({ createdAt: field.temporal.timestamptz() }, rows =>
+    rows.where(row => row.createdAt.gte(since))
   );
 
 // After
 import { field, type } from '@prisma/orm-postgres/contract-builder';
 
 export const createdSince = (since: Temporal.Instant) =>
-  db.orm.fragment({ createdAt: field.column(type.TimestamptzTemporal()) }, (rows) =>
-    rows.where((row) => row.createdAt.gte(since)),
+  db.orm.fragment({ createdAt: field.column(type.TimestamptzTemporal()) }, rows =>
+    rows.where(row => row.createdAt.gte(since))
   );
 ```
 

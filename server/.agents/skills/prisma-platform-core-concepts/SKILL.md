@@ -1,8 +1,8 @@
 ---
 name: prisma-platform-core-concepts
 metadata:
-  library: "prisma"
-  library_version: "8.0.1"
+  library: 'prisma'
+  library_version: '8.0.1'
   version: 2026.9.2
 description: >-
   Use when hosting, deploying, or operating an app on the Prisma Platform:
@@ -41,13 +41,13 @@ and modules in code belongs to `prisma-composer-core-concepts`.
 
 One CLI, `prisma`, fronts a set of products designed to be used together:
 
-| Product | What it is | Concepts live in |
-| --- | --- | --- |
-| Prisma ORM (Prisma 8) | Data contract, typed queries, migrations | `prisma-orm-core-concepts` |
-| Prisma Composer | The app declaration: services, databases, buckets, wiring | `prisma-composer-core-concepts` |
-| Prisma Compute | Hosting: runs your services next to your data | this skill |
-| Prisma Postgres | Managed PostgreSQL | this skill |
-| Prisma Storage | S3-compatible object storage | this skill |
+| Product               | What it is                                                | Concepts live in                |
+| --------------------- | --------------------------------------------------------- | ------------------------------- |
+| Prisma ORM (Prisma 8) | Data contract, typed queries, migrations                  | `prisma-orm-core-concepts`      |
+| Prisma Composer       | The app declaration: services, databases, buckets, wiring | `prisma-composer-core-concepts` |
+| Prisma Compute        | Hosting: runs your services next to your data             | this skill                      |
+| Prisma Postgres       | Managed PostgreSQL                                        | this skill                      |
+| Prisma Storage        | S3-compatible object storage                              | this skill                      |
 
 **Every deployed app is a Composer app.** Your server code plus a declaration
 (`module.ts`) naming its services, databases, and buckets. The declaration is
@@ -83,23 +83,20 @@ recognises exactly four: `orm`, `composer`, `service`, and `skills`. The compose
 shape:
 
 ```ts
-import { definePrismaConfig } from "prisma/config";
-import { defineConfig as composer } from "@prisma/composer/config";
-import { nodeBuild } from "@prisma/composer/node/control";
-import {
-  prismaCloud,
-  prismaState,
-} from "@prisma/composer-prisma-cloud/control";
-import { defineConfig as orm } from "@prisma/orm-postgres/config";
+import { prismaCloud, prismaState } from '@prisma/composer-prisma-cloud/control';
+import { defineConfig as composer } from '@prisma/composer/config';
+import { nodeBuild } from '@prisma/composer/node/control';
+import { defineConfig as orm } from '@prisma/orm-postgres/config';
+import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
   composer: composer({
-    entry: "./module.ts",
+    entry: './module.ts',
     extensions: [prismaCloud(), nodeBuild()],
     state: prismaState(),
   }),
-  orm: orm({ contract: "./src/prisma/contract.prisma" }),
-  skills: { agents: ["claude"] },
+  orm: orm({ contract: './src/prisma/contract.prisma' }),
+  skills: { agents: ['claude'] },
 });
 ```
 
@@ -223,12 +220,12 @@ static site the build wrote, an entry file such as `index.ts`. It prints the
 three commands, then deploys exactly what this `deploy` section deploys:
 
 ```ts
-import { config, service } from "@prisma/composer-prisma-cloud/control";
-import { definePrismaConfig } from "prisma/config";
+import { config, service } from '@prisma/composer-prisma-cloud/control';
+import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
-  deploy: config("<name>", {
-    web: service({ install: "npm ci", build: "npm run build", start: "npm run start" }),
+  deploy: config('<name>', {
+    web: service({ install: 'npm ci', build: 'npm run build', start: 'npm run start' }),
   }),
 });
 ```
@@ -244,10 +241,10 @@ write that section in `prisma.config.ts` yourself. The Service must listen on
 the port in `PORT`. Each setting can be replaced in the `service` section:
 
 ```ts
-import { definePrismaConfig } from "prisma/config";
+import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
-  service: { build: "npm run docs:build", static: "docs/.vitepress/dist" },
+  service: { build: 'npm run docs:build', static: 'docs/.vitepress/dist' },
 });
 ```
 

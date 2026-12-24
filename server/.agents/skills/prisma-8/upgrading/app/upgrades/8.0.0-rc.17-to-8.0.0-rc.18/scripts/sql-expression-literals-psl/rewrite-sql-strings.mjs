@@ -159,7 +159,7 @@ export function printSqlLiteral(text) {
 /** The quoted strings to rewrite, as `[start, end)` ranges of `source`. */
 function stringRanges(source) {
   const inert = inertRanges(source);
-  const isInert = (index) => inert.some(([start, end]) => index >= start && index < end);
+  const isInert = index => inert.some(([start, end]) => index >= start && index < end);
   const ranges = [];
   for (const match of source.matchAll(ATTRIBUTE_START)) {
     if (isInert(match.index)) continue;
@@ -243,7 +243,7 @@ async function filesMatching(patterns) {
   const files = new Set();
   for (const pattern of patterns) {
     for await (const match of glob(pattern, {
-      exclude: (path) => /(^|\/)(node_modules|dist)$/.test(path),
+      exclude: path => /(^|\/)(node_modules|dist)$/.test(path),
     })) {
       if (!SKIPPED_DIRECTORIES.test(match)) files.add(match);
     }

@@ -144,17 +144,17 @@ function isDefaultValue(value: Json): boolean {
 function isPreservedEmpty(path: readonly string[], key: string): boolean {
   if (key === 'nullable') return true;
   if (key === 'elementNullable' && path.at(-2) === 'many') return true;
-  if (FRAMEWORK_PRESERVED_EMPTY.some((pattern) => matchesPath(path, pattern))) return true;
+  if (FRAMEWORK_PRESERVED_EMPTY.some(pattern => matchesPath(path, pattern))) return true;
   if (
     path.length >= COLUMN_DEFAULT_VALUE.length &&
     matchesPath(path.slice(0, COLUMN_DEFAULT_VALUE.length), COLUMN_DEFAULT_VALUE)
   )
     return true;
-  return SQL_PRESERVED_EMPTY.some((pattern) => matchesPath(path, pattern));
+  return SQL_PRESERVED_EMPTY.some(pattern => matchesPath(path, pattern));
 }
 
 function omitDefaults(value: Json, path: readonly string[]): Json {
-  if (Array.isArray(value)) return value.map((item) => omitDefaults(item, path));
+  if (Array.isArray(value)) return value.map(item => omitDefaults(item, path));
   if (!isRecord(value)) return value;
   const result: JsonRecord = {};
   for (const [key, child] of Object.entries(value)) {
@@ -312,10 +312,10 @@ function listFiles(root: string): ProjectFiles {
     if (visited.has(realDir)) return;
     visited.add(realDir);
     const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-      compareCodeUnits(a.name, b.name),
+      compareCodeUnits(a.name, b.name)
     );
     const inMigrationPackage = entries.some(
-      (entry) => entry.name === 'migration.json' && isFileEntry(dir, entry),
+      entry => entry.name === 'migration.json' && isFileEntry(dir, entry)
     );
     for (const entry of entries) {
       const path = join(dir, entry.name);
@@ -338,7 +338,7 @@ function listFiles(root: string): ProjectFiles {
   visit(root);
   const files = [...found.values()];
   const named = (test: (file: FoundFile, name: string) => boolean): string[] =>
-    files.filter((file) => test(file, basename(file.path))).map((file) => file.path);
+    files.filter(file => test(file, basename(file.path))).map(file => file.path);
   return {
     json: named((_file, name) => name.endsWith('.json')),
     migrationJson: named((_file, name) => name === 'migration.json'),
@@ -487,7 +487,7 @@ function readInt8(json: Json): Json {
   if (json !== written)
     return refuseJsonValue(
       'pg/int8',
-      `"${written}", the integer's decimal text without leading zeros or a minus sign on zero`,
+      `"${written}", the integer's decimal text without leading zeros or a minus sign on zero`
     );
   return json;
 }
@@ -512,7 +512,7 @@ function readFloat4(json: Json): Json {
   if (Number.isFinite(value) && !fitsFloat4(value))
     return refuseJsonValue(
       'pg/float4',
-      `a number float4 holds, at most ${FLOAT4_MAX} in magnitude and not so small that it becomes 0, or the text NaN, Infinity or -Infinity`,
+      `a number float4 holds, at most ${FLOAT4_MAX} in magnitude and not so small that it becomes 0, or the text NaN, Infinity or -Infinity`
     );
   return json;
 }
@@ -551,7 +551,7 @@ function readNumeric(json: Json, params: Params): Json {
         : undefined;
     return refuseJsonValue(
       'pg/numeric',
-      printed === undefined ? 'a decimal string' : `"${printed}", as PostgreSQL writes this value`,
+      printed === undefined ? 'a decimal string' : `"${printed}", as PostgreSQL writes this value`
     );
   }
   const precision = integerParam(params, 'precision');
@@ -560,7 +560,7 @@ function readNumeric(json: Json, params: Params): Json {
   if (!fitsNumeric(json, precision, scale))
     return refuseJsonValue(
       'pg/numeric',
-      `a decimal string that numeric(${precision}, ${scale}) stores without rounding`,
+      `a decimal string that numeric(${precision}, ${scale}) stores without rounding`
     );
   return json;
 }
@@ -583,7 +583,7 @@ function readCharacter(json: Json, params: Params): Json {
   if (!fitsCharacterLength(readJsonString('pg/char', json), length, true))
     return refuseJsonValue(
       'pg/char',
-      `a string of at most ${counted(length, 'character')} before any trailing spaces`,
+      `a string of at most ${counted(length, 'character')} before any trailing spaces`
     );
   return json;
 }
@@ -700,7 +700,7 @@ function readBits(text: string): number | undefined {
 }
 
 function readIpv4Tail(
-  text: string,
+  text: string
 ): { readonly octets: readonly number[]; readonly bits: number | undefined } | undefined {
   const octets: number[] = [];
   let octet = 0;
@@ -807,7 +807,7 @@ function printIpv4({ bytes, bits }: InetValue): string {
 function printIpv6({ bytes, bits }: InetValue): string {
   const groups = Array.from(
     { length: 8 },
-    (_, i) => ((bytes[2 * i] ?? 0) << 8) | (bytes[2 * i + 1] ?? 0),
+    (_, i) => ((bytes[2 * i] ?? 0) << 8) | (bytes[2 * i + 1] ?? 0)
   );
   const zeroRun = longestZeroRun(groups);
   let text = '';
@@ -832,7 +832,7 @@ function printIpv6({ bytes, bits }: InetValue): string {
 }
 
 function longestZeroRun(
-  groups: readonly number[],
+  groups: readonly number[]
 ): { readonly start: number; readonly length: number } | undefined {
   let best: { start: number; length: number } | undefined;
   let current: { start: number; length: number } | undefined;
@@ -951,14 +951,14 @@ function intervalStoredText(text: string): string {
   const fractionDigits = /\.(\d+)/.exec(text)?.[1]?.length ?? 0;
   if (fractionDigits > 6)
     throw new CastRefused(
-      `"${text}" has ${fractionDigits} digits after the decimal point, but pg/interval holds microseconds, so at most 6. Round it, as in "PT1.123456S".`,
+      `"${text}" has ${fractionDigits} digits after the decimal point, but pg/interval holds microseconds, so at most 6. Round it, as in "PT1.123456S".`
     );
   const iso = ISO_DURATION.exec(text);
   if (iso !== null) return formatIsoDuration(intervalFieldsOf(iso));
   const fields = postgresIntervalFields(text);
   if (fields === undefined)
     throw new CastRefused(
-      `pg/interval cannot read "${text}". Write an ISO 8601 duration, as in "P1Y2M3DT4H5M6S".`,
+      `pg/interval cannot read "${text}". Write an ISO 8601 duration, as in "P1Y2M3DT4H5M6S".`
     );
   return formatIsoDuration(fields);
 }
@@ -1094,7 +1094,7 @@ function civilFromDays(days: number): DateFields {
       Math.floor(dayOfEra / 1460) +
       Math.floor(dayOfEra / 36_524) -
       Math.floor(dayOfEra / 146_096)) /
-      365,
+      365
   );
   const dayOfYear =
     dayOfEra - (365 * yearOfEra + Math.floor(yearOfEra / 4) - Math.floor(yearOfEra / 100));
@@ -1238,37 +1238,37 @@ function dateTimeStoredText(text: string, options: DateTimeOptions, written: str
   const parts = readWritten(text);
   if (parts === undefined)
     throw new CastRefused(
-      `${id} cannot read "${written}". Write ${shape.description}, as in "${shape.example}".`,
+      `${id} cannot read "${written}". Write ${shape.description}, as in "${shape.example}".`
     );
   if (parts.date !== undefined && !shape.date)
     throw new CastRefused(
-      `${id} holds a time of day without a date, but "${written}" has a date. Write the time alone, as in "${shape.example}".`,
+      `${id} holds a time of day without a date, but "${written}" has a date. Write the time alone, as in "${shape.example}".`
     );
   if (parts.date === undefined && shape.date)
     throw new CastRefused(
       shape.time
         ? `${id} holds ${shape.description}, but "${written}" has no date. Write the date too, as in "${shape.example}".`
-        : `${id} holds a date, and "${written}" is a time of day. Write a date, as in "${shape.example}".`,
+        : `${id} holds a date, and "${written}" is a time of day. Write a date, as in "${shape.example}".`
     );
   if (parts.time !== undefined && !shape.time)
     throw new CastRefused(
-      `${id} holds a date without a time of day, but "${written}" has a time. Write the date alone, as in "${shape.example}".`,
+      `${id} holds a date without a time of day, but "${written}" has a time. Write the date alone, as in "${shape.example}".`
     );
   if (parts.time === undefined && shape.offset)
     throw new CastRefused(
-      `${id} holds ${shape.description}, but "${written}" has no time of day. Write the time too, as in "${shape.example}".`,
+      `${id} holds ${shape.description}, but "${written}" has no time of day. Write the time too, as in "${shape.example}".`
     );
   if (parts.offsetSeconds !== undefined && !shape.offset)
     throw new CastRefused(
-      `${id} holds no UTC offset, but "${written}" has one. Leave it out, as in "${shape.example}".`,
+      `${id} holds no UTC offset, but "${written}" has one. Leave it out, as in "${shape.example}".`
     );
   if (parts.offsetSeconds === undefined && shape.offset)
     throw new CastRefused(
-      `${id} needs a UTC offset, but "${written}" has none. Add Z for UTC or an offset such as +02:00, as in "${shape.example}".`,
+      `${id} needs a UTC offset, but "${written}" has none. Add Z for UTC or an offset such as +02:00, as in "${shape.example}".`
     );
   if (parts.fractionDigits > MAX_FRACTION_DIGITS)
     throw new CastRefused(
-      `"${written}" has ${parts.fractionDigits} digits after the decimal point, but ${id} holds microseconds, so at most ${MAX_FRACTION_DIGITS}. Round it, as in "${shape.example.replace(/(\d{2}:\d{2}:\d{2})/, '$1.123456')}".`,
+      `"${written}" has ${parts.fractionDigits} digits after the decimal point, but ${id} holds microseconds, so at most ${MAX_FRACTION_DIGITS}. Round it, as in "${shape.example.replace(/(\d{2}:\d{2}:\d{2})/, '$1.123456')}".`
     );
   const { date, time } = parts;
   if (
@@ -1279,11 +1279,11 @@ function dateTimeStoredText(text: string, options: DateTimeOptions, written: str
       date.day > daysInMonth(date.year, date.month))
   )
     throw new CastRefused(
-      `"${written}" is not a date that exists. Write a real date, as in "${shape.example}".`,
+      `"${written}" is not a date that exists. Write a real date, as in "${shape.example}".`
     );
   if (time !== undefined && (time.hour > 23 || time.minute > 59 || time.second > 59))
     throw new CastRefused(
-      `"${written}" is not a time of day that exists: hours run from 00 to 23, and minutes and seconds from 00 to 59. Write one, as in "${shape.example}".`,
+      `"${written}" is not a time of day that exists: hours run from 00 to 23, and minutes and seconds from 00 to 59. Write one, as in "${shape.example}".`
     );
   const offsetLimit = options.maxOffsetHours ?? 23;
   if (
@@ -1291,7 +1291,7 @@ function dateTimeStoredText(text: string, options: DateTimeOptions, written: str
     Math.abs(parts.offsetSeconds) >= (offsetLimit + 1) * 3600
   )
     throw new CastRefused(
-      `"${written}" has a UTC offset outside -${pad(offsetLimit)}:59 to +${pad(offsetLimit)}:59, which ${id} does not hold. Write a smaller offset, as in "${shape.example}".`,
+      `"${written}" has a UTC offset outside -${pad(offsetLimit)}:59 to +${pad(offsetLimit)}:59, which ${id} does not hold. Write a smaller offset, as in "${shape.example}".`
     );
   const value = normalized(parts, options.shape);
   const { range } = options;
@@ -1302,7 +1302,7 @@ function dateTimeStoredText(text: string, options: DateTimeOptions, written: str
       isBefore(boundPosition(range.latest, options.shape), at)
     )
       throw new CastRefused(
-        `${id} holds ${shape.plural} from ${range.earliest} to ${range.latest}, and "${written}" is outside them.`,
+        `${id} holds ${shape.plural} from ${range.earliest} to ${range.latest}, and "${written}" is outside them.`
       );
   }
   return printed(value, options.shape);
@@ -1312,9 +1312,9 @@ const INFINITIES: ReadonlySet<string> = new Set(['infinity', '-infinity']);
 
 function postgresDateTime(
   options: DateTimeOptions,
-  holdsInfinity: boolean,
+  holdsInfinity: boolean
 ): (text: string) => string {
-  return (text) =>
+  return text =>
     holdsInfinity && INFINITIES.has(text)
       ? text
       : dateTimeStoredText(isoYearText(text), options, text);
@@ -1322,7 +1322,7 @@ function postgresDateTime(
 
 function storedForm(
   storedText: (text: string) => string,
-  text: string,
+  text: string
 ): { readonly stored: string } | { readonly reason: string } {
   try {
     return { stored: storedText(text) };
@@ -1339,7 +1339,7 @@ function storedTextType(
   typeId: string,
   storedText: (text: string) => string,
   description: string,
-  fraction: RegExp,
+  fraction: RegExp
 ): Pick<PostgresDataType, 'read' | 'spell'> {
   return {
     read: (json, params) => {
@@ -1350,11 +1350,11 @@ function storedTextType(
       if (withoutTrailing(fraction.exec(form.stored)?.[1] ?? '', '0').length > precision)
         return refuseJsonValue(
           typeId,
-          `a value with at most ${counted(precision, 'fraction digit')} of a second, which precision ${precision} holds without rounding`,
+          `a value with at most ${counted(precision, 'fraction digit')} of a second, which precision ${precision} holds without rounding`
         );
       return json;
     },
-    spell: (json) => {
+    spell: json => {
       if (typeof json !== 'string') return json;
       const form = storedForm(storedText, json);
       return 'stored' in form ? form.stored : json;
@@ -1366,7 +1366,7 @@ type ParamRule = (value: Json | undefined) => boolean;
 
 const optionalInteger =
   (min: number, max: number): ParamRule =>
-  (value) =>
+  value =>
     value === undefined ||
     (typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max);
 
@@ -1385,13 +1385,13 @@ const BIT_LENGTH_PARAMS = { length: optionalInteger(1, 83886080) };
 const PRECISION_PARAMS = { precision: optionalInteger(0, 6) };
 const readString =
   (typeId: string): PostgresDataType['read'] =>
-  (json) =>
+  json =>
     readJsonString(typeId, json);
-const anyJson: PostgresDataType['read'] = (json) => json;
+const anyJson: PostgresDataType['read'] = json => json;
 
 const requiredInteger =
   (min: number, max: number): ParamRule =>
-  (value) =>
+  value =>
     typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
 const HEX_TEXT = /^(?:[0-9A-Fa-f]{2})*$/;
@@ -1501,7 +1501,7 @@ function readGeometry(json: Json, params: Params): Json {
   if (geometry === undefined || (srid !== undefined && geometry.srid !== srid))
     return refuseJsonValue(
       'postgis/geometry',
-      srid !== undefined ? `a HEXEWKB string of a geometry with SRID ${srid}` : 'a HEXEWKB string',
+      srid !== undefined ? `a HEXEWKB string of a geometry with SRID ${srid}` : 'a HEXEWKB string'
     );
   return json;
 }
@@ -1540,7 +1540,7 @@ function readVector(json: Json, params: Params): Json {
     const refuse = (why: string) =>
       refuseJsonValue(
         'pgvector/vector',
-        `an array of numbers real holds exactly; element ${index + 1}, ${element}, ${why}`,
+        `an array of numbers real holds exactly; element ${index + 1}, ${element}, ${why}`
       );
     if (!Number.isFinite(Math.fround(element)))
       return refuse('is outside the range real holds, which PostgreSQL refuses');
@@ -1559,27 +1559,27 @@ const POSTGRES_DATA_TYPES: ReadonlyMap<string, PostgresDataType> = new Map<
   [
     'pg/enum',
     {
-      params: { typeName: (value) => typeof value === 'string' && value.length > 0 },
+      params: { typeName: value => typeof value === 'string' && value.length > 0 },
       read: readString('pg/enum'),
     },
   ],
-  ['pg/int2', { read: (json) => readJsonInteger('pg/int2', json, -32768, 32767) }],
+  ['pg/int2', { read: json => readJsonInteger('pg/int2', json, -32768, 32767) }],
   [
     'pg/bool',
     {
-      read: (json) => (typeof json === 'boolean' ? json : refuseJsonValue('pg/bool', 'a boolean')),
+      read: json => (typeof json === 'boolean' ? json : refuseJsonValue('pg/bool', 'a boolean')),
     },
   ],
   ['pg/json', { read: anyJson }],
   ['pg/tsquery', { read: readString('pg/tsquery') }],
-  ['pg/int4', { read: (json) => readJsonInteger('pg/int4', json, -(2 ** 31), 2 ** 31 - 1) }],
+  ['pg/int4', { read: json => readJsonInteger('pg/int4', json, -(2 ** 31), 2 ** 31 - 1) }],
   ['pg/int8', { read: readInt8 }],
   ['pg/numeric', { params: NUMERIC_PARAMS, read: readNumeric, spell: spellNumeric }],
   ['pg/float4', { read: readFloat4 }],
   [
     'pg/float8',
     {
-      read: (json) => {
+      read: json => {
         readJsonFloat('pg/float8', json);
         return json;
       },
@@ -1591,27 +1591,27 @@ const POSTGRES_DATA_TYPES: ReadonlyMap<string, PostgresDataType> = new Map<
   [
     'pg/uuid',
     {
-      read: (json) =>
+      read: json =>
         typeof json === 'string' && storedUuid(json) !== undefined
           ? json
           : refuseJsonValue(
               'pg/uuid',
-              'a UUID in a spelling PostgreSQL reads: 32 hexadecimal digits in either case, with or without a hyphen after any group of four, optionally in braces',
+              'a UUID in a spelling PostgreSQL reads: 32 hexadecimal digits in either case, with or without a hyphen after any group of four, optionally in braces'
             ),
-      spell: (json) => (typeof json === 'string' ? (storedUuid(json) ?? json) : json),
+      spell: json => (typeof json === 'string' ? (storedUuid(json) ?? json) : json),
     },
   ],
   [
     'pg/inet',
     {
-      read: (json) =>
+      read: json =>
         typeof json === 'string' && storedInet(json) !== undefined
           ? json
           : refuseJsonValue(
               'pg/inet',
-              'an IP address or network in a spelling PostgreSQL reads, as in 10.0.0.1 or 2001:db8::/32',
+              'an IP address or network in a spelling PostgreSQL reads, as in 10.0.0.1 or 2001:db8::/32'
             ),
-      spell: (json) => (typeof json === 'string' ? (storedInet(json) ?? json) : json),
+      spell: json => (typeof json === 'string' ? (storedInet(json) ?? json) : json),
     },
   ],
   ['pg/bit', { params: BIT_LENGTH_PARAMS, read: readBit }],
@@ -1624,10 +1624,10 @@ const POSTGRES_DATA_TYPES: ReadonlyMap<string, PostgresDataType> = new Map<
         'pg/timetz',
         postgresDateTime(
           { shape: 'timeWithOffset', typeId: 'pg/timetz', maxOffsetHours: 15 },
-          false,
+          false
         ),
         'a time of day with its UTC offset, as in "12:34:56+02:00" or "12:34:56Z"',
-        SECONDS_FRACTION,
+        SECONDS_FRACTION
       ),
     },
   ],
@@ -1639,14 +1639,14 @@ const POSTGRES_DATA_TYPES: ReadonlyMap<string, PostgresDataType> = new Map<
         'pg/interval',
         intervalStoredText,
         'an ISO 8601 duration, as in "P1Y2M3DT4H5M6.5S"',
-        INTERVAL_SECONDS_FRACTION,
+        INTERVAL_SECONDS_FRACTION
       ),
     },
   ],
   [
     'pg/bytea',
     {
-      read: (json) => readJsonMatching('pg/bytea', json, BASE64_TEXT, 'a base64 string'),
+      read: json => readJsonMatching('pg/bytea', json, BASE64_TEXT, 'a base64 string'),
       spell: spellBytea,
     },
   ],
@@ -1660,10 +1660,10 @@ const POSTGRES_DATA_TYPES: ReadonlyMap<string, PostgresDataType> = new Map<
           typeId: 'pg/date',
           range: { earliest: '-004713-11-24', latest: '+275760-09-13' },
         },
-        true,
+        true
       ),
       'a date, as in "2024-01-01", or infinity or -infinity',
-      SECONDS_FRACTION,
+      SECONDS_FRACTION
     ),
   ],
   [
@@ -1674,7 +1674,7 @@ const POSTGRES_DATA_TYPES: ReadonlyMap<string, PostgresDataType> = new Map<
         'pg/time',
         postgresDateTime({ shape: 'time', typeId: 'pg/time' }, false),
         'a time of day, as in "12:34:56"',
-        SECONDS_FRACTION,
+        SECONDS_FRACTION
       ),
     },
   ],
@@ -1690,10 +1690,10 @@ const POSTGRES_DATA_TYPES: ReadonlyMap<string, PostgresDataType> = new Map<
             typeId: 'pg/timestamp',
             range: { earliest: '-004713-11-24T00:00:00', latest: '+275760-09-13T23:59:59.999999' },
           },
-          true,
+          true
         ),
         'a date and time of day, as in "2024-01-01T12:34:56", or infinity or -infinity',
-        SECONDS_FRACTION,
+        SECONDS_FRACTION
       ),
     },
   ],
@@ -1709,10 +1709,10 @@ const POSTGRES_DATA_TYPES: ReadonlyMap<string, PostgresDataType> = new Map<
             typeId: 'pg/timestamptz',
             range: { earliest: '-004713-11-24T00:00:00Z', latest: '+275760-09-13T00:00:00Z' },
           },
-          true,
+          true
         ),
         'an instant in UTC, as in "2024-01-01T00:00:00Z", or infinity or -infinity',
-        SECONDS_FRACTION,
+        SECONDS_FRACTION
       ),
     },
   ],
@@ -1820,7 +1820,7 @@ function defaultRewrites(from: Json, to: Json): DefaultRewrite[] {
       ? a === b
         ? []
         : [{ from: a, to: b }]
-      : [],
+      : []
   );
 }
 
@@ -1846,10 +1846,10 @@ function columnsOf(contract: JsonRecord): ColumnEntry[] {
       return Object.entries(isRecord(tables) ? tables : {}).flatMap(([tableName, table]) => {
         const columns = isRecord(table) ? table['columns'] : undefined;
         return Object.entries(isRecord(columns) ? columns : {}).flatMap(([columnName, column]) =>
-          isRecord(column) ? [{ namespaceId, tableName, columnName, column }] : [],
+          isRecord(column) ? [{ namespaceId, tableName, columnName, column }] : []
         );
       });
-    },
+    }
   );
 }
 
@@ -1857,7 +1857,7 @@ function columnsOf(contract: JsonRecord): ColumnEntry[] {
 function rewriteDefaults(
   copy: JsonRecord,
   replacements: ReadonlyMap<string, Json>,
-  used: Set<string>,
+  used: Set<string>
 ): {
   readonly defaults: Map<string, DefaultRewrite[]>;
   readonly notValues: string[];
@@ -1879,7 +1879,7 @@ function rewriteDefaults(
       const replacement = replacements.get(key);
       if (replacement === undefined) {
         notValues.push(
-          `${place}: ${stored.reason}; choose the value the database stores and run the script again with --default '${key}=<that value as JSON>'`,
+          `${place}: ${stored.reason}; choose the value the database stores and run the script again with --default '${key}=<that value as JSON>'`
         );
         continue;
       }
@@ -1894,7 +1894,7 @@ function rewriteDefaults(
     columnDefault['value'] = stored.value;
     defaults.set(
       listKey(namespaceId, tableName, columnName),
-      defaultRewrites(original, stored.value),
+      defaultRewrites(original, stored.value)
     );
   }
   return { defaults, notValues };
@@ -1938,7 +1938,7 @@ function fieldsMappingColumns(copy: JsonRecord, columns: ReadonlySet<string>): S
 function rewriteContract(
   contract: JsonRecord,
   replacements: ReadonlyMap<string, Json>,
-  used: Set<string>,
+  used: Set<string>
 ): Rewrite {
   const copy = parseJson(JSON.stringify(contract));
   if (!isRecord(copy))
@@ -2027,7 +2027,7 @@ function scanBlocks(text: string): Block[] {
       const before = text.slice(Math.max(0, index - 200), index);
       const key =
         /(?:readonly\s+)?([\p{ID_Start}_$][\p{ID_Continue}$]*|'[^']*'|"[^"]*")\s*\??\s*:\s*$/u.exec(
-          before,
+          before
         ) ?? /\b(?:type|namespace)\s+([\p{ID_Start}_$][\p{ID_Continue}$]*)\s*=?\s*$/u.exec(before);
       const block: Block = {
         start: index,
@@ -2083,7 +2083,7 @@ function isWaivedRowMember(
   block: Block,
   member: string,
   columns: ReadonlySet<string>,
-  fields: ReadonlySet<string>,
+  fields: ReadonlySet<string>
 ): boolean {
   const namespace = block.parent;
   const map = namespace?.parent;
@@ -2093,7 +2093,7 @@ function isWaivedRowMember(
     if (COLUMN_TYPE_MAPS.has(map.label)) return columns.has(key);
   }
   if (namespace?.label !== 'Models' || namespace.parent !== undefined) return false;
-  return [...fields].some((key) => {
+  return [...fields].some(key => {
     const [fieldNamespace, model, field] = key.split('\u0000');
     return (
       field === member && (block.label === model || block.label === `${fieldNamespace}_${model}`)
@@ -2134,7 +2134,7 @@ function withRewrittenLiterals(literal: string, rewrites: readonly DefaultRewrit
         result = result.replaceAll(quoted(from, quote), quoted(to, quote));
   }
   if (numbers.size === 0) return result;
-  return result.replace(NUMBER_TOKEN, (token) => String(numbers.get(Number(token)) ?? token));
+  return result.replace(NUMBER_TOKEN, token => String(numbers.get(Number(token)) ?? token));
 }
 
 function rewriteDts(
@@ -2142,7 +2142,7 @@ function rewriteDts(
   columns: ReadonlySet<string>,
   fields: ReadonlySet<string>,
   defaults: ReadonlyMap<string, readonly DefaultRewrite[]>,
-  hashes: ReadonlyMap<string, string>,
+  hashes: ReadonlyMap<string, string>
 ): string {
   const blocks = scanBlocks(text);
   const edits: { start: number; end: number; text: string }[] = [];
@@ -2154,7 +2154,7 @@ function rewriteDts(
     const end = typeArgumentEnd(text, match.index + match[0].length);
     if (rewrites === undefined || end === -1) continue;
     const codecEnd = /^\s*(['"])(?:\\.|(?!\1).)*\1/.exec(
-      text.slice(match.index + match[0].length, end),
+      text.slice(match.index + match[0].length, end)
     );
     const start = match.index + match[0].length + (codecEnd?.[0].length ?? 0);
     edits.push({ start, end, text: withRewrittenLiterals(text.slice(start, end), rewrites) });
@@ -2196,7 +2196,7 @@ function rewriteDts(
 function replaceHashTokens(text: string, hashes: ReadonlyMap<string, string>): string {
   return text.replace(
     /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g,
-    (hash: string) => hashes.get(hash) ?? hash,
+    (hash: string) => hashes.get(hash) ?? hash
   );
 }
 
@@ -2216,7 +2216,7 @@ function summary(
   contractsFound: number,
   files: number,
   directories: number,
-  hashes: ReadonlyMap<string, string>,
+  hashes: ReadonlyMap<string, string>
 ): readonly string[] {
   if (contractsFound === 0) return [`No SQL contract was found under ${root}; nothing changed.`];
   if (files === 0 && directories === 0)
@@ -2314,7 +2314,7 @@ function main({ root, replacements, errors }: Args): number {
     const computed = computeStorageHash(contract);
     if (computed !== oldHash || (typeof stored === 'string' && stored !== oldHash)) {
       stops.push(
-        `${display(path)}: the stored storage hash ${oldHash} does not match the contract's content, which hashes to ${computed}; restore the file from version control, or re-emit it, and run the script again`,
+        `${display(path)}: the stored storage hash ${oldHash} does not match the contract's content, which hashes to ${computed}; restore the file from version control, or re-emit it, and run the script again`
       );
       continue;
     }
@@ -2334,7 +2334,7 @@ function main({ root, replacements, errors }: Args): number {
   for (const key of replacements.keys())
     if (!used.has(key))
       stops.push(
-        `--default ${key}: no stored contract has a default of this column that this release refuses, so the script replaces nothing`,
+        `--default ${key}: no stored contract has a default of this column that this release refuses, so the script replaces nothing`
       );
 
   const hashes = new Map<string, string>();
@@ -2360,7 +2360,7 @@ function main({ root, replacements, errors }: Args): number {
           plan.columns,
           plan.fields,
           plan.defaults,
-          dtsHashes,
+          dtsHashes
         )
       : undefined;
     if (!plan.snapshot) {
@@ -2449,7 +2449,7 @@ function main({ root, replacements, errors }: Args): number {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(
-      `${message}; the upgrade stopped partway, run the script again to finish it\n`,
+      `${message}; the upgrade stopped partway, run the script again to finish it\n`
     );
     return 1;
   }

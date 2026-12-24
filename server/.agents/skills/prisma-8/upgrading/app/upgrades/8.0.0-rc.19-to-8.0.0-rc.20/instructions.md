@@ -1,12 +1,12 @@
 ---
-from: "8.0.0-rc.19"
-to: "8.0.0-rc.20"
+from: '8.0.0-rc.19'
+to: '8.0.0-rc.20'
 changes:
   - id: stored-contracts-expand-type-aliases
     summary: |
       A stored SQL contract whose columns name a type alias in `typeRef` no longer loads. Run `scripts/expand-type-aliases/expand-type-aliases.ts` from the project root, then re-emit the contract, then run `prisma db sign` against every database. Sign a database that has not applied every migration with `prisma db sign --contract <the last migration it applied>`, then run `prisma db migrate`. The script writes each alias's parameters into the columns typed by it, in every stored contract, migration snapshots and the emitted `contract.json` included, and refreshes every hash and reference that changes.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       matches:
         - '"typeRef"\s*:'
     script: scripts/expand-type-aliases/expand-type-aliases.ts
@@ -17,7 +17,7 @@ changes:
     summary: |
       The TypeScript contract builder no longer takes a `types` key, and `field.namedType(...)` accepts only an enum. Replace `types: { X: type.Y(...) }` and each `field.namedType(types.X)` with a constant `const X = field.column(type.Y(...))` used as the field, and remove `types` from the object the contract returns. A `types` entry written `{ kind: 'codec-instance', codecId, typeParams }` becomes such a constant too if a field uses it; delete it if no field uses it. No `types` key stays in the contract. Re-emit the contract. The detection matches TypeScript files that call `field.namedType` with an alias or a string, or that return a `types` key from `defineContract`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])field\.namedType\(\s*(?:types\b|[\x27"`])'
         - '(?<![\s\S])(?=[\s\S]*\bdefineContract\()[\s\S]*(?<![\w$.\x27"])types\s*(?::(?!\s*(?:field\.|\{\s*codecTypes\b))|,|\})'
@@ -25,14 +25,14 @@ changes:
     summary: |
       The `@prisma/orm-extension-supabase` contract no longer stores its nine type aliases, so the Supabase space's storage hash changes. Run `prisma db sign` against every database after upgrading.
     detection:
-      glob: "**/package.json"
+      glob: '**/package.json'
       matches:
         - '"@prisma/orm-extension-supabase"'
   - id: engine-pin-moves-to-0-9-0
     summary: |
       The toolchain now requires `@prisma/cli-engine@0.9.0` (up from 0.7.0). A project whose Prisma config, tests or tooling load `@prisma/cli-engine` alongside the Prisma toolchain must move it to `0.9.0`, in `package.json` or in a `pnpm-workspace.yaml` catalog. A separate CLI that the project builds on the engine is not affected. The detection matches an engine version below 0.9 in either file.
     detection:
-      glob: "**/{package.json,pnpm-workspace.yaml}"
+      glob: '**/{package.json,pnpm-workspace.yaml}'
       matches:
         - '[\x27"]@prisma/cli-engine[\x27"]\s*:\s*[\x27"]?[^\x27"\n#]*(?<![\d.])0\.[0-8](?!\d)'
   - id: piped-output-needs-json
@@ -42,7 +42,7 @@ changes:
     summary: |
       `accessWidening` is renamed `accessChanges`, because it also lists changes that do not widen access. The `db update --dry-run --json` output key and `DbUpdateSuccess.accessWidening` become `accessChanges`, and the `executeDbUpdate` and control client `dbUpdate` option `acceptAccessWidening` becomes `acceptAccessChanges`. There is no alias for the old names.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,mjs,cjs,sh,bash,yml,yaml}"
+      glob: '**/*.{ts,tsx,mts,cts,js,mjs,cjs,sh,bash,yml,yaml}'
       matches:
         - '(?<![\w$])(?:acceptAccessWidening|accessWidening)(?![\w$])'
   - id: removed-namespace-questions
@@ -52,56 +52,56 @@ changes:
     summary: |
       The `CONTRACT.SCHEMA_VERIFICATION_FAILED` diagnostic of `db verify --json` and `db sign --json` carries the schema differences in `meta.schemaIssues`, as issue objects, instead of `meta.issues`, as label strings. Code that reads `meta.issues` from that diagnostic reads `meta.schemaIssues` instead.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,mjs,cjs}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*(?:\bdb (?:verify|sign)\b|SCHEMA_VERIFICATION_FAILED))[\s\S]*\bmeta(?:\?\.|\.|\?\.\[|\[)(?:issues\b|[''"]issues[''"]\])'
   - id: check-expectation
     summary: |
       A migration check that expects one object to be absent or present can now say so in an optional `expectation` field, and a failed precheck's message then names the object: `That check failed: the database already has index "Item_state_idx".` instead of `That check failed on this database.` Checks written without it keep working and keep the generic sentence.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '(?:\{\s*"description": "(?:[^"\\]|\\.)*",\s*"sql": "(?:SELECT (?:NOT )?EXISTS \(SELECT 1 AS \\"one\\" FROM \\"(?:information_schema\\"\.\\"columns|pg_extension|pg_constraint|pg_class|pg_policies|pg_type|pg_enum|pg_indexes|pg_namespace)\\"(?: AS \\"\w+\\")?(?: INNER JOIN \\"pg_(?:namespace|type|class)\\" AS \\"\w+\\" ON \\"\w+\\"\.\\"\w+\\" = \\"\w+\\"\.\\"\w+\\")* WHERE (?:[^"\\]|\\"(?:table_schema|table_name|column_name|extname|conname|connamespace|conrelid|nspname|schemaname|tablename|policyname|indexname|typname|typnamespace|enumlabel|enumtypid|relname|relkind|oid|type|name|c|n|t|e|i|p)\\")*?\) AS \\"result\\"|SELECT \(to_regclass\(\$\d+\)\) IS (?:NOT )?NULL AS \\"result\\"|SELECT COUNT\(\*\) (?:= 0|> 0) AS \\"result\\" FROM (?:\\"sqlite_master\\"|pragma_table_info\([^)"]*\)|pragma_index_list\([^)"]*\)) WHERE (?:[^"\\]|\\"(?:table_schema|table_name|column_name|extname|conname|connamespace|conrelid|nspname|schemaname|tablename|policyname|indexname|typname|typnamespace|enumlabel|enumtypid|relname|relkind|oid|type|name|c|n|t|e|i|p)\\")*?)"(?:,\s*"params": \[[^\]]*\])?\s*\}|"source": \{\s*"kind": "list(?:Indexes|Collections)"(?:,\s*"collection": "(?:[^"\\]|\\.)*")?\s*\},\s*"filter": \{\s*"kind": "field",(?:[^{}]|\{[^{}]*\})*\},\s*"expect": "(?:exists|notExists)"\s*\})'
   - id: check-expectation-raw-sql
     summary: |
       A precheck or postcheck you write by hand in a `rawSql` operation of a `migration.ts` can carry `expectation`, `{ expects: 'absent' | 'present', object }`, so a failure of it names the object. Add it where the check asks whether one object exists, then run `node migration.ts` for a migration no database has applied yet.
     detection:
-      glob: "**/migration.ts"
+      glob: '**/migration.ts'
       matches:
         - '\brawSql\(\{[\s\S]*?\b(?:precheck|postcheck):\s*\[(?:\s*\{(?:[^{}]|\{[^{}]*\})*\},)*?\s*\{[^{}]*\}'
   - id: mongo-quoted-enum-members
     summary: |
       A MongoDB PSL `enum` member is now read in the syntax of its codec's data type, as on SQL, and a quoted member is text. A quoted member on a type that does not take text is refused with `PSL_VALUE_TYPE_INCOMPATIBLE` at the member: write a Double's `"NaN"`, `"Infinity"` and `"-Infinity"` and an Int64's or Decimal128's number unquoted (`Unknown = NaN`, `Big = 9007199254740993`, `Half = 0.5`), a Date member as `` date`2024-01-01T00:00:00Z` `` and a Binary member as `` binary`aGVsbG8=` ``. A Decimal128 `"-0"` cannot be written in PSL any more, because `-0` is an int32 zero: write `0`, or declare the enum in TypeScript. The detection matches an enum on one of those codecs with a quoted member.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - 'enum\s+\w+\s*\{(?=[^{}]*@@type\(\s*"mongo/(?:double|int64|int64Number|decimal128|date|binary)@1"\s*\))[^{}]*\n\s*\w+\s*=\s*"'
   - id: mongo-integer-enum-members-with-a-fraction
     summary: |
       A MongoDB PSL number with a fraction, such as `1.0`, is now a Decimal128 value, and no integer type casts from Decimal128, so an Int32 or Int64 member written with a fraction is refused with `PSL_VALUE_TYPE_INCOMPATIBLE` (`Expected a number that mongo/int32 can hold; got mongo/decimal128`). Write the whole number, `One = 1`. The detection matches an Int32 or Int64 enum with a member written with a fraction.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - 'enum\s+\w+\s*\{(?=[^{}]*@@type\(\s*"mongo/(?:int32|int64|int64Number)@1"\s*\))[^{}]*\n\s*\w+\s*=\s*-?\d+\.\d'
   - id: discriminator-optional-or-list
     summary: |
       A `@@discriminator` field must be required and hold one value, in SQL and MongoDB schemas alike. An optional field is refused with `Discriminator field "<field>" on model "<Model>" must be required, but it is optional. Remove the "?"`, and a list with `... must hold one value, but it is a list. Remove the "[]"`, both `PSL_INVALID_ATTRIBUTE_ARGUMENT`. Make the field required and single: a document or row without the value has no variant. The detection matches a model whose `@@discriminator` names a field declared with `?` or `[]`.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - 'model\s+\w+\s*\{(?=[^}]*@@discriminator\(\s*(\w+)\s*\))[^}]*\n\s*\1\s+[\w.]+(?:\?|\[\])'
   - id: discriminator-base-value-not-a-member
     summary: |
       When an enum types a `@@discriminator` field, each `@@base` value must be one of the enum's members, as the field stores them. A value that is not is refused at the value with `PSL_INVALID_ATTRIBUTE_ARGUMENT`: `Model "<Variant>" declares @@base value "<value>", which is not a member of enum "<Enum>", the type of discriminator field "<Model>.<field>". Write one of: ...`. Write a member's stored value, or add the value to the enum. The detection matches a schema that declares both a `@@discriminator` and an `enum`; check each `@@base` value of a discriminator typed by an enum.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\s\S])(?=[\s\S]*@@discriminator\()(?=[\s\S]*(?:^|\n)\s*enum\s+\w+\s*\{)[\s\S]*@@base\('
   - id: psl-value-refused-code
     summary: |
       An enum member or `@@base` value that the receiving data type or codec refuses now reports `PSL_VALUE_REFUSED`, in SQL and MongoDB schemas. SQL reported `PSL_INVALID_DEFAULT_LITERAL` for these, and MongoDB reported `PSL_EXTENSION_INVALID_VALUE` (`was rejected by codec`) for a member. A member written in a form its type does not take reports `PSL_VALUE_TYPE_INCOMPATIBLE`, and text an entry or a cast cannot read reports `PSL_INVALID_LITERAL`. Update code or tests that match these codes or messages. A MongoDB discriminator that is not text now says `must be text, such as String`, as SQL does, in place of `must be of type String`, and a type alias of `String` is accepted as a discriminator. The detection matches code that names the old member code or messages.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - 'was rejected by codec \\?"mongo/'
         - 'must be of type String'
@@ -110,21 +110,21 @@ changes:
     summary: |
       `mongo/decimal128` stores its values as MongoDB writes them: without leading zeros, keeping negative zero, and only a value a Decimal128 holds exactly. A `contract.json` that stores a Decimal128 value with leading zeros, such as `"007.5"`, is refused when it is loaded with `RUNTIME.DECODE_FAILED`, which names the value to store; emit the contract again. A TypeScript enum member such as `member('Half', '007.5')` is stored as `7.5`, so its contract gets a new hash on the next emit. A value with more than 34 significant digits, counting zeros after the decimal point, such as `1.000000000000000000000000000000000000`, is refused in PSL, TypeScript and `contract.json` instead of being rounded; write a value with at most 34 significant digits. The detection matches a Decimal128 value with leading zeros or more than 34 digits.
     detection:
-      glob: "**/*.{json,ts,mts,cts,tsx,prisma}"
+      glob: '**/*.{json,ts,mts,cts,tsx,prisma}'
       matches:
         - '(?<![\s\S])(?=([\s\S]*?mongo/decimal128@1))\1[\s\S]*?(?:[=,(:]\s*["\x27`]?-?0\d(?![0-9a-f]{62}["\x27`])|[=,(:]\s*["\x27`]?-?\d[\d.]{35,})'
   - id: sql-builder-insert-required-columns
     summary: |
       A SQL builder insert, `db.sql.<namespace>.<table>.insert(rows)`, must now include every column that is not nullable and has no default. Leaving one out is a type error that names the column, and so is a value typed `T | undefined` for such a column. Add a real value, narrowed to `T`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\.insert\('
   - id: orm-create-on-update-only-field
     summary: |
       In ORM `create` and `upsert`, a field that is not nullable, has no default and generates a value only on update is now required. That is a field with `@onUpdate(...)` and no `@onCreate(...)`, a temporal preset with only its update phase such as `temporal.timestamptz(onUpdate: now)` or `field.temporal.timestamptz(undefined, undefined, 'now')`, or a TypeScript field with `.onUpdate(...)` and no `.onCreate(...)`. Pass a value for it on create, or make it generate on create too.
     detection:
-      glob: "**/*.{prisma,ts}"
+      glob: '**/*.{prisma,ts}'
       matches:
         - '@onUpdate\('
         - 'onUpdate:\s*now'
@@ -134,21 +134,21 @@ changes:
     summary: |
       `SupabaseRuntime` no longer has `queryWithRole`, `executeWithRole`, `preparedQueryWithRole` or `preparedExecuteWithRole`, and `SupabaseRuntimeImpl` no longer has `roleActivitySource`. Call `runtime.forRole(binding)` once and use its members: `runtime.queryWithRole(plan, binding, options)` becomes `runtime.forRole(binding).query(plan, options)`, `executeWithRole` becomes `forRole(binding).execute`, and a prepared statement runs on the role with `statement.query(runtime.forRole(binding), params)` or `statement.execute(runtime.forRole(binding), params)`. The detection matches files that call one of the removed methods.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\.(?:queryWithRole|executeWithRole|preparedQueryWithRole|preparedExecuteWithRole|roleActivitySource)\('
   - id: supabase-role-types-gain-members
     summary: |
       Three public Supabase types require new members, so a test double or hand-built object typed with them stops compiling. `RoleBoundDb` and `ServiceRoleDb` gain `enums` and `nativeEnums`. `SupabaseTransactionContext` is now `PostgresTransactionContext`, so it gains `enums` and `nativeEnums` too. `SupabaseRuntime` requires `forRole(binding)`, which returns a `SupabaseRoleScope` (`query`, `execute`, the prepared-statement operations and `connection`), in place of the four removed `*WithRole` methods. Add the members to each double: take `enums` and `nativeEnums` from `postgresStatic({ contract })` of `@prisma/orm-postgres/static`, or from a role-bound client. The detection matches files that name one of these types.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])(?:RoleBoundDb|ServiceRoleDb|SupabaseTransactionContext|SupabaseRuntime)(?![\w$])'
   - id: supabase-pg-takes-a-pool
     summary: |
       The `pg` option of `supabase()` takes a `pg.Pool` only. A `pg.Client` is a type error and fails at `supabase()` with `SUPABASE.CONFIG_INVALID`. Replace `pg: new Client(...)` with `pg: new Pool(...)` built from the same settings, or pass `url`. The detection matches every `supabase()` call that passes `pg`; leave a call that already passes a `pg.Pool` as it is.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '(?<![\w$.])supabase(?:<[^>]*>)?\(\s*\{(?:[^{}]|\{[^{}]*\})*?(?<![\w$.])pg\s*[:,}]'
   - id: supabase-close-waits-for-work
@@ -158,7 +158,7 @@ changes:
     summary: |
       An extension that writes its own package version into the contracts it emits, such as the Supabase extension, now writes 8.0.0-rc.20. Run `contract emit` once after upgrading so the emitted `contract.json` and `contract.d.ts` match the installed extension.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       contains:
         - '"version": "8.0.0-rc.19"'
 ---
@@ -267,7 +267,7 @@ Write an alias as a constant field builder and use it as the field:
     },
   });
   return { types, models: { Post } };
-}
+};
 
 // After
 ({ field, model, type }) => {
@@ -278,7 +278,7 @@ Write an alias as a constant field builder and use it as the field:
     },
   });
   return { models: { Post } };
-}
+};
 ```
 
 A field builder is immutable, so one constant serves every model. `type.*` now has a helper for every PSL type constructor of the stack, such as `type.VarChar(64)` and `type.TimestampString(3)`, and for the contributed aliases, such as `field.column(type.temporal.UpdatedAt())`. A string such as `field.namedType('Slug')` named an alias the same way; replace it with the alias's constant.
@@ -334,11 +334,23 @@ A script that only needs a list or a value can read the data lines instead. Fiel
 
 ```ts
 // Before
-const result = await client.dbUpdate({ contract, mode: 'apply', migrationsDir, acceptAccessWidening: true, answerQuestions });
+const result = await client.dbUpdate({
+  contract,
+  mode: 'apply',
+  migrationsDir,
+  acceptAccessWidening: true,
+  answerQuestions,
+});
 if (result.ok) console.log(result.value.accessWidening);
 
 // After
-const result = await client.dbUpdate({ contract, mode: 'apply', migrationsDir, acceptAccessChanges: true, answerQuestions });
+const result = await client.dbUpdate({
+  contract,
+  mode: 'apply',
+  migrationsDir,
+  acceptAccessChanges: true,
+  answerQuestions,
+});
 if (result.ok) console.log(result.value.accessChanges);
 ```
 
@@ -384,8 +396,9 @@ In code that reads the diagnostic, read `meta.schemaIssues` where it read `meta.
 // before
 const labels: string[] = diagnostic.meta.issues;
 // after
-const labels = diagnostic.meta.schemaIssues.map((issue) => {
-  const outcome = issue.actual === undefined ? 'missing' : issue.expected === undefined ? 'extra' : 'mismatch';
+const labels = diagnostic.meta.schemaIssues.map(issue => {
+  const outcome =
+    issue.actual === undefined ? 'missing' : issue.expected === undefined ? 'extra' : 'mismatch';
   return `${outcome}: ${issue.path.join('/')}`;
 });
 ```
@@ -416,7 +429,7 @@ rawSql({
       expectation: { expects: 'absent', object: 'extension "vector"' },
     },
   ],
-})
+});
 ```
 
 Leave it out of a check about data or about several objects at once, such as a check that a column holds no NULL values.
@@ -472,11 +485,11 @@ A field generates its value on update only when it has `@onUpdate(...)` without 
 
 `SupabaseRuntime.forRole(binding)` returns a `SupabaseRoleScope`, the runtime operations under one role: `query`, `execute`, the prepared-statement operations and `connection`. Run a transaction under the role with `withTransaction(runtime.forRole(binding), fn)`.
 
-| Type | New required members |
-| --- | --- |
-| `RoleBoundDb`, `ServiceRoleDb` | `enums`, `nativeEnums` |
-| `SupabaseTransactionContext` | `enums`, `nativeEnums` (it is now `PostgresTransactionContext`) |
-| `SupabaseRuntime` | `forRole(binding)`, in place of the four `*WithRole` methods |
+| Type                           | New required members                                            |
+| ------------------------------ | --------------------------------------------------------------- |
+| `RoleBoundDb`, `ServiceRoleDb` | `enums`, `nativeEnums`                                          |
+| `SupabaseTransactionContext`   | `enums`, `nativeEnums` (it is now `PostgresTransactionContext`) |
+| `SupabaseRuntime`              | `forRole(binding)`, in place of the four `*WithRole` methods    |
 
 ```ts
 // Before

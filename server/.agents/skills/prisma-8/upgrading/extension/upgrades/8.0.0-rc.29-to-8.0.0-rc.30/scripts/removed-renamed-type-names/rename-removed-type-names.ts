@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import type * as TypeScript from 'typescript';
+
 /**
  * Rewrites the type names renamed during the release candidates, which are no longer accepted, to the names that replaced them. Each new name gives the same codec, so the contract does not change.
  *
@@ -16,7 +18,6 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type * as TypeScript from 'typescript';
 
 type Target = 'postgres' | 'sqlite' | 'mysql' | 'mongo';
 
@@ -37,7 +38,7 @@ const RENAMES: Readonly<Record<Target, Readonly<Record<string, string>>>> = {
   mongo: { Int64: 'Int64BigInt' },
 };
 
-const OLD_NAMES = new Set(Object.values(RENAMES).flatMap((renames) => Object.keys(renames)));
+const OLD_NAMES = new Set(Object.values(RENAMES).flatMap(renames => Object.keys(renames)));
 
 const SKIPPED_DIRECTORIES = new Set(['node_modules', '.git', 'dist', 'build']);
 const CONFIG_FILE = /^prisma\.config\.(?:[cm]?ts|[cm]?js)$/;
@@ -58,7 +59,7 @@ function targetOf(entry: string | undefined): Target | undefined {
 
 function filesUnder(path: string): string[] {
   if (!statSync(path).isDirectory()) return [path];
-  return readdirSync(path, { withFileTypes: true }).flatMap((entry) => {
+  return readdirSync(path, { withFileTypes: true }).flatMap(entry => {
     if (entry.isDirectory()) {
       return SKIPPED_DIRECTORIES.has(entry.name) ? [] : filesUnder(join(path, entry.name));
     }
@@ -68,7 +69,7 @@ function filesUnder(path: string): string[] {
 
 /** Whether a file is `path`, or one a glob `path` names, as the CLI expands a `contract` glob: `*` and `?` within a folder, `**` across folders, `{a,b}` for either. */
 function pathMatcher(path: string): (file: string) => boolean {
-  if (!/[*?{]/.test(path)) return (file) => file === path;
+  if (!/[*?{]/.test(path)) return file => file === path;
   const glob = path.split(sep).join('/');
   let source = '';
   for (let index = 0; index < glob.length; index += 1) {
@@ -87,7 +88,7 @@ function pathMatcher(path: string): (file: string) => boolean {
     else source += char.replace(/[.+^$()|[\]\\]/g, '\\$&');
   }
   const pattern = new RegExp(`^${source}$`);
-  return (file) => pattern.test(file.split(sep).join('/'));
+  return file => pattern.test(file.split(sep).join('/'));
 }
 
 interface Config {
@@ -111,7 +112,7 @@ interface Configs {
 function contractFiles(path: string, matches: (file: string) => boolean): () => readonly string[] {
   if (!/[*?{]/.test(path)) return () => (existsSync(path) ? [path] : []);
   const segments = path.split(sep);
-  const globAt = segments.findIndex((segment) => /[*?{]/.test(segment));
+  const globAt = segments.findIndex(segment => /[*?{]/.test(segment));
   const base = segments.slice(0, globAt).join(sep) || sep;
   return () => (existsSync(base) ? everyFileUnder(base).filter(matches) : []);
 }
@@ -141,7 +142,7 @@ function readConfigs(root: string): Configs {
 /** Whether a config reads `file` as a Prisma 6 or Prisma 7 schema, itself or in a folder it names. */
 function isEarlierSchema(file: string, configs: Configs): boolean {
   return [...configs.earlier].some(
-    (earlier) => file === earlier || file.startsWith(`${earlier}${sep}`),
+    earlier => file === earlier || file.startsWith(`${earlier}${sep}`)
   );
 }
 
@@ -159,10 +160,10 @@ function isOptedIn(file: string): boolean {
 /** The config whose schema `file` is: one the config's contract reads, or a copy of it in the config's migrations folder, opted in to Prisma 8. `undefined` for every other file, whose target the script cannot know. */
 function schemaConfigOf(file: string, configs: Configs): Config | undefined {
   if (isEarlierSchema(file, configs) || !isOptedIn(file)) return undefined;
-  const namedBy = configs.named.find((entry) => entry.matches(file));
+  const namedBy = configs.named.find(entry => entry.matches(file));
   if (namedBy !== undefined) return namedBy;
   const nearest = configs.configs
-    .filter((config) => file.startsWith(`${config.dir}${sep}`))
+    .filter(config => file.startsWith(`${config.dir}${sep}`))
     .sort((a, b) => b.dir.length - a.dir.length)[0];
   if (nearest?.target === undefined || !file.endsWith('.prisma')) return undefined;
   return file.startsWith(`${join(nearest.dir, 'migrations')}${sep}`) ? nearest : undefined;
@@ -193,8 +194,8 @@ function isPslSyntax(value: unknown): value is PslSyntax {
     typeof value === 'object' &&
     value !== null &&
     hasFunction(value, 'parse') &&
-    ['GenericBlockDeclarationAst', 'TypeAnnotationAst'].every((name) =>
-      hasFunction(Reflect.get(value, name), 'cast'),
+    ['GenericBlockDeclarationAst', 'TypeAnnotationAst'].every(name =>
+      hasFunction(Reflect.get(value, name), 'cast')
     )
   );
 }
@@ -246,7 +247,7 @@ async function loadPsl(): Promise<Psl> {
     const syntax: unknown = await import(pathToFileURL(syntaxPath).href);
     if (!isPslSyntax(syntax) || !isPslBinding(binding)) {
       console.error(
-        `The PSL parser of the installed "@prisma/orm-framework" ${installedVersion(syntaxPath)} does not have the functions this script reads schemas with. Upgrade the project's Prisma 8 packages to the release these instructions are for, and run the script again. No file was changed.`,
+        `The PSL parser of the installed "@prisma/orm-framework" ${installedVersion(syntaxPath)} does not have the functions this script reads schemas with. Upgrade the project's Prisma 8 packages to the release these instructions are for, and run the script again. No file was changed.`
       );
       process.exit(1);
     }
@@ -254,7 +255,7 @@ async function loadPsl(): Promise<Psl> {
     return loadedPsl;
   }
   console.error(
-    'The script reads schemas with the PSL parser of "@prisma/orm-framework", which this project does not have. Run the script from the root of the Prisma 8 project, after installing its dependencies.',
+    'The script reads schemas with the PSL parser of "@prisma/orm-framework", which this project does not have. Run the script from the root of the Prisma 8 project, after installing its dependencies.'
   );
   process.exit(1);
 }
@@ -309,7 +310,7 @@ interface SchemaInput {
 function bindSchema(
   psl: Psl,
   target: Target,
-  inputs: readonly SchemaInput[],
+  inputs: readonly SchemaInput[]
 ): ReadonlyMap<string, BoundSchemaFile> {
   const parsed = inputs.map(({ file, text }) => ({ file, result: psl.syntax.parse(text, file) }));
   const [first, ...rest] = parsed.map(({ result }) => result.sources);
@@ -386,7 +387,7 @@ function applied(text: string, edits: readonly Edit[]): string {
     .sort((a, b) => b.start - a.start)
     .reduce(
       (result, edit) => result.slice(0, edit.start) + edit.text + result.slice(edit.end),
-      text,
+      text
     );
 }
 
@@ -399,7 +400,7 @@ function rewriteSchema(
   psl: Psl,
   target: Target,
   schema: readonly SchemaInput[],
-  edited: ReadonlySet<string>,
+  edited: ReadonlySet<string>
 ): ReadonlyMap<string, Rewrite> {
   const renames = RENAMES[target];
   const bound = bindSchema(psl, target, schema);
@@ -442,17 +443,17 @@ function rewriteSchema(
     const references = rebound.get(file)?.references ?? [];
     const verified: Edit[] = [];
     const left = [...(kept.get(file) ?? [])].map(
-      (name) => `${name} names the ${name} this schema declares, so the script leaves it`,
+      name => `${name} names the ${name} this schema declares, so the script leaves it`
     );
     let shift = 0;
     for (const edit of edits) {
       const start = edit.start + shift;
       shift += edit.text.length - (edit.end - edit.start);
-      const after = references.find((reference) => reference.start === start);
+      const after = references.find(reference => reference.start === start);
       if (after?.builtIn === edit.to) verified.push(edit);
       else {
         left.push(
-          `line ${lineAt(text, edit.start)}: ${edit.from} stays, because ${edit.to} names another declaration of this schema there; rewrite it by hand`,
+          `line ${lineAt(text, edit.start)}: ${edit.from} stays, because ${edit.to} names another declaration of this schema there; rewrite it by hand`
         );
       }
     }
@@ -488,7 +489,7 @@ function loadTypeScript(): typeof TypeScript {
     } catch {}
   }
   console.error(
-    'The script reads TypeScript and JavaScript contracts with the "typescript" package, which this project does not have. Install it, for example with "pnpm add -D typescript", and run the script again.',
+    'The script reads TypeScript and JavaScript contracts with the "typescript" package, which this project does not have. Install it, for example with "pnpm add -D typescript", and run the script again.'
   );
   process.exit(1);
 }
@@ -517,13 +518,13 @@ function rewriteContract(file: string, text: string): Rewrite {
     text,
     ts.ScriptTarget.Latest,
     true,
-    scriptKindOf(ts, file),
+    scriptKindOf(ts, file)
   );
   const options = { allowJs: true, noLib: true, noResolve: true, types: [] };
   const host = ts.createCompilerHost(options);
-  host.getSourceFile = (name) => (name === file ? source : undefined);
-  host.fileExists = (name) => name === file;
-  host.readFile = (name) => (name === file ? text : undefined);
+  host.getSourceFile = name => (name === file ? source : undefined);
+  host.fileExists = name => name === file;
+  host.readFile = name => (name === file ? text : undefined);
   const checker = ts.createProgram([file], options, host).getTypeChecker();
   const symbolOf = (node: TypeScript.Node) => checker.getSymbolAtLocation(node);
 
@@ -607,7 +608,7 @@ function rewriteContract(file: string, text: string): Rewrite {
     kind: Receiver['kind'],
     name: TypeScript.Node,
     target: Target,
-    callback: TypeScript.Node,
+    callback: TypeScript.Node
   ) => {
     const symbol = symbolOf(name);
     if (symbol !== undefined && !assigned.has(symbol)) {
@@ -642,12 +643,12 @@ function rewriteContract(file: string, text: string): Rewrite {
     const symbol = symbolOf(node);
     return symbol === undefined
       ? undefined
-      : receivers.find((receiver) => receiver.kind === kind && receiver.symbol === symbol);
+      : receivers.find(receiver => receiver.kind === kind && receiver.symbol === symbol);
   };
 
   /** A property read, `object.name` or `object['name']`, with where its name is written. */
   const memberOf = (
-    expression: TypeScript.Expression,
+    expression: TypeScript.Expression
   ):
     | {
         readonly object: TypeScript.Expression;
@@ -699,7 +700,7 @@ function rewriteContract(file: string, text: string): Rewrite {
   const addTypeBindings = (
     pattern: TypeScript.ObjectBindingPattern,
     target: Target,
-    callback: TypeScript.Node,
+    callback: TypeScript.Node
   ) => {
     for (const element of pattern.elements) {
       const key = element.propertyName ?? element.name;
@@ -711,7 +712,7 @@ function rewriteContract(file: string, text: string): Rewrite {
 
   /** The function a `defineContract` argument is: written in place, or named and declared in this file as a function or a variable that holds one and that nothing assigns to. */
   const factoryOf = (
-    argument: TypeScript.Expression,
+    argument: TypeScript.Expression
   ): TypeScript.SignatureDeclarationBase | undefined => {
     if (ts.isArrowFunction(argument) || ts.isFunctionExpression(argument)) return argument;
     if (!ts.isIdentifier(argument)) return undefined;
@@ -770,9 +771,7 @@ function rewriteContract(file: string, text: string): Rewrite {
 
   /** Every `defineContract` function, or the file, in which something writes a member of the helpers, of their `type`, or of a binding read from either: one write there leaves every call in it. */
   const blocked = new Set(
-    receivers
-      .filter((receiver) => memberWritten.has(receiver.symbol))
-      .map(({ callback }) => callback),
+    receivers.filter(receiver => memberWritten.has(receiver.symbol)).map(({ callback }) => callback)
   );
   const isWritten = (receiver: Receiver) => blocked.has(receiver.callback);
   const receiverOf = (expression: TypeScript.Expression): Receiver | undefined => {
@@ -801,7 +800,7 @@ function rewriteContract(file: string, text: string): Rewrite {
       if (replacement !== undefined && receiver !== undefined && isWritten(receiver)) {
         const { line } = source.getLineAndCharacterOfPosition(callee.start);
         left.push(
-          `line ${line + 1}: the call of ${name} stays, because the contract it is in writes to its type helpers; rewrite it by hand`,
+          `line ${line + 1}: the call of ${name} stays, because the contract it is in writes to its type helpers; rewrite it by hand`
         );
       } else if (replacement !== undefined) {
         edits.push({
@@ -820,28 +819,28 @@ function rewriteContract(file: string, text: string): Rewrite {
 const root = process.cwd();
 const configs = readConfigs(root);
 const isSchemaFile = (file: string) =>
-  file.endsWith('.prisma') || configs.named.some((entry) => entry.matches(file));
+  file.endsWith('.prisma') || configs.named.some(entry => entry.matches(file));
 const paths = process.argv.slice(2);
 const given = [
   ...new Set(
-    (paths.length === 0 ? [root] : paths.map((path) => resolve(root, path))).flatMap(filesUnder),
+    (paths.length === 0 ? [root] : paths.map(path => resolve(root, path))).flatMap(filesUnder)
   ),
 ].sort();
-const selected = given.filter((file) =>
-  isSchemaFile(file) ? schemaConfigOf(file, configs)?.target !== undefined : SOURCE_FILE.test(file),
+const selected = given.filter(file =>
+  isSchemaFile(file) ? schemaConfigOf(file, configs)?.target !== undefined : SOURCE_FILE.test(file)
 );
 const unread = given.filter(
-  (file) =>
+  file =>
     /\.(?:prisma|psl)$/.test(file) &&
     schemaConfigOf(file, configs) === undefined &&
-    !isEarlierSchema(file, configs),
+    !isEarlierSchema(file, configs)
 );
 
 const psl = selected.some(isSchemaFile) || unread.length > 0 ? await loadPsl() : undefined;
 
 /** Every file under `dir` but those in `node_modules` and `.git`, as a contract glob can match a file in a `build` or `dist` folder. */
 function everyFileUnder(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
       return entry.name === 'node_modules' || entry.name === '.git' ? [] : everyFileUnder(path);
@@ -852,9 +851,9 @@ function everyFileUnder(dir: string): string[] {
 
 /** The files of the schema `file` is part of: every opted-in file its config's contract reads, when it is one of them, otherwise `file` alone, such as a copy in a migrations folder. */
 function schemaFilesOf(file: string, config: Config): readonly string[] {
-  const entries = configs.named.filter((entry) => entry.dir === config.dir);
-  if (!entries.some((entry) => entry.matches(file))) return [file];
-  return [...new Set(entries.flatMap((entry) => entry.files()))].sort().filter(isOptedIn);
+  const entries = configs.named.filter(entry => entry.dir === config.dir);
+  if (!entries.some(entry => entry.matches(file))) return [file];
+  return [...new Set(entries.flatMap(entry => entry.files()))].sort().filter(isOptedIn);
 }
 
 const schemaResults = new Map<string, Rewrite>();
@@ -873,14 +872,14 @@ if (psl !== undefined) {
     schemas.set(key, schema);
   }
   for (const { target, files, edited } of schemas.values()) {
-    const inputs = files.map((file) => ({ file, text: readFileSync(file, 'utf8') }));
+    const inputs = files.map(file => ({ file, text: readFileSync(file, 'utf8') }));
     for (const [file, result] of rewriteSchema(psl, target, inputs, edited)) {
       schemaResults.set(file, result);
     }
   }
 }
 
-const results = selected.map((file) => {
+const results = selected.map(file => {
   const isSchema = isSchemaFile(file);
   const result = isSchema
     ? (schemaResults.get(file) ?? { text: '', count: 0, left: [] })

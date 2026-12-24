@@ -178,7 +178,7 @@ function removeTopLevelKey(text: string, key: string): string {
 async function processManifest(path: string): Promise<Result> {
   const raw = await readFile(path, 'utf-8');
   const data: Record<string, unknown> = JSON.parse(raw);
-  const removed = REMOVED_KEYS.filter((key) => key in data);
+  const removed = REMOVED_KEYS.filter(key => key in data);
   if (removed.length === 0) return { path, status: 'already-clean', removed: [] };
 
   let stripped = raw;
@@ -220,7 +220,7 @@ for (const path of manifests) {
 
 console.log();
 console.log(
-  `${manifests.length} manifest(s) scanned: ${changed} ${dryRun ? 'needing fix' : 'fixed'}, ${alreadyClean} already clean.`,
+  `${manifests.length} manifest(s) scanned: ${changed} ${dryRun ? 'needing fix' : 'fixed'}, ${alreadyClean} already clean.`
 );
 
 if (dryRun && changed > 0) process.exit(1);

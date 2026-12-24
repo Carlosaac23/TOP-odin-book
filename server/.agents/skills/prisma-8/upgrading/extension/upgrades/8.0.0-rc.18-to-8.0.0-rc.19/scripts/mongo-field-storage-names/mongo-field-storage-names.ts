@@ -67,8 +67,8 @@ function listJsonFiles(root: string): string[] {
 }
 
 function parseRoot(args: readonly string[]): { readonly root: string; readonly errors: string[] } {
-  const errors = args.filter((arg) => arg.startsWith('-')).map((arg) => `${arg}: unknown option`);
-  const positional = args.filter((arg) => !arg.startsWith('-'));
+  const errors = args.filter(arg => arg.startsWith('-')).map(arg => `${arg}: unknown option`);
+  const positional = args.filter(arg => !arg.startsWith('-'));
   if (positional.length > 1) errors.push(`expected one project root, got ${positional.length}`);
   const root = resolve(positional[0] ?? process.cwd());
   if (errors.length === 0 && !isDirectory(root)) errors.push(`${root}: not a directory`);
@@ -79,12 +79,12 @@ function parseRoot(args: readonly string[]): { readonly root: string; readonly e
 function modelsOf(contract: JsonObject): [string, JsonObject][] {
   const domain = contract['domain'];
   if (!isObject(domain) || !isObject(domain['namespaces'])) return [];
-  return Object.values(domain['namespaces']).flatMap((namespace) =>
+  return Object.values(domain['namespaces']).flatMap(namespace =>
     isObject(namespace) && isObject(namespace['models'])
       ? Object.entries(namespace['models']).filter((entry): entry is [string, JsonObject] =>
-          isObject(entry[1]),
+          isObject(entry[1])
         )
-      : [],
+      : []
   );
 }
 
@@ -97,7 +97,7 @@ function withStorageFields(model: JsonObject): JsonObject {
   const fields = model['fields'];
   if (!isObject(storage) || !isObject(fields)) return model;
   const storageFields = Object.fromEntries(
-    Object.keys(fields).map((name) => [name, { field: name }]),
+    Object.keys(fields).map(name => [name, { field: name }])
   );
   const rewritten: JsonObject = {};
   if ('collection' in storage) rewritten['collection'] = storage['collection'];
@@ -118,10 +118,10 @@ function rewriteContract(contract: JsonObject, modelNames: ReadonlySet<string>):
         Object.entries(namespace['models']).map(([name, model]) => [
           name,
           isObject(model) && modelNames.has(name) ? withStorageFields(model) : model,
-        ]),
+        ])
       );
       return [id, { ...namespace, models }];
-    }),
+    })
   );
   return { ...contract, domain: { ...domain, namespaces } };
 }
@@ -157,7 +157,7 @@ function typeKey(name: string, quote: string): string {
 function storageFieldsType(fieldNames: readonly string[], quote: string): string {
   if (fieldNames.length === 0) return 'readonly fields: Record<string, never>';
   const entries = fieldNames.map(
-    (name) => `readonly ${typeKey(name, quote)}: { readonly field: ${quote}${name}${quote} }`,
+    name => `readonly ${typeKey(name, quote)}: { readonly field: ${quote}${name}${quote} }`
   );
   return `readonly fields: { ${entries.join('; ')} }`;
 }
@@ -185,7 +185,7 @@ function braceDepth(text: string, end: number): number {
 function rewriteModelType(
   declarations: string,
   modelName: string,
-  fieldNames: readonly string[],
+  fieldNames: readonly string[]
 ): string | undefined {
   const quote = declarations.includes("readonly collection: '") ? "'" : '"';
   const header = new RegExp(`readonly (?:${modelName}|'${modelName}'|"${modelName}"):\\s*\\{`, 'g');
@@ -214,7 +214,7 @@ function rewriteModelType(
         collectionEnd === undefined
           ? [fields, ...members]
           : [collectionEnd, fields, inner.slice(collectionEnd.length).replace(/^;\s*/, '')].filter(
-              (member) => member.length > 0,
+              member => member.length > 0
             );
       return `${declarations.slice(0, typeStart)}{ ${rewritten.join('; ')} }${declarations.slice(typeEnd + 1)}`;
     }
@@ -273,7 +273,7 @@ function main({
       const next = rewriteModelType(rewritten, name, fields);
       if (next === undefined) {
         warnings.push(
-          `${relative(root, declarationsPath)}: no storage type found for model ${name}; add readonly fields to it by hand`,
+          `${relative(root, declarationsPath)}: no storage type found for model ${name}; add readonly fields to it by hand`
         );
         continue;
       }
@@ -292,7 +292,7 @@ function main({
   }
   if (changed.length === 0) {
     process.stdout.write(
-      'Every MongoDB contract already records its stored names; nothing changed.\n',
+      'Every MongoDB contract already records its stored names; nothing changed.\n'
     );
     return 0;
   }

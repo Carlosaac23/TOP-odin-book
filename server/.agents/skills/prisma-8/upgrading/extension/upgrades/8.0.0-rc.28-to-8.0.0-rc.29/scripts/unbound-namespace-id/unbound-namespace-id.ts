@@ -113,16 +113,14 @@ function mapRecordValues(value: Json | undefined, map: Normalize): Json | undefi
 }
 
 function mapListItems(value: Json | undefined, map: Normalize): Json | undefined {
-  return Array.isArray(value)
-    ? value.map((entry) => (isRecord(entry) ? map(entry) : entry))
-    : value;
+  return Array.isArray(value) ? value.map(entry => (isRecord(entry) ? map(entry) : entry)) : value;
 }
 
 const isEmptyRecord = (value: Json): boolean => isRecord(value) && Object.keys(value).length === 0;
 const isEmptyList = (value: Json): boolean => Array.isArray(value) && value.length === 0;
-const withoutManyFalse: Normalize = (field) =>
+const withoutManyFalse: Normalize = field =>
   without(field, (key, value) => key === 'many' && value === false);
-const withoutEmptyTypeParams: Normalize = (record) =>
+const withoutEmptyTypeParams: Normalize = record =>
   without(record, (key, value) => key === 'typeParams' && isEmptyRecord(value));
 
 function normalFieldType(fieldType: JsonRecord): JsonRecord {
@@ -139,7 +137,7 @@ function normalValueObject(valueObject: JsonRecord): JsonRecord {
   return withEntry(
     valueObject,
     'fields',
-    mapRecordValues(valueObject['fields'], normalValueObjectField),
+    mapRecordValues(valueObject['fields'], normalValueObjectField)
   );
 }
 
@@ -156,7 +154,7 @@ function compareByNameThenContent(a: Json, b: Json): number {
 function sortListsOf(
   record: JsonRecord,
   keys: readonly string[],
-  compare: (a: Json, b: Json) => number,
+  compare: (a: Json, b: Json) => number
 ): JsonRecord {
   let next = record;
   for (const key of keys) {
@@ -167,15 +165,15 @@ function sortListsOf(
 }
 
 function normalStorageWith(entriesOf: Normalize): Normalize {
-  return (storage) =>
+  return storage =>
     withEntry(
       storage,
       'namespaces',
-      mapRecordValues(storage['namespaces'], (namespace) =>
+      mapRecordValues(storage['namespaces'], namespace =>
         isRecord(namespace['entries'])
           ? withEntry(namespace, 'entries', entriesOf(namespace['entries']))
-          : namespace,
-      ),
+          : namespace
+      )
     );
 }
 
@@ -183,7 +181,7 @@ function sqlIndex(index: JsonRecord): JsonRecord {
   return without(
     index,
     (key, value) =>
-      (key === 'columns' && isEmptyList(value)) || (key === 'options' && isEmptyRecord(value)),
+      (key === 'columns' && isEmptyList(value)) || (key === 'options' && isEmptyRecord(value))
   );
 }
 
@@ -192,7 +190,7 @@ function sqlForeignKey(foreignKey: JsonRecord): JsonRecord {
     foreignKey,
     (key, value) =>
       (key === 'index' && typeof value === 'boolean') ||
-      ((key === 'onDelete' || key === 'onUpdate') && value === 'noAction'),
+      ((key === 'onDelete' || key === 'onUpdate') && value === 'noAction')
   );
 }
 
@@ -201,14 +199,14 @@ function sqlTable(table: JsonRecord): JsonRecord {
   next = withEntry(
     next,
     'columns',
-    mapRecordValues(next['columns'], (column) => withoutEmptyTypeParams(withoutManyFalse(column))),
+    mapRecordValues(next['columns'], column => withoutEmptyTypeParams(withoutManyFalse(column)))
   );
   next = withEntry(next, 'indexes', mapListItems(next['indexes'], sqlIndex));
   next = withEntry(next, 'foreignKeys', mapListItems(next['foreignKeys'], sqlForeignKey));
   return sortListsOf(
     next,
     ['checks', 'foreignKeys', 'indexes', 'uniques'],
-    compareByNameThenContent,
+    compareByNameThenContent
   );
 }
 
@@ -218,7 +216,7 @@ function sqlEntries(entries: JsonRecord): JsonRecord {
   return withEntry(
     withTables,
     'valueObject',
-    mapRecordValues(kept['valueObject'], normalValueObject),
+    mapRecordValues(kept['valueObject'], normalValueObject)
   );
 }
 
@@ -227,7 +225,7 @@ function sqlNormalStorage(storage: JsonRecord): JsonRecord {
   return withEntry(
     withNamespaces,
     'types',
-    mapRecordValues(withNamespaces['types'], withoutEmptyTypeParams),
+    mapRecordValues(withNamespaces['types'], withoutEmptyTypeParams)
   );
 }
 
@@ -242,16 +240,16 @@ const MONGO_SUBSCHEMA_KEYWORDS = new Set([
 const MONGO_SUBSCHEMA_LIST_KEYWORDS = new Set(['oneOf', 'anyOf', 'allOf', 'items']);
 const MONGO_SUBSCHEMA_MAP_KEYWORDS = new Set(['properties', 'patternProperties', 'dependencies']);
 
-const mongoCollation: Normalize = (collation) =>
+const mongoCollation: Normalize = collation =>
   without(
     collation,
-    (key, value) => MONGO_FALSE_BY_DEFAULT_COLLATION_FLAGS.has(key) && value === false,
+    (key, value) => MONGO_FALSE_BY_DEFAULT_COLLATION_FLAGS.has(key) && value === false
   );
 
 function mongoIndex(index: JsonRecord): JsonRecord {
   const kept = without(
     index,
-    (key, value) => MONGO_FALSE_BY_DEFAULT_INDEX_FLAGS.has(key) && value === false,
+    (key, value) => MONGO_FALSE_BY_DEFAULT_INDEX_FLAGS.has(key) && value === false
   );
   return isRecord(kept['collation'])
     ? withEntry(kept, 'collation', mongoCollation(kept['collation']))
@@ -262,7 +260,7 @@ function mongoJsonSchema(schema: JsonRecord): JsonRecord {
   const kept = without(
     schema,
     (key, value) =>
-      (key === 'required' && isEmptyList(value)) || (key === 'properties' && isEmptyRecord(value)),
+      (key === 'required' && isEmptyList(value)) || (key === 'properties' && isEmptyRecord(value))
   );
   const next: JsonRecord = {};
   for (const [key, value] of Object.entries(kept)) {
@@ -285,7 +283,7 @@ function mongoCollection(collection: JsonRecord): JsonRecord {
     next = withEntry(
       next,
       'validator',
-      withEntry(validator, 'jsonSchema', mongoJsonSchema(validator['jsonSchema'])),
+      withEntry(validator, 'jsonSchema', mongoJsonSchema(validator['jsonSchema']))
     );
   }
   const options = next['options'];
@@ -293,7 +291,7 @@ function mongoCollection(collection: JsonRecord): JsonRecord {
     next = withEntry(
       next,
       'options',
-      withEntry(options, 'collation', mongoCollation(options['collation'])),
+      withEntry(options, 'collation', mongoCollation(options['collation']))
     );
   }
   return next;
@@ -304,12 +302,12 @@ function mongoEntries(entries: JsonRecord): JsonRecord {
   const withCollections = withEntry(
     kept,
     'collection',
-    mapRecordValues(kept['collection'], mongoCollection),
+    mapRecordValues(kept['collection'], mongoCollection)
   );
   return withEntry(
     withCollections,
     'valueObject',
-    mapRecordValues(kept['valueObject'], normalValueObject),
+    mapRecordValues(kept['valueObject'], normalValueObject)
   );
 }
 
@@ -386,7 +384,7 @@ function storedHashesOf(value: JsonRecord): {
 
 /** `value` with `__unbound__` renamed to `unbound` where it is a namespace id: a key of a `namespaces` object, or the value of `namespace`, `namespaceId`, `schema` or `id`. */
 function renamedNamespaceIds(value: Json, parentKey = ''): Json {
-  if (Array.isArray(value)) return value.map((item) => renamedNamespaceIds(item, parentKey));
+  if (Array.isArray(value)) return value.map(item => renamedNamespaceIds(item, parentKey));
   if (!isRecord(value)) return value;
   const next: JsonRecord = {};
   for (const [key, child] of Object.entries(value)) {
@@ -436,7 +434,7 @@ function replaceQuoted(text: string, replacements: ReadonlyMap<string, string>):
 function replaceTokens(text: string, replacements: ReadonlyMap<string, string>): string {
   return text.replace(
     /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g,
-    (hash: string) => replacements.get(hash) ?? hash,
+    (hash: string) => replacements.get(hash) ?? hash
   );
 }
 
@@ -575,16 +573,16 @@ function planContract(file: StoredText, plan: Plan, shown: (path: string) => str
     stored.execution !== undefined && stored.execution !== current.execution
       ? 'execution'
       : undefined,
-  ].filter((kind) => kind !== undefined);
+  ].filter(kind => kind !== undefined);
   if (mismatches.length > 0) {
     plan.stops.push(
-      `${shown(path)}: its ${mismatches.join(' and ')} hash is not the hash of its content, so it was edited by hand or comes from another release. Restore it from version control, or emit it again with \`prisma contract emit\` if it is the emitted contract, and run the script again`,
+      `${shown(path)}: its ${mismatches.join(' and ')} hash is not the hash of its content, so it was edited by hand or comes from another release. Restore it from version control, or emit it again with \`prisma contract emit\` if it is the emitted contract, and run the script again`
     );
     return;
   }
   if (snapshotHash !== undefined && snapshotHash !== current.storage) {
     plan.stops.push(
-      `${shown(path)}: its directory is named ${snapshotHash}, which is not its storage hash ${current.storage}. Restore the snapshot from version control and run the script again`,
+      `${shown(path)}: its directory is named ${snapshotHash}, which is not its storage hash ${current.storage}. Restore the snapshot from version control and run the script again`
     );
     return;
   }
@@ -608,13 +606,13 @@ function planContract(file: StoredText, plan: Plan, shown: (path: string) => str
   if (existsSync(dtsPath)) {
     const dts = replaceTokens(renamedSourceText(readText(dtsPath).text), replacements);
     const stale = [...dts.matchAll(DTS_HASH)]
-      .filter((match) =>
-        match[1] === 'Storage' ? match[3] !== next.storage : match[3] !== next.execution,
+      .filter(match =>
+        match[1] === 'Storage' ? match[3] !== next.storage : match[3] !== next.execution
       )
-      .map((match) => match[0]);
+      .map(match => match[0]);
     if (stale.length > 0) {
       plan.left.push(
-        `${shown(dtsPath)}: names ${stale.join(', ')}, which is not a hash of the contract beside it; emit the contract again with \`prisma contract emit\`, or, for a snapshot, restore both files from version control`,
+        `${shown(dtsPath)}: names ${stale.join(', ')}, which is not a hash of the contract beside it; emit the contract again with \`prisma contract emit\`, or, for a snapshot, restore both files from version control`
       );
     } else {
       plan.writes.set(dtsPath, dts);
@@ -641,7 +639,7 @@ function planContract(file: StoredText, plan: Plan, shown: (path: string) => str
     return;
   }
   plan.stops.push(
-    `${shown(oldDir)}: becomes snapshots/${next.storage}/, which already exists with other content. Compare the two directories, keep the right one, and run the script again`,
+    `${shown(oldDir)}: becomes snapshots/${next.storage}/, which already exists with other content. Compare the two directories, keep the right one, and run the script again`
   );
 }
 
@@ -650,7 +648,7 @@ function planRenameLeftBehind(
   file: StoredText,
   storageHash: string,
   plan: Plan,
-  shown: (path: string) => string,
+  shown: (path: string) => string
 ): void {
   const snapshotHash = snapshotDirectoryHash(file.path);
   if (snapshotHash === undefined || snapshotHash === storageHash) return;
@@ -668,7 +666,7 @@ function planRenameLeftBehind(
     return;
   }
   plan.stops.push(
-    `${shown(oldDir)}: becomes snapshots/${storageHash}/, which already exists with other content. Compare the two directories, keep the right one, and run the script again`,
+    `${shown(oldDir)}: becomes snapshots/${storageHash}/, which already exists with other content. Compare the two directories, keep the right one, and run the script again`
   );
 }
 
@@ -719,7 +717,7 @@ function planMigration(file: StoredText, plan: Plan, shown: (path: string) => st
     nextOpsText !== opsText && stored === computeMigrationHash(value, JSON.parse(nextOpsText));
   if (stored !== computeMigrationHash(value, ops) && !opsLeftBehind) {
     plan.stops.push(
-      `${shown(path)}: its "migrationHash" is not the hash of the migration; it was edited by hand. Restore it from version control and run the script again`,
+      `${shown(path)}: its "migrationHash" is not the hash of the migration; it was edited by hand. Restore it from version control and run the script again`
     );
     return;
   }
@@ -738,7 +736,7 @@ function planMigration(file: StoredText, plan: Plan, shown: (path: string) => st
       return;
     }
     plan.left.push(
-      `${shown(path)}: ${unknown.join(' and ')}, ${UNKNOWN_HASH} Restore the snapshot from version control and run the script again`,
+      `${shown(path)}: ${unknown.join(' and ')}, ${UNKNOWN_HASH} Restore the snapshot from version control and run the script again`
     );
     return;
   }
@@ -756,7 +754,7 @@ function planMigration(file: StoredText, plan: Plan, shown: (path: string) => st
   const rewritten = replaceQuoted(text, replacements);
   if (canonicalizeJson(JSON.parse(rewritten)) !== canonicalizeJson(next)) {
     plan.left.push(
-      `${shown(path)}: could not be rewritten without changing other content; set "from", "to" and "migrationHash" by hand to ${JSON.stringify(next['from'])}, ${JSON.stringify(next['to'])} and "${migrationHash}"`,
+      `${shown(path)}: could not be rewritten without changing other content; set "from", "to" and "migrationHash" by hand to ${JSON.stringify(next['from'])}, ${JSON.stringify(next['to'])} and "${migrationHash}"`
     );
     return;
   }
@@ -774,7 +772,7 @@ function planRef(file: StoredText, plan: Plan, shown: (path: string) => string):
   }
   if (!plan.known.has(hash) && plan.hashes.size > 0 && !isExtensionHeadRef(file.path))
     plan.left.push(
-      `${shown(file.path)}: its "hash", ${hash}, ${UNKNOWN_HASH} Set the ref again with \`prisma migration ref set\` after the upgrade`,
+      `${shown(file.path)}: its "hash", ${hash}, ${UNKNOWN_HASH} Set the ref again with \`prisma migration ref set\` after the upgrade`
     );
 }
 
@@ -797,7 +795,7 @@ function removeDirectory(dir: string): void {
 }
 
 function main(args: readonly string[]): number {
-  if (args.length > 1 || args.some((arg) => arg.startsWith('-'))) {
+  if (args.length > 1 || args.some(arg => arg.startsWith('-'))) {
     process.stderr.write('Usage: node unbound-namespace-id.ts [project-root]\n');
     return 1;
   }
@@ -833,7 +831,7 @@ function main(args: readonly string[]): number {
   }
   if (plan.stops.length > 0) {
     process.stderr.write(
-      `Changed no file, because:\n${[...new Set(plan.stops)].map((line) => `  ${line}\n`).join('')}`,
+      `Changed no file, because:\n${[...new Set(plan.stops)].map(line => `  ${line}\n`).join('')}`
     );
     return 1;
   }
@@ -857,7 +855,7 @@ function main(args: readonly string[]): number {
     for (const [from, to] of plan.renames) renameSync(from, to);
   } catch (error) {
     process.stderr.write(
-      `${String(error)}; the upgrade stopped partway. Run the script again to finish it\n`,
+      `${String(error)}; the upgrade stopped partway. Run the script again to finish it\n`
     );
     return 1;
   }
@@ -874,37 +872,37 @@ function main(args: readonly string[]): number {
     if (written.length > 0)
       lines.push(
         'Rewrote:',
-        ...written.map((path) => `  ${shown(renamedPathOf(path, plan.renames))}`),
+        ...written.map(path => `  ${shown(renamedPathOf(path, plan.renames))}`)
       );
     if (plan.renames.length > 0)
       lines.push(
         'Renamed:',
-        ...plan.renames.map(([from, to]) => `  ${shown(from)}/ -> ${shown(to)}/`),
+        ...plan.renames.map(([from, to]) => `  ${shown(from)}/ -> ${shown(to)}/`)
       );
     if (plan.removals.length > 0)
       lines.push(
         'Removed, the same as the snapshot under the new hash:',
-        ...plan.removals.map((dir) => `  ${shown(dir)}/`),
+        ...plan.removals.map(dir => `  ${shown(dir)}/`)
       );
     if (plan.extensionCopies.length > 0)
       lines.push(
         'Removed, for `prisma contract emit` to write again from the upgraded extension:',
-        ...plan.extensionCopies.map((dir) => `  ${shown(dir)}/`),
+        ...plan.extensionCopies.map(dir => `  ${shown(dir)}/`)
       );
     if (plan.hashes.size > 0)
       lines.push(
         'Hashes (old -> new):',
-        ...[...plan.hashes].map(([from, to]) => `  ${from} -> ${to}`),
+        ...[...plan.hashes].map(([from, to]) => `  ${from} -> ${to}`)
       );
   }
   if (files.links.length > 0)
     lines.push(
       'Did not follow these symbolic links; run the script on the folder each points to if it holds Prisma files:',
-      ...files.links.map((path) => `  ${shown(path)}`),
+      ...files.links.map(path => `  ${shown(path)}`)
     );
   process.stdout.write(`${lines.join('\n')}\n`);
   if (plan.left.length === 0) return 0;
-  process.stderr.write(`Left unchanged:\n${plan.left.map((line) => `  ${line}\n`).join('')}`);
+  process.stderr.write(`Left unchanged:\n${plan.left.map(line => `  ${line}\n`).join('')}`);
   return 1;
 }
 

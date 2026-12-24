@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import type * as TypeScript from 'typescript';
+
 /**
  * Rewrites the removed MongoDB field helpers of TypeScript contracts to `field.scalar(type.X())`: `field.objectId()` becomes `field.scalar(type.ObjectId())`, `field.scalar('mongo/string@1')` becomes `field.scalar(type.String())`, and `field.vector({ typeParams: { length: 3 } })` becomes `field.scalar(type.Vector(3))`.
  *
@@ -11,7 +13,6 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
-import type * as TypeScript from 'typescript';
 
 const SKIPPED_DIRECTORIES = new Set(['node_modules', '.git', 'dist', 'build']);
 const SOURCE_FILE = /\.(?:[cm]?ts|tsx|[cm]?js|jsx)$/;
@@ -43,7 +44,7 @@ const TYPE_OF_HELPER: Readonly<Record<string, string>> = {
 };
 
 const TYPE_OF_CODEC: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(TYPE_OF_HELPER).map(([helper, typeName]) => [`mongo/${helper}@1`, typeName]),
+  Object.entries(TYPE_OF_HELPER).map(([helper, typeName]) => [`mongo/${helper}@1`, typeName])
 );
 
 function loadTypeScript(): typeof TypeScript {
@@ -53,7 +54,7 @@ function loadTypeScript(): typeof TypeScript {
     } catch {}
   }
   console.error(
-    'The script reads files with the "typescript" package, which this project does not have. Install it, for example with "pnpm add -D typescript", and run the script again.',
+    'The script reads files with the "typescript" package, which this project does not have. Install it, for example with "pnpm add -D typescript", and run the script again.'
   );
   process.exit(1);
 }
@@ -156,12 +157,12 @@ function rewrite(file: TypeScript.SourceFile): FileResult {
   const knownPatterns = new Set<TypeScript.Node>();
   const constantStrings = new Map<string, Scoped<string>[]>();
   const namesBuilder =
-    file.statements.some((statement) => {
+    file.statements.some(statement => {
       const module = ts.isImportDeclaration(statement) ? moduleOf(statement) : undefined;
       return module !== undefined && BUILDER_MODULE.test(module);
     }) ||
     /require\(\s*['"](?:@prisma\/orm-mongo|@prisma\/orm-family-mongo\/contract-ts|@internal\/mongo|@internal\/mongo-contract-ts)\/contract-builder['"]\s*\)/.test(
-      file.text,
+      file.text
     );
   let rewritten = 0;
 
@@ -169,18 +170,18 @@ function rewrite(file: TypeScript.SourceFile): FileResult {
     const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
     const call = node.getText(file).replace(/\s+/g, ' ');
     reports.push(
-      `line ${line}: ${call.length > 100 ? `${call.slice(0, 97)}...` : call}: not rewritten, as ${why}; ${advice}.`,
+      `line ${line}: ${call.length > 100 ? `${call.slice(0, 97)}...` : call}: not rewritten, as ${why}; ${advice}.`
     );
   };
   const contains = (scope: TypeScript.Node, node: TypeScript.Node) =>
     scope.getStart(file) <= node.getStart(file) && node.end <= scope.end;
   function innermost<Value>(
     bindings: readonly Scoped<Value>[] | undefined,
-    node: TypeScript.Node,
+    node: TypeScript.Node
   ): Value | undefined {
     const reaching = (bindings ?? []).filter(({ scope }) => contains(scope, node));
     reaching.sort(
-      (a, b) => a.scope.end - a.scope.getStart(file) - (b.scope.end - b.scope.getStart(file)),
+      (a, b) => a.scope.end - a.scope.getStart(file) - (b.scope.end - b.scope.getStart(file))
     );
     return reaching[0]?.value;
   }
@@ -191,9 +192,9 @@ function rewrite(file: TypeScript.SourceFile): FileResult {
   /** The origin of `field` bound in `elements`, beside which `type` is added when needed. */
   function mongoOrigin(
     elements: TypeScript.NodeArray<TypeScript.BindingElement | TypeScript.ImportSpecifier>,
-    exportsType: boolean,
+    exportsType: boolean
   ): Origin {
-    const existing = elements.find((element) => propertyNameOf(element) === 'type');
+    const existing = elements.find(element => propertyNameOf(element) === 'type');
     if (existing !== undefined && ts.isIdentifier(existing.name)) {
       return { kind: 'mongo', typeText: existing.name.text, bind: undefined, ownType: existing };
     }
@@ -229,7 +230,7 @@ function rewrite(file: TypeScript.SourceFile): FileResult {
       | TypeScript.NamedImports
       | TypeScript.ObjectBindingPattern
       | TypeScript.Identifier
-      | undefined,
+      | undefined
   ): void {
     if (names === undefined) return;
     const isMongo = BUILDER_MODULE.test(module);
@@ -375,7 +376,7 @@ function rewrite(file: TypeScript.SourceFile): FileResult {
   function bindHelpers(
     pattern: TypeScript.ObjectBindingPattern,
     define: 'mongo' | 'other',
-    scope: TypeScript.Node,
+    scope: TypeScript.Node
   ): void {
     knownPatterns.add(pattern);
     for (const element of pattern.elements) {
@@ -459,7 +460,7 @@ function rewrite(file: TypeScript.SourceFile): FileResult {
   /** The type call a removed-helper call becomes, the reason it cannot be rewritten, or `keep` for a call that is not a removed helper. */
   function typeCallOf(
     helper: string,
-    args: readonly TypeScript.Expression[],
+    args: readonly TypeScript.Expression[]
   ): { readonly typeName: string; readonly argument: string } | string {
     if (helper === 'scalar') {
       const [codec, options] = args;
@@ -493,10 +494,10 @@ function rewrite(file: TypeScript.SourceFile): FileResult {
   /** Whether a `type` other than the builder's reaches `node`. */
   function typeIsTaken(
     node: TypeScript.Node,
-    origin: Origin & { readonly kind: 'mongo' },
+    origin: Origin & { readonly kind: 'mongo' }
   ): boolean {
     return typeDeclarations.some(
-      ({ value, scope }) => value !== origin.ownType && contains(scope, node),
+      ({ value, scope }) => value !== origin.ownType && contains(scope, node)
     );
   }
 
@@ -539,7 +540,7 @@ function rewrite(file: TypeScript.SourceFile): FileResult {
       file.text,
       undefined,
       start,
-      end - start,
+      end - start
     );
     for (
       let token = scanner.scan();
@@ -568,13 +569,13 @@ function rewrite(file: TypeScript.SourceFile): FileResult {
     .sort((a, b) => b.start - a.start)
     .reduce(
       (result, edit) => result.slice(0, edit.start) + edit.text + result.slice(edit.end),
-      file.text,
+      file.text
     );
   return { text, rewritten, reports };
 }
 
 function sourceFilesIn(directory: string): readonly string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     if (entry.isDirectory()) {
       return SKIPPED_DIRECTORIES.has(entry.name) ? [] : sourceFilesIn(join(directory, entry.name));
     }
@@ -592,8 +593,8 @@ function main(args: readonly string[]): void {
   const root = process.cwd();
   let changed = 0;
   const paths = args.length === 0 ? ['.'] : args;
-  const files = paths.flatMap((path) =>
-    statSync(path).isDirectory() ? sourceFilesIn(path) : [path],
+  const files = paths.flatMap(path =>
+    statSync(path).isDirectory() ? sourceFilesIn(path) : [path]
   );
   for (const file of files) {
     const name = relative(root, file) || file;
@@ -603,14 +604,14 @@ function main(args: readonly string[]): void {
       text,
       ts.ScriptTarget.Latest,
       true,
-      scriptKindOf(file),
+      scriptKindOf(file)
     );
     const result = rewrite(source);
     if (result.text !== text) {
       writeFileSync(file, result.text);
       changed += 1;
       console.log(
-        `${name}: rewrote ${result.rewritten} field helper call${result.rewritten === 1 ? '' : 's'}.`,
+        `${name}: rewrote ${result.rewritten} field helper call${result.rewritten === 1 ? '' : 's'}.`
       );
     }
     for (const line of result.reports) console.log(`${name}: ${line}`);

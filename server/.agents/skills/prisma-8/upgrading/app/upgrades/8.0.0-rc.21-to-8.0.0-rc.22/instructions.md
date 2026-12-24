@@ -1,19 +1,19 @@
 ---
-from: "8.0.0-rc.21"
-to: "8.0.0-rc.22"
+from: '8.0.0-rc.21'
+to: '8.0.0-rc.22'
 changes:
   - id: one-orm-version
     summary: |
       Every `@prisma/orm-*` package and the `prisma` CLI must run one version of Prisma ORM. In 8.0.0-rc.22, commands and clients stop with `RUNTIME.MULTIPLE_ORM_COPIES` when more than one copy is installed; later releases remove that check, but a second copy still breaks values that cross between copies.
     detection:
-      glob: "package.json"
+      glob: 'package.json'
       matches:
         - '"@prisma/orm-'
   - id: value-objects-in-storage
     summary: |
       A contract keeps its value objects in storage, at `storage.namespaces.<ns>.entries.valueObject`, and a field holding one names it by its storage coordinate. On SQL, a discriminator column names a value set, `<Base>.<field>`, of its variants' values. A `contract.json` that keeps `valueObjects` in the domain plane is refused with `CONTRACT.VALIDATION_FAILED`, saying to re-emit it. Run the colocated script on the project: it rewrites every contract and snapshot, renames the snapshot directories to their new storage hashes, and rewrites the migrations, refs, `migration.ts` files and `contract.d.ts` files that name them. Then sign each database and re-emit the contract.
     detection:
-      glob: "**/*.json"
+      glob: '**/*.json'
       matches:
         - '"valueObjects"\s*:'
     script: ./scripts/value-objects-in-storage/value-objects-in-storage.ts
@@ -21,7 +21,7 @@ changes:
     summary: |
       `ValueObjectTypesFromDomain`, exported by `@prisma/orm-mongo/contract/types`, is now `ValueObjectTypesFromStorage` and takes the contract's storage namespaces. A committed `contract.d.ts` that imports it compiles again once it is re-emitted. Code of your own that imports it changes the name and passes `Contract['storage']['namespaces']`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bValueObjectTypesFromDomain\b'
   - id: postgres-value-object-checks
@@ -34,42 +34,42 @@ changes:
     summary: |
       In a Prisma 8 schema on PostgreSQL, `DateTime`, `Date` and `Time` are now convenience types that choose an explicit type from their arguments, and their defaults read different values: `DateTime` is a `timestamptz(3)` column read as a JavaScript `Date`, and `Date` and `Time` are read as strings. To keep what a field reads today, and its contract, rename `DateTime` to `TimestamptzTemporal`, `Date` to `DateTemporal` and `Time` to `TimeTemporal`, keeping the arguments: `Time(3)` becomes `TimeTemporal(3)`. A Prisma 7 schema, which has a `datasource` block, and SQLite and MongoDB schemas are not affected.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\s\S])(?![\s\S]*(?<![\w$])datasource[ \t]+\w+[ \t]*\{)[\s\S]*\n[ \t]+[A-Za-z_]\w*[ \t]+(?:=[ \t]*)?(?:DateTime|Date|Time)(?![\w$])'
   - id: ts-date-time-helpers-are-convenience-types
     summary: |
       In a TypeScript contract on PostgreSQL, `type.DateTime(...)`, `type.Date(...)` and `type.Time(...)` are now the convenience types, whose arguments are one object with the keys `as`, `storage` and `precision`, so `type.Time(3)` no longer compiles. To keep what a field reads today, call `type.TimestamptzTemporal(...)`, `type.DateTemporal()` and `type.TimeTemporal(...)` with the same arguments.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])type\.(?:DateTime|Date|Time)\('
   - id: prisma7-schema-reads-dates
     summary: |
       A contract from `prisma7Schema(...)` on PostgreSQL now reads a Prisma 7 `DateTime` field as a JavaScript `Date`, as Prisma 7 did, instead of a string: a plain `DateTime` is `TimestampJsDate(3)` and a `@db.Timestamptz(p)` field is `TimestamptzJsDate(p)`. The columns do not change, but the contract's codecs and storage hash do. Re-emit with `prisma contract emit`, run `prisma db sign`, and change application code that read those fields as strings to read a `Date`.
     detection:
-      glob: "**/prisma.config.{ts,mts,cts,js,mjs}"
+      glob: '**/prisma.config.{ts,mts,cts,js,mjs}'
       matches:
         - '\bprisma7Schema\s*\('
   - id: temporal-type-aliases-on-datetime
     summary: |
       On PostgreSQL, `temporal.CreatedAt` and `temporal.UpdatedAt` are now built on `DateTime`, a `timestamptz(3)` column read as a JavaScript `Date`, instead of a `timestamptz` column read as a `Temporal.Instant`, and the `temporal.CreatedAtString`, `temporal.UpdatedAtString`, `temporal.CreatedAtJsDate` and `temporal.UpdatedAtJsDate` aliases are removed, in PSL and as `type.temporal.*()` in a TypeScript contract. Write the type and the generators instead, as the table in the body shows, to keep each field and its contract.
     detection:
-      glob: "**/*.{prisma,ts,mts,cts,tsx}"
+      glob: '**/*.{prisma,ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])temporal\.(?:Created|Updated)At(?:String|JsDate)?(?![\w$])'
   - id: date-default-below-a-millisecond
     summary: |
       On PostgreSQL and MySQL, a column read as a JavaScript `Date` (`DateTime` at its default, `TimestamptzJsDate`, `TimestampJsDate`, MySQL's `DateTime`) now refuses a `@default` with digits below a millisecond, which a `Date` cannot hold, and `prisma contract emit` reports it. Keep the default by changing the field to `DateTime(as: string)` or `DateTime(as: temporal)`, or by writing the default as a `sql` expression.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '@default\((?:timestamp(?:tz)?|datetime)`[^`]*\.\d{3}\d*[1-9]'
   - id: date-now-takes-column-precision
     summary: |
       On PostgreSQL, the `now` generator of a timestamp column read as a JavaScript `Date` (`DateTime`, `TimestamptzJsDate`, `TimestampJsDate`, `temporal.CreatedAt` and `temporal.UpdatedAt`) or as a `Temporal` value (`DateTime(as: temporal)`, `TimestamptzTemporal`, `TimestampTemporal` and `TimestampInstant`) now takes the column's precision and rounds the time down to it, so the value the client holds is the value PostgreSQL stores. A `timestamp(0)` column no longer gets a time PostgreSQL rounds up to the next second. The generator's precision is in the contract's execution section, so re-emit with `prisma contract emit` and commit `contract.json` and `contract.d.ts`; only the execution hash changes, so there is no migration and no `prisma db sign`.
     detection:
-      glob: "**/*.{prisma,ts,mts,cts,tsx}"
+      glob: '**/*.{prisma,ts,mts,cts,tsx}'
       matches:
         - '\bprisma7Schema\s*\('
         - '@on(?:Create|Update)\(now\(\)\)'
@@ -80,21 +80,21 @@ changes:
     summary: |
       `prisma contract emit` now writes each composed extension pack's files under `migrations/<space-id>/` (the pack's head ref, its contract snapshot and its migrations), as `migration plan` already did. Re-run `prisma contract emit` and commit what it writes under `migrations/`. A project that composes a pack and never ran `migration plan` gains those files; `prisma db sign` needs them.
     detection:
-      glob: "**/prisma.config.{ts,mts,cts,js,mjs}"
+      glob: '**/prisma.config.{ts,mts,cts,js,mjs}'
       matches:
         - 'extensions\s*:\s*\[\s*[^\]\s]'
   - id: packs-declare-their-postgres-extension
     summary: |
       The pgvector, PostGIS and ParadeDB packs now declare their Postgres extension (`vector`, `postgis`, `pg_search`) in their contract, and their head ref no longer requires the `pgvector:install-vector-v1`, `postgis:install-postgis-v1` or `paradedb:install-pg-search-v1` invariant. After `prisma contract emit` moves `migrations/<space-id>/` to the new head, run `prisma db migrate` on each database: one migration moves the pack's space from its old head and creates the extension only if it is missing. A database that has the extension and no pack marker can instead be adopted with `prisma db sign`.
     detection:
-      glob: "**/migrations/*/refs/head.json"
+      glob: '**/migrations/*/refs/head.json'
       matches:
         - '(?:pgvector:install-vector|postgis:install-postgis|paradedb:install-pg-search)-v1'
   - id: mongo-merged-redundant-indexes
     summary: |
       Every MongoDB contract source now merges identical and redundant indexes in a collection. Identical indexes, which TypeScript and PSL refused before (`CONTRACT.NAME_DUPLICATE`, `PSL_INVALID_INDEX`), become one index. So do two indexes that differ only in an option set to `false`, such as `{ unique: false }` beside the same index without it. A unique and a plain index on the same keys, such as `@unique` and `@@index` on one field, become one unique index. Before, a TypeScript or PSL contract held both indexes of such a pair, and the migration that created them failed. No source change is needed. Run `prisma contract emit`; a contract that held such a pair gets a new storage hash. Delete a migration planned earlier that creates both indexes, and plan it again.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,prisma}"
+      glob: '**/*.{ts,mts,cts,tsx,prisma}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*(?:\bObjectId\b|"mongodb"))[\s\S]*\n\s*(\w+)\s[^\n]*@unique\b(?!\()[\s\S]*@@index\(\[\1\]\)'
         - '(?<![\s\S])(?=[\s\S]*(?:\bObjectId\b|"mongodb"))[\s\S]*@@unique\((\[[^\]]*\])\)[\s\S]*@@index\(\1\)'
@@ -105,14 +105,14 @@ changes:
     summary: |
       `createMongoDriver` and `MongoDriverImpl` are no longer exported. `@prisma/orm-mongo/driver` and `@prisma/orm-target-mongo/driver` now export what `driver/control` and `driver/runtime` export, as the Postgres packages do. Create a runtime driver from the descriptor that `@prisma/orm-mongo/driver/runtime` exports by default, then connect it. The detection matches files that name `createMongoDriver` or `MongoDriverImpl`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\w$])(?:createMongoDriver|MongoDriverImpl)(?![\w$])'
   - id: mongo-query-takes-context
     summary: |
       `mongoQuery({ contract })` from `@prisma/orm-mongo/query-builder` no longer compiles: `mongoQuery` takes `{ context }`, an execution context. Replace `mongoQuery({ contract })` with `mongoStatic({ contract }).query` from `@prisma/orm-mongo/static`, or with `db.query` when you have a client from `mongo({ contract })`. Both validate the contract once. The detection matches files that call `mongoQuery` with a `contract` option, import it under another name, or call it through a namespace import.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\w$.])mongoQuery\s*(?:<[^>()]*>)?\s*\(\s*\{\s*contract\b'
         - '(?<![\w$.])mongoQuery\s+as\s+[\w$]+'
@@ -121,7 +121,7 @@ changes:
     summary: |
       `mongoOrm()` takes `{ context, runtime }`, as the SQL `orm({ context, runtime })` does: pass the execution context instead of the contract, rename `executor` to `runtime`, and drop `enums` and `mutationDefaults`, which the ORM now reads from the context. `mongoRaw()` takes `{ context }` instead of `{ contract }`. `createMongoCollection()` takes `({ context, runtime }, modelName)`. The `MongoOrmEnums` type and the error code `ORM.MUTATION_DEFAULTS_MISSING` are gone. Use `db.orm` and `db.raw` from `mongo({ contract })`, or `mongoStatic({ contract }).raw`. The detection matches files that call `mongoOrm` or `mongoRaw` with a `contract` option, call `mongoOrm` with `executor` or `enums`, call `createMongoCollection` without a context object, pass `mutationDefaults`, or name `MongoOrmEnums` or `ORM.MUTATION_DEFAULTS_MISSING`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\w$.])mongo(?:Orm|Raw)\s*(?:<[^>()]*>)?\s*\(\s*\{\s*contract\b'
         - '(?<![\w$.])mongoOrm\s*(?:<[^>()]*>)?\s*\(\s*\{(?:[^{}]|\{[^{}]*\})*\b(?:executor|enums)\b'
@@ -133,7 +133,7 @@ changes:
     summary: |
       `createMongoRuntime()` takes `{ context, adapter, driver }`, as the SQL runtime does: create the adapter with `stack.adapter.create(stack)` and pass it beside the context. The runtime reads the target from `context.contract.target`, so build the context over the validated contract. `MongoExecutionContext` no longer has a `stack` member or a second type parameter, and its contract must be a MongoDB contract, as SQL's `ExecutionContext` requires a SQL contract: write `MongoExecutionContext<Contract>`, and build it with `createMongoExecutionContext({ contract, stack })` over a validated contract. `createMongoExecutionStack()` still takes an optional `driver`; given one, it returns `MongoExecutionStackWithDriver`, whose `driver` is always set, and without one it returns `MongoExecutionStack`, which has no `driver` member, as for SQL. `buildMongoEnums()` is removed: read the contract's enum accessors from `db.enums`, from `mongo({ contract })` or `mongoStatic({ contract })`. `MongoExecutionContext` has no `enums` member. The detection matches files that call `createMongoRuntime(`, read `.stack` from a context, give `MongoExecutionContext` two type arguments or a non-contract type argument, or name `buildMongoEnums` or `MongoEnumAccessors`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\w$.])createMongoRuntime\s*\('
         - '(?<![\w$])[\w$]*[cC]ontext\s*\.\s*stack(?![\w$])'
@@ -144,7 +144,7 @@ changes:
     summary: |
       `connect()` without options on a `postgres()`, `sqlite()`, `mysql()` or `mongo()` client no longer rejects when the client is connecting or connected. It waits for the connection and resolves with the runtime. `connect(options)` on such a client still rejects with `DRIVER.ALREADY_CONNECTED`, but its message is now `<Target> client is already bound` (for example `Postgres client is already bound`), it has a `why`, and its `fix` changed. Remove code that catches `DRIVER.ALREADY_CONNECTED` from a `connect()` without options, or that avoids calling `connect()` after a query: neither is needed. Update code or tests that match the old message `<Target> client already connected` or the old `fix` "Call connect() at most once per client.". A `connect()` that is waiting when `close()` is called now rejects with `DRIVER.NOT_CONNECTED`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - 'DRIVER\.ALREADY_CONNECTED'
         - '(?:Postgres|SQLite|MySQL|Mongo) client already connected'
@@ -153,14 +153,14 @@ changes:
     summary: |
       The free function `createExtension` from `@prisma/orm-postgres/migration` now takes an options object and an internal argument a `migration.ts` cannot pass, so a `migration.ts` that calls `createExtension('btree_gist')` fails with `Cannot read properties of undefined (reading 'lowerToExecuteRequest')`. The 8.0.0-rc.21 planner wrote this call into every migration that created an extension. Call the method on the migration class with the schema the extension is installed in, usually `public`: `this.createExtension({ schema: 'public', extension: 'btree_gist' })`, and drop `createExtension` from the import. The migration's `ops.json` does not change, so there is no need to run `node migration.ts` again.
     detection:
-      glob: "**/migration.{ts,mts}"
+      glob: '**/migration.{ts,mts}'
       matches:
         - '(?<![\w$.])createExtension\s*\('
   - id: contract-artifacts-restamp
     summary: |
       An extension that writes its own package version into the contracts it emits, such as the Supabase extension, now writes 8.0.0-rc.22. Run `contract emit` once after upgrading so the emitted `contract.json` and `contract.d.ts` match the installed extension.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       contains:
         - '"version": "8.0.0-rc.21"'
 ---
@@ -179,7 +179,6 @@ Do the steps in this order, and skip a step that does not apply to the project:
 6. Bring each database up to date: run `prisma db migrate` for a pgvector, PostGIS or ParadeDB pack (`packs-declare-their-postgres-extension`); run `prisma db sign` for a project that reads a Prisma 7 schema (`prisma7-schema-reads-dates`); on MongoDB, replace a planned migration that creates two indexes now merged (`mongo-merged-redundant-indexes`); on PostgreSQL, plan and apply the value object checks (`postgres-value-object-checks`).
 7. Change the remaining application code: read a Prisma 7 `DateTime` field as a `Date` (`prisma7-schema-reads-dates`), drop handlers for a repeated `connect()` (`client-connect-safe-to-call-again`), update value object and discriminator types (`value-object-types-from-storage`, `discriminator-typed-by-variant-values`), and call `this.createExtension(...)` in a `migration.ts` (`create-extension-takes-options`).
 
-
 ## One version of Prisma ORM
 
 In 8.0.0-rc.22, commands and clients refuse to start when Prisma ORM is loaded from more than one folder. Later releases remove that check, because a host that loads the ORM in two module instances cannot satisfy it. A project with mismatched versions can still fail with an internal error, for example on the first literal `@default` in `prisma contract emit`.
@@ -190,7 +189,6 @@ After upgrading, check that one copy is installed:
 2. The `prisma` CLI runs that version. `npm ls @prisma/orm-framework`, `pnpm why @prisma/orm-framework` or `bun why @prisma/orm-framework` lists every copy and the package that brought it.
 
 If more than one version is listed, align the versions and reinstall. If every copy is the same version, delete `node_modules` and the lockfile and reinstall. With pnpm, copies of one version can also differ by their peer dependencies: `pnpm why @prisma/orm-framework` shows the difference, and giving every dependent the same peer leaves one copy.
-
 
 ## Value objects are storage entities
 
@@ -236,11 +234,23 @@ Find the new hash in the script's output: the marker holds the `<old>` hash of o
 ```ts
 // before
 import type { ValueObjectTypesFromDomain } from '@prisma/orm-mongo/contract/types';
-type Outputs = ValueObjectTypesFromDomain<Contract['domain']['namespaces'], CodecTypes, never, {}, 'output'>;
+type Outputs = ValueObjectTypesFromDomain<
+  Contract['domain']['namespaces'],
+  CodecTypes,
+  never,
+  {},
+  'output'
+>;
 
 // after
 import type { ValueObjectTypesFromStorage } from '@prisma/orm-mongo/contract/types';
-type Outputs = ValueObjectTypesFromStorage<Contract['storage']['namespaces'], CodecTypes, never, {}, 'output'>;
+type Outputs = ValueObjectTypesFromStorage<
+  Contract['storage']['namespaces'],
+  CodecTypes,
+  never,
+  {},
+  'output'
+>;
 ```
 
 ### `postgres-value-object-checks`
@@ -270,17 +280,16 @@ expectTypeOf(task.type).toEqualTypeOf<string>();
 expectTypeOf(task.type).toEqualTypeOf<'bug' | 'feature'>();
 ```
 
-
 ## `DateTime`, `Date` and `Time` are convenience types on PostgreSQL
 
 On PostgreSQL, Prisma 8 has two layers of date and time types. The explicit types name the column type and the kind of value the application reads, such as `TimestamptzTemporal` or `DateString`. The convenience types `DateTime`, `Date`, `Time` and the new `Duration` are named for what a field means, and each becomes one explicit type, chosen by its optional `as` and `storage` arguments. Their defaults need no `Temporal` polyfill:
 
-| Written | Becomes | Column | The application reads |
-| --- | --- | --- | --- |
-| `DateTime` | `TimestamptzJsDate(3)` | `timestamptz(3)` | a JavaScript `Date` |
-| `Date` | `DateString` | `date` | a string, such as `"2024-02-29"` |
-| `Time` | `TimeString` | `time` | a string, such as `"09:30:00"` |
-| `Duration` | `IntervalString` | `interval` | an ISO 8601 duration, such as `"P1M"` |
+| Written    | Becomes                | Column           | The application reads                 |
+| ---------- | ---------------------- | ---------------- | ------------------------------------- |
+| `DateTime` | `TimestamptzJsDate(3)` | `timestamptz(3)` | a JavaScript `Date`                   |
+| `Date`     | `DateString`           | `date`           | a string, such as `"2024-02-29"`      |
+| `Time`     | `TimeString`           | `time`           | a string, such as `"09:30:00"`        |
+| `Duration` | `IntervalString`       | `interval`       | an ISO 8601 duration, such as `"P1M"` |
 
 Until this release, `DateTime`, `Date` and `Time` were explicit types that read `Temporal.Instant`, `Temporal.PlainDate` and `Temporal.PlainTime`. A schema that keeps those names now reads other values, and its contract changes.
 
@@ -288,11 +297,11 @@ Until this release, `DateTime`, `Date` and `Time` were explicit types that read 
 
 To keep each field as it is, rename its type, keeping its arguments and attributes:
 
-| Before | After |
-| --- | --- |
+| Before     | After                 |
+| ---------- | --------------------- |
 | `DateTime` | `TimestamptzTemporal` |
-| `Date` | `DateTemporal` |
-| `Time(p?)` | `TimeTemporal(p?)` |
+| `Date`     | `DateTemporal`        |
+| `Time(p?)` | `TimeTemporal(p?)`    |
 
 ```prisma
 model Event {
@@ -324,21 +333,20 @@ field.column(type.DateTemporal()); // was type.Date()
 field.column(type.TimeTemporal(3)); // was type.Time(3)
 ```
 
-
 ## The tools write the convenience date and time types
 
 ### `prisma7-schema-reads-dates`
 
 `prisma7Schema(...)` reads each Prisma 7 date and time field as the type the convenience default gives for its column:
 
-| Prisma 7 field | Prisma 8 type | The application reads |
-| --- | --- | --- |
-| `DateTime` | `TimestampJsDate(3)`, printed `DateTime(storage: timestamp)` | a JavaScript `Date`, the stored value read as UTC |
-| `@db.Timestamptz(p)` | `TimestamptzJsDate(p)`, printed `DateTime(precision: p)` | a JavaScript `Date` |
-| `@db.Timestamp(p)` | `TimestampJsDate(p)` | a JavaScript `Date`, the stored value read as UTC |
-| `@db.Date` | `DateString` | an ISO 8601 string, such as `2026-09-14`, the same text as before |
-| `@db.Time(p)` | `TimeString(p)` | an ISO 8601 string, such as `10:00:00.5`, the same text as before |
-| `@db.Timetz(p)` | `Timetz(p)` | an ISO 8601 string with a full offset, such as `10:00:00+02:00`, or `10:00:00Z` for UTC; it was `10:00:00+02` and `10:00:00+00` |
+| Prisma 7 field       | Prisma 8 type                                                | The application reads                                                                                                           |
+| -------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `DateTime`           | `TimestampJsDate(3)`, printed `DateTime(storage: timestamp)` | a JavaScript `Date`, the stored value read as UTC                                                                               |
+| `@db.Timestamptz(p)` | `TimestamptzJsDate(p)`, printed `DateTime(precision: p)`     | a JavaScript `Date`                                                                                                             |
+| `@db.Timestamp(p)`   | `TimestampJsDate(p)`                                         | a JavaScript `Date`, the stored value read as UTC                                                                               |
+| `@db.Date`           | `DateString`                                                 | an ISO 8601 string, such as `2026-09-14`, the same text as before                                                               |
+| `@db.Time(p)`        | `TimeString(p)`                                              | an ISO 8601 string, such as `10:00:00.5`, the same text as before                                                               |
+| `@db.Timetz(p)`      | `Timetz(p)`                                                  | an ISO 8601 string with a full offset, such as `10:00:00+02:00`, or `10:00:00Z` for UTC; it was `10:00:00+02` and `10:00:00+00` |
 
 Before this release the first three read strings, such as `2026-09-14 10:00:00.123`. `@updatedAt` and `@default(now())` now write a `Date` for these fields. The three string types read ISO 8601 since 8.0.0-rc.21, whatever the contract source. The `iso-string-date-time-values` change in the 8.0.0-rc.20 → 8.0.0-rc.21 guide gives every form that changes, such as a date before year 1, and how to update code that reads them.
 
@@ -363,14 +371,14 @@ A `Date` cannot hold `infinity` or `-infinity` either. A row that stores one now
 
 `temporal.CreatedAt` is now `DateTime @onCreate(now())` and `temporal.UpdatedAt` is `DateTime @onCreate(now()) @onUpdate(now())`, a `timestamptz(3)` column read as a JavaScript `Date`. To keep each field exactly as it is, and its contract, write the type and the generators the alias stood for:
 
-| Before | After, in PSL |
-| --- | --- |
-| `temporal.CreatedAt` | `DateTime(as: temporal) @onCreate(now())` |
-| `temporal.UpdatedAt` | `DateTime(as: temporal) @onCreate(now()) @onUpdate(now())` |
-| `temporal.CreatedAtString` | `DateTime(as: string) @onCreate(now())` |
-| `temporal.UpdatedAtString` | `DateTime(as: string) @onCreate(now()) @onUpdate(now())` |
-| `temporal.CreatedAtJsDate` | `TimestamptzJsDate @onCreate(now())` |
-| `temporal.UpdatedAtJsDate` | `TimestamptzJsDate @onCreate(now()) @onUpdate(now())` |
+| Before                     | After, in PSL                                              |
+| -------------------------- | ---------------------------------------------------------- |
+| `temporal.CreatedAt`       | `DateTime(as: temporal) @onCreate(now())`                  |
+| `temporal.UpdatedAt`       | `DateTime(as: temporal) @onCreate(now()) @onUpdate(now())` |
+| `temporal.CreatedAtString` | `DateTime(as: string) @onCreate(now())`                    |
+| `temporal.UpdatedAtString` | `DateTime(as: string) @onCreate(now()) @onUpdate(now())`   |
+| `temporal.CreatedAtJsDate` | `TimestamptzJsDate @onCreate(now())`                       |
+| `temporal.UpdatedAtJsDate` | `TimestamptzJsDate @onCreate(now()) @onUpdate(now())`      |
 
 `DateTime(as: temporal)` is exactly `TimestamptzTemporal`, and `DateTime(as: string)` exactly `TimestamptzString`; either form gives the same contract. `TimestamptzJsDate` keeps its explicit name, because `DateTime` gives `TimestamptzJsDate(3)`, which stores a precision the alias did not.
 
@@ -405,7 +413,6 @@ A JavaScript `Date` holds milliseconds. On a column with fewer fraction digits, 
 
 The contract records the precision beside the generator, for example `{ "kind": "generator", "id": "timestampNow", "params": { "precision": 3 } }`. For each project with such a field, including every project whose `prisma.config.ts` uses `prisma7Schema(...)`, run `prisma contract emit` and commit the new `contract.json` and `contract.d.ts`. The storage hash does not change, and the database marker holds only the storage and profile hashes, so there is no migration to plan and no need to run `prisma db sign`. SQLite and MongoDB contracts do not change.
 
-
 ## Extension packs declare their Postgres extension
 
 Re-run `prisma contract emit` and commit the files it writes under `migrations/`. For pgvector, PostGIS and ParadeDB this moves `migrations/<space-id>/refs/head.json` to a head with no invariants and adds two migrations to `migrations/<space-id>/`: one from the pack's old head and one from the empty contract.
@@ -417,7 +424,6 @@ prisma db migrate
 ```
 
 On a database the old install migration already ran on, the extension is installed, so the new migration only moves the pack's marker.
-
 
 ## MongoDB merges identical and redundant indexes
 
@@ -447,7 +453,6 @@ The detection matches a MongoDB schema or `defineContract` file that writes a un
 
 In the `mongosh` commands above, replace `User` with your collection's name. It is the model name unless `@@map` changes it.
 
-
 ## Create a Mongo runtime driver from its descriptor
 
 Put the descriptor on the execution stack, create the driver from the stack, and connect it to a binding. A `{ kind: 'url', url, dbName }` binding makes the driver open a `MongoClient` and close it on `close()`. A `{ kind: 'mongoClient', client, dbName }` binding uses your client and leaves it open.
@@ -456,7 +461,10 @@ Put the descriptor on the execution stack, create the driver from the stack, and
 // Before
 import { createMongoDriver } from '@prisma/orm-mongo/driver';
 
-const stack = createMongoExecutionStack({ target: mongoRuntimeTarget, adapter: mongoRuntimeAdapter });
+const stack = createMongoExecutionStack({
+  target: mongoRuntimeTarget,
+  adapter: mongoRuntimeAdapter,
+});
 const driver = await createMongoDriver(url, dbName);
 
 // After
@@ -474,7 +482,6 @@ await driver.connect({ kind: 'url', url, dbName });
 Replace `MongoDriverImpl.fromDb(client.db(dbName))` with `driver.connect({ kind: 'mongoClient', client, dbName })` on a driver created the same way. Code that only sends DDL through a control adapter can use the control driver instead: `await mongoControlDriver.create(url)`, with `mongoControlDriver` the default export of `@prisma/orm-mongo/driver/control`. The control driver uses the database the URL names, so put `dbName` in the URL's path, for example `mongodb://localhost:27017/app`.
 
 `createMongoRuntime(...)` closes the driver when the runtime closes, so keep calling `runtime.close()` and drop any separate `driver.close()`.
-
 
 ## The MongoDB query surfaces and runtime take an execution context
 
@@ -521,7 +528,6 @@ const runtime = createMongoRuntime({ context, adapter: stack.adapter.create(stac
 
 `MongoExecutionContext` takes one type parameter, a MongoDB contract: `MongoExecutionContext<Contract>`.
 
-
 ## `connect()` on a client is safe to call again
 
 ```ts
@@ -539,7 +545,7 @@ A handler that only guarded a `connect()` without options can go:
 
 ```ts
 // Before
-await db.connect().catch((error) => {
+await db.connect().catch(error => {
   if (error.code !== 'DRIVER.ALREADY_CONNECTED') throw error;
 });
 

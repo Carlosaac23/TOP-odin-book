@@ -9,26 +9,26 @@ Shared concepts (result consumption, script teardown, cross-target pitfalls, cap
 **Postgres** (`postgres({ contract, ... })` from `@prisma/orm-postgres/runtime`):
 
 - **`db.orm.<ns>.<Model>`** — ORM, PascalCase model name (`db.orm.public.User`). Fluent `.where(...).select(...).orderBy(...).all()`, fully typed against `Contract`. Default lane for CRUD with relations.
-- **`db.sql.<ns>.<table>`** — SQL builder, lowercase storage name (`db.sql.public.user`). Produces a *plan*. A plan that returns rows (`select`, or a write with `.returning(...)`) runs through `db.query(plan)`; a write with no `RETURNING` runs through `db.execute(plan)`, which resolves `{ affectedRows }`. Use when the ORM is too high-level — explicit `JOIN`, computed projections, row locks on a plan. The SQL builder has no set operations (`UNION`, `INTERSECT`, `EXCEPT`), no window functions (`OVER (...)`) and no `WITH`; write those as raw SQL with ``db.raw.sql`…` `` (see *A raw-SQL lane* in [`queries.md`](./queries.md)).
+- **`db.sql.<ns>.<table>`** — SQL builder, lowercase storage name (`db.sql.public.user`). Produces a _plan_. A plan that returns rows (`select`, or a write with `.returning(...)`) runs through `db.query(plan)`; a write with no `RETURNING` runs through `db.execute(plan)`, which resolves `{ affectedRows }`. Use when the ORM is too high-level — explicit `JOIN`, computed projections, row locks on a plan. The SQL builder has no set operations (`UNION`, `INTERSECT`, `EXCEPT`), no window functions (`OVER (...)`) and no `WITH`; write those as raw SQL with ``db.raw.sql`…` `` (see _A raw-SQL lane_ in [`queries.md`](./queries.md)).
 
 Reach for the ORM first; drop to `db.sql` when the ORM can't express the shape. Lane choice is local — one query function picks one lane, not the whole app.
 
 **Lane decision table:**
 
-| Need | Choose | Why |
-| --- | --- | --- |
-| Standard CRUD with relations | **ORM (`db.orm.<ns>.<Model>`)** | Highest ergonomics; fully typed; model-shaped. |
-| Eager-load related records | **ORM `.include(...)`** | Composes with `.where` / `.select` / `.orderBy` / `.limit` per branch. |
-| Aggregate (count, sum, avg) | **ORM `.aggregate(...)`** | Typed result; works with grouping (`.groupBy(...).aggregate(...)`). |
-| `INSERT ... RETURNING` / `UPDATE ... RETURNING` typed result | **ORM mutations** (returns updated rows) or **`db.sql.<ns>.<t>.insert(...).returning(...)`** | ORM returns inserted/updated rows; SQL builder exposes `.returning(...)` explicitly. |
-| Computed projection (e.g. `ST_Distance(location::geography, point::geography) AS meters`) alongside model fields | **SQL builder (`db.sql.<ns>.<t>`)** | The ORM projects model fields; arbitrary expression projection is the SQL builder's seam. |
-| Complex `JOIN` | **SQL builder** | The ORM doesn't express arbitrary joins. |
-| Postgres-specific feature (`LATERAL` joins, `DISTINCT ON`, row locks, custom aggregates) | **SQL builder**, falling back to extension operators when the extension provides them | DSL first; extensions can contribute operators (`postgis`, `pgvector`). |
-| Set operation (`UNION`, `INTERSECT`, `EXCEPT`), window function (`ROW_NUMBER() OVER (...)`), `WITH`, aggregate `FILTER (WHERE ...)` | **Raw SQL (``db.raw.sql`…` ``)** | Neither the ORM nor the SQL builder expresses them. Declare the result columns with `.returnsRow({ ... })` so the rows stay typed. |
+| Need                                                                                                                                | Choose                                                                                       | Why                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Standard CRUD with relations                                                                                                        | **ORM (`db.orm.<ns>.<Model>`)**                                                              | Highest ergonomics; fully typed; model-shaped.                                                                                     |
+| Eager-load related records                                                                                                          | **ORM `.include(...)`**                                                                      | Composes with `.where` / `.select` / `.orderBy` / `.limit` per branch.                                                             |
+| Aggregate (count, sum, avg)                                                                                                         | **ORM `.aggregate(...)`**                                                                    | Typed result; works with grouping (`.groupBy(...).aggregate(...)`).                                                                |
+| `INSERT ... RETURNING` / `UPDATE ... RETURNING` typed result                                                                        | **ORM mutations** (returns updated rows) or **`db.sql.<ns>.<t>.insert(...).returning(...)`** | ORM returns inserted/updated rows; SQL builder exposes `.returning(...)` explicitly.                                               |
+| Computed projection (e.g. `ST_Distance(location::geography, point::geography) AS meters`) alongside model fields                    | **SQL builder (`db.sql.<ns>.<t>`)**                                                          | The ORM projects model fields; arbitrary expression projection is the SQL builder's seam.                                          |
+| Complex `JOIN`                                                                                                                      | **SQL builder**                                                                              | The ORM doesn't express arbitrary joins.                                                                                           |
+| Postgres-specific feature (`LATERAL` joins, `DISTINCT ON`, row locks, custom aggregates)                                            | **SQL builder**, falling back to extension operators when the extension provides them        | DSL first; extensions can contribute operators (`postgis`, `pgvector`).                                                            |
+| Set operation (`UNION`, `INTERSECT`, `EXCEPT`), window function (`ROW_NUMBER() OVER (...)`), `WITH`, aggregate `FILTER (WHERE ...)` | **Raw SQL (``db.raw.sql`…` ``)**                                                             | Neither the ORM nor the SQL builder expresses them. Declare the result columns with `.returnsRow({ ... })` so the rows stay typed. |
 
 ## Workflow — ORM reads
 
-The concept: `db.orm.<ns>.<Model>` returns a *collection* you compose method-by-method. Each call returns a new collection (immutable chaining); the terminal verb (`.all()` / `.first()` / `.aggregate(...)`) issues the query. There is no `.count()` terminal on the collection — `count()` is an `include` reducer and an `aggregate(...)` operation (both below). Predicates are lambdas over a field proxy: `u.field.<op>(value)`.
+The concept: `db.orm.<ns>.<Model>` returns a _collection_ you compose method-by-method. Each call returns a new collection (immutable chaining); the terminal verb (`.all()` / `.first()` / `.aggregate(...)`) issues the query. There is no `.count()` terminal on the collection — `count()` is an `include` reducer and an `aggregate(...)` operation (both below). Predicates are lambdas over a field proxy: `u.field.<op>(value)`.
 
 ```typescript
 // src/queries/users.ts — one directory deep under src/, so the import is '../prisma/db'
@@ -39,14 +39,11 @@ const user = await db.orm.public.User.first({ id: userId });
 // Returns the full row or `null`.
 
 // Find one matching a predicate.
-const alice = await db.orm.public.User
-  .where((u) => u.email.eq('alice@example.com'))
-  .first();
+const alice = await db.orm.public.User.where(u => u.email.eq('alice@example.com')).first();
 
 // Find many with projection, sort, and limit.
-const recentUsers = await db.orm.public.User
-  .select('id', 'email', 'createdAt')
-  .orderBy((u) => u.createdAt.desc())
+const recentUsers = await db.orm.public.User.select('id', 'email', 'createdAt')
+  .orderBy(u => u.createdAt.desc())
   .limit(10)
   .all();
 ```
@@ -55,7 +52,7 @@ const recentUsers = await db.orm.public.User
 
 ```typescript
 // Lambda form — full expression power.
-db.orm.public.User.where((u) => u.email.eq('alice@example.com'));
+db.orm.public.User.where(u => u.email.eq('alice@example.com'));
 
 // Shorthand object form — equality on the named fields.
 db.orm.public.User.where({ kind: 'admin' });
@@ -68,8 +65,7 @@ import { optionalFilters } from '@prisma/orm-postgres/orm-client';
 
 const { status, stock, published } = input; // each may be undefined
 
-const articles = await db.orm.public.Article
-  .where({ tenantId })
+const articles = await db.orm.public.Article.where({ tenantId })
   .with(optionalFilters({ status, stock, published }))
   .all();
 ```
@@ -85,12 +81,11 @@ For anything other than equality (a range, text search, a list, a relation condi
 ```typescript
 const { status, published, since, search, tag } = input; // destructure first; each may be undefined
 
-const articles = await db.orm.public.Article
-  .where({ tenantId })
+const articles = await db.orm.public.Article.where({ tenantId })
   .with(optionalFilters({ status, published }))
-  .with((q) => since && q.where((a) => a.createdAt.gte(since)))
-  .with((q) => search && q.where((a) => a.title.ilike(`%${search}%`)))
-  .with((q) => tag && q.where((a) => a.tags.some({ name: tag })))
+  .with(q => since && q.where(a => a.createdAt.gte(since)))
+  .with(q => search && q.where(a => a.title.ilike(`%${search}%`)))
+  .with(q => tag && q.where(a => a.tags.some({ name: tag })))
   .all();
 ```
 
@@ -112,20 +107,20 @@ The compiler refuses the short form for a number and for an optional boolean. De
 
 Coming from Prisma 7:
 
-| Prisma 7 | Prisma 8 |
-| --- | --- |
-| `deleteMany({ where: { tenantId, id } })`, `id` required but typed optional | `if (id === undefined) throw …`, then `.where({ tenantId, id }).deleteAll()` |
-| `deleteMany()` | `.where(all()).deleteAll()`, or `.where(all()).deleteAndCount()` for the number ([every row](#workflow--orm-writes)) |
-| `where: { authorId: null }` | `.where({ authorId: null })` |
-| `where: { tenantId, status, authorId }`, the last two optional | `.where({ tenantId })`<br>`.with(optionalFilters({ status, authorId }))` |
-| `where: { createdAt: { gte: since, lte: until } }` | `.with((q) => since && q.where((a) => a.createdAt.gte(since)))`<br>`.with((q) => until && q.where((a) => a.createdAt.lte(until)))` |
-| `where: { title: { contains: search, mode: 'insensitive' } }` | ``.with((q) => search && q.where((a) => a.title.ilike(`%${search}%`)))`` |
-| `...(search && { OR: [{ title: … }, { body: … }] })` | ``.with((q) => search && q.where((a) => or(a.title.ilike(`%${search}%`), a.body.ilike(`%${search}%`))))`` |
-| `status: { in: statuses }` | `.with((q) => statuses && q.where((a) => a.status.in(statuses)))` |
-| `tags: tag ? { some: { name: tag } } : undefined` | `.with((q) => tag && q.where((a) => a.tags.some({ name: tag })))` |
-| `published` (boolean or `undefined`) | `.with(optionalFilters({ published }))` |
-| `cursor: { id: lastId }, skip: 1`, `lastId` optional | `.with((q) => lastId !== undefined && q.cursor({ id: lastId }))`, with no `skip`: the page starts after the cursor's row |
-| `include: { comments: { where: { approved } } }` | `.include('comments', (c) => c.with(optionalFilters({ approved })))` |
+| Prisma 7                                                                    | Prisma 8                                                                                                                           |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `deleteMany({ where: { tenantId, id } })`, `id` required but typed optional | `if (id === undefined) throw …`, then `.where({ tenantId, id }).deleteAll()`                                                       |
+| `deleteMany()`                                                              | `.where(all()).deleteAll()`, or `.where(all()).deleteAndCount()` for the number ([every row](#workflow--orm-writes))               |
+| `where: { authorId: null }`                                                 | `.where({ authorId: null })`                                                                                                       |
+| `where: { tenantId, status, authorId }`, the last two optional              | `.where({ tenantId })`<br>`.with(optionalFilters({ status, authorId }))`                                                           |
+| `where: { createdAt: { gte: since, lte: until } }`                          | `.with((q) => since && q.where((a) => a.createdAt.gte(since)))`<br>`.with((q) => until && q.where((a) => a.createdAt.lte(until)))` |
+| `where: { title: { contains: search, mode: 'insensitive' } }`               | ``.with((q) => search && q.where((a) => a.title.ilike(`%${search}%`)))``                                                           |
+| `...(search && { OR: [{ title: … }, { body: … }] })`                        | ``.with((q) => search && q.where((a) => or(a.title.ilike(`%${search}%`), a.body.ilike(`%${search}%`))))``                          |
+| `status: { in: statuses }`                                                  | `.with((q) => statuses && q.where((a) => a.status.in(statuses)))`                                                                  |
+| `tags: tag ? { some: { name: tag } } : undefined`                           | `.with((q) => tag && q.where((a) => a.tags.some({ name: tag })))`                                                                  |
+| `published` (boolean or `undefined`)                                        | `.with(optionalFilters({ published }))`                                                                                            |
+| `cursor: { id: lastId }, skip: 1`, `lastId` optional                        | `.with((q) => lastId !== undefined && q.cursor({ id: lastId }))`, with no `skip`: the page starts after the cursor's row           |
+| `include: { comments: { where: { approved } } }`                            | `.include('comments', (c) => c.with(optionalFilters({ approved })))`                                                               |
 
 `.with(...)` applies or skips a whole condition. Optional parts inside `or(...)` or a relation filter are plain JavaScript, which the compiler does not check for a lost `0` or `false`, so write `!== undefined`:
 
@@ -140,7 +135,7 @@ With neither value this returns every row. To return none, stop before the query
 
 **A comparison or a callback may not drop a condition either.** `a.status.eq(undefined)`, `fns.eq(a.status, undefined)`, `a.title.ilike(undefined)`, an `undefined` item in `.in([...])` and a comparison in `having` given `undefined` throw `ORM.ARGUMENT_INVALID` (`problem: 'undefined-comparison-value'`); pass `null` to `eq` or `neq` for "has no value". A `where` callback that returns no condition, such as `(a) => status && a.status.eq(status)`, throws `problem: 'not-a-condition'`; put the test in `.with(...)` and return a condition. When the types show them, both are compile errors: "if this value may be undefined, check it before the query, or put the whole where inside with()" for `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `like`, `in` and `notIn`, and "the function must return a condition; if the filter is optional, move the test into with()" for a callback. A prepared statement run with a parameter set to `undefined` throws `RUNTIME.PREPARE_MISSING_PARAM`; for a value to write, pass `null`.
 
-Operators on the field proxy include `.eq`, `.neq`, `.lt`, `.lte`, `.gt`, `.gte`, `.like`, `.ilike`, `.in([...])` (or a prepared list parameter, see *Prepared `in` with a list parameter*), `.isNull()`, `.isNotNull()`. Extensions add target-specific operators on extension-typed columns (`postgis`'s `.stWithin(...)`, `.stCovers(...)`, `.stDistance(...)`, `.stDistanceMeters(...)`, `.stDwithinMeters(...)` and the rest, listed in `node_modules/@prisma/orm-extension-postgis/README.md`), and `pg_trgm` adds trigram operators on every text field (`.trgmSimilar(...)`, `.trgmDistance(...)`; in the SQL builder, `fns.trgmSimilar(f.title, q)`), as do `unaccent` (`fns.ilike(fns.unaccent(p.name), fns.unaccent(q))`) and `fuzzystrmatch` (`.fuzzyLevenshtein(...)`, `.fuzzySoundex()`). PostGIS also adds the aggregates `stExtent` (`null` over zero rows), `stUnion` and `stCollect`, usable in `.aggregate(...)`, `.groupBy(...).aggregate(...)` and as include reducers. On a `pgvector` column: the distances `.cosineDistance(v)`, `.cosineSimilarity(v)`, `.l2Distance(v)`, `.negativeInnerProduct(v)`, `.innerProduct(v)` and `.l1Distance(v)`, each taking `{ precision: 'half' }` as an optional last argument, and `.vectorDims()`, `.vectorNorm()`, `.l2Normalize()`, `.subvector(start, count)` and `.binaryQuantize()`; `avg` and `sum` over a vector field aggregate element-wise. An operation's result in the ORM only compares and orders; to pass one into another, use the callback's `fns`: `where((p, { fns }) => fns.lt(fns.l2Distance(fns.l2Normalize(p.embedding), v), 1))`. The `Operations` section of `node_modules/@prisma/orm-extension-pgvector/README.md` lists them all. An extension's operations, aggregates and `using` methods exist only when the client registers its runtime: `postgres({ contract, url, extensions: [postgis] })`, with `postgis` from `@prisma/orm-extension-postgis/runtime`, and `pgvector` the same way from `@prisma/orm-extension-pgvector/runtime`.
+Operators on the field proxy include `.eq`, `.neq`, `.lt`, `.lte`, `.gt`, `.gte`, `.like`, `.ilike`, `.in([...])` (or a prepared list parameter, see _Prepared `in` with a list parameter_), `.isNull()`, `.isNotNull()`. Extensions add target-specific operators on extension-typed columns (`postgis`'s `.stWithin(...)`, `.stCovers(...)`, `.stDistance(...)`, `.stDistanceMeters(...)`, `.stDwithinMeters(...)` and the rest, listed in `node_modules/@prisma/orm-extension-postgis/README.md`), and `pg_trgm` adds trigram operators on every text field (`.trgmSimilar(...)`, `.trgmDistance(...)`; in the SQL builder, `fns.trgmSimilar(f.title, q)`), as do `unaccent` (`fns.ilike(fns.unaccent(p.name), fns.unaccent(q))`) and `fuzzystrmatch` (`.fuzzyLevenshtein(...)`, `.fuzzySoundex()`). PostGIS also adds the aggregates `stExtent` (`null` over zero rows), `stUnion` and `stCollect`, usable in `.aggregate(...)`, `.groupBy(...).aggregate(...)` and as include reducers. On a `pgvector` column: the distances `.cosineDistance(v)`, `.cosineSimilarity(v)`, `.l2Distance(v)`, `.negativeInnerProduct(v)`, `.innerProduct(v)` and `.l1Distance(v)`, each taking `{ precision: 'half' }` as an optional last argument, and `.vectorDims()`, `.vectorNorm()`, `.l2Normalize()`, `.subvector(start, count)` and `.binaryQuantize()`; `avg` and `sum` over a vector field aggregate element-wise. An operation's result in the ORM only compares and orders; to pass one into another, use the callback's `fns`: `where((p, { fns }) => fns.lt(fns.l2Distance(fns.l2Normalize(p.embedding), v), 1))`. The `Operations` section of `node_modules/@prisma/orm-extension-pgvector/README.md` lists them all. An extension's operations, aggregates and `using` methods exist only when the client registers its runtime: `postgres({ contract, url, extensions: [postgis] })`, with `postgis` from `@prisma/orm-extension-postgis/runtime`, and `pgvector` the same way from `@prisma/orm-extension-pgvector/runtime`.
 
 **An operation's result is typed `T | null` when PostgreSQL can return null for it.** That is when a column or value you pass can be null: `fns.cosineDistance(f.embedding, v)` is `number | null` if `embedding` is nullable and `number` if it is required. PostGIS's `stDistance`, `stDistanceSphere` and `stDistanceMeters` are always `number | null`, because a distance to an empty geometry is null. A full-text search over several columns is never null. After an outer join, pass the joined column rather than an index over one column, with the index's `language`: `fns.fullTextRank(f.posts.body, q, { language: 'german' })`. The index does not know about the join, so its result is typed as never null; the column does not know the index's language, and without it `'english'` is used. In a `where`, a null condition leaves the row out. When you select a result, handle the null, or leave out those rows with `.where((f, fns) => fns.ne(f.embedding, null))`; the type stays `| null` after such a filter.
 
@@ -159,24 +154,22 @@ import { tsquery, websearchToTsquery } from '@prisma/orm-postgres/target/full-te
 
 // ORM: filter by the search-box query, order by relevance. Build the query once and reuse it.
 const q = websearchToTsquery(query);
-const hits = await db.orm.public.Message
-  .select('id', 'text')
-  .where((m) => m.text.fullTextMatches(q))
-  .orderBy((m) => m.text.fullTextRank(q).desc())
+const hits = await db.orm.public.Message.select('id', 'text')
+  .where(m => m.text.fullTextMatches(q))
+  .orderBy(m => m.text.fullTextRank(q).desc())
   .limit(20)
   .all();
 
 // ORM: typeahead, the typed text as a prefix term.
-const suggestions = await db.orm.public.Message
-  .select('id', 'text')
-  .where((m) => m.text.fullTextMatches(tsquery`${term}:*`))
+const suggestions = await db.orm.public.Message.select('id', 'text')
+  .where(m => m.text.fullTextMatches(tsquery`${term}:*`))
   .all();
 
 // SQL builder: the same query filters and highlights, so the snippet marks what selected the row.
 const snippets = db.sql.public.message
   .select('id')
   .select('snippet', (f, fns) =>
-    fns.fullTextHeadline(f.text, q, { startSel: '<mark>', stopSel: '</mark>', maxWords: 20 }),
+    fns.fullTextHeadline(f.text, q, { startSel: '<mark>', stopSel: '</mark>', maxWords: 20 })
   )
   .where((f, fns) => fns.fullTextMatches(f.text, q))
   .build();
@@ -211,9 +204,9 @@ model('Message', { fields: { id, text } }).sql(({ cols }) => ({
 const q = websearchToTsquery(query);
 const posts = await db.orm.public.Post.select('id', 'title').using.post_search(q).limit(20).all();
 const mine = await db.orm.public.Post.where({ userId }).using.post_search(q).all();
-const users = await db.orm.public.User
-  .include('posts', (posts) => posts.using.post_search(q).limit(3))
-  .all();
+const users = await db.orm.public.User.include('posts', posts =>
+  posts.using.post_search(q).limit(3)
+).all();
 ```
 
 The relevance order is added where the method is called: an `orderBy` before it sorts first, one after it breaks ties. A custom collection class stays the class, so `this.using.post_search(q)` works in a class method. A model with no full-text index has no full-text methods, and a misspelled name is a type error. Pass an optional argument only when there is a value (see `references/debug.md` for the error). `using` is reserved: a custom class cannot define its own `using`.
@@ -228,8 +221,7 @@ In the ORM, every `where` and `orderBy` callback receives a second argument `{ f
 
 ```typescript
 const q = websearchToTsquery(query);
-const posts = await db.orm.public.Post
-  .select('id', 'title')
+const posts = await db.orm.public.Post.select('id', 'title')
   .where((_p, { fns, indexes }) => fns.fullTextMatches(indexes.post_search, q))
   .orderBy((_p, { fns, indexes }) => fns.fullTextRank(indexes.post_search, q).desc())
   .limit(20)
@@ -257,16 +249,13 @@ To search several columns that no index covers, build the document with `fullTex
 
 ```typescript
 // Chained .where() — each clause AND-composes with the previous one.
-await db.orm.public.Sale
-  .where((s) => s.day.gte(start))
-  .where((s) => s.day.lte(end))
+await db.orm.public.Sale.where(s => s.day.gte(start))
+  .where(s => s.day.lte(end))
   .all();
 
 // Equivalent with an explicit `and(...)` inside one clause.
 import { and } from '@prisma/orm-postgres/orm-client';
-await db.orm.public.Sale
-  .where((s) => and(s.day.gte(start), s.day.lte(end)))
-  .all();
+await db.orm.public.Sale.where(s => and(s.day.gte(start), s.day.lte(end))).all();
 ```
 
 The two forms emit the same SQL. Pick chained `.where()` when each clause adds a separate condition that reads as its own thought; pick `and(...)` when one logical predicate happens to have two parts and you want the visual grouping. Don't reach for a `between` helper — there isn't one.
@@ -276,22 +265,19 @@ The two forms emit the same SQL. Pick chained `.where()` when each clause adds a
 ```typescript
 import { and, or, not } from '@prisma/orm-postgres/orm-client';
 
-await db.orm.public.User
-  .where((u) =>
-    and(
-      or(u.kind.eq('admin'), u.email.ilike('%@example.com')),
-      not(u.posts.none((p) => p.title.ilike('%draft%'))),
-    ),
+await db.orm.public.User.where(u =>
+  and(
+    or(u.kind.eq('admin'), u.email.ilike('%@example.com')),
+    not(u.posts.none(p => p.title.ilike('%draft%')))
   )
-  .all();
+).all();
 ```
 
 **Sorting and pagination.** `.orderBy(...)` accepts a single lambda or an array of lambdas. Each calls `.asc()` / `.desc()` on a field, an extension-operation result, a to-one relation's field, or a to-many relation's `count(...)`. Every `.asc()` / `.desc()` takes `{ nulls: 'first' | 'last' }`. `.limit(n)` limits; `.offset(n)` offsets.
 
 ```typescript
-await db.orm.public.Post
-  .where((p) => p.authorId.eq(userId))
-  .orderBy([(p) => p.createdAt.desc(), (p) => p.id.desc()])
+await db.orm.public.Post.where(p => p.authorId.eq(userId))
+  .orderBy([p => p.createdAt.desc(), p => p.id.desc()])
   .limit(20)
   .all();
 ```
@@ -299,14 +285,12 @@ await db.orm.public.Post
 **Cursor pagination.** Call `.cursor({ field: lastValue })` after `.orderBy(...)` to resume from a known position. `.cursor(...)` and `.distinctOn(...)` require a prior `orderBy` — the type system enforces this on the collection they are called on, so a cast on the argument does not get past it. Direction (forward or backward) follows the sort: ascending order means "greater than the cursor value", descending means "less than".
 
 ```typescript
-const page1 = await db.orm.public.Post
-  .orderBy((p) => p.createdAt.desc())
+const page1 = await db.orm.public.Post.orderBy(p => p.createdAt.desc())
   .limit(20)
   .all();
 
 const last = page1[page1.length - 1]!;
-const page2 = await db.orm.public.Post
-  .orderBy((p) => p.createdAt.desc())
+const page2 = await db.orm.public.Post.orderBy(p => p.createdAt.desc())
   .cursor({ createdAt: last.createdAt })
   .limit(20)
   .all();
@@ -315,21 +299,13 @@ const page2 = await db.orm.public.Post
 **Ordering by a relation.** A to-one relation (`1:1`, `N:1`) exposes the related model's orderable fields; a to-many relation (`1:N`, `N:M`) exposes `count(predicate?)`, through the junction for `N:M`. One hop only. Each lowers to a correlated scalar subquery, so the main query gains no join.
 
 ```typescript
-await db.orm.public.Post
-  .orderBy([(p) => p.author.name.asc(), (p) => p.id.asc()])
-  .all();
+await db.orm.public.Post.orderBy([p => p.author.name.asc(), p => p.id.asc()]).all();
 
-await db.orm.public.User
-  .orderBy((u) => u.posts.count((p) => p.views.gt(10)).desc())
-  .all();
+await db.orm.public.User.orderBy(u => u.posts.count(p => p.views.gt(10)).desc()).all();
 
-await db.orm.public.User
-  .orderBy((u) => u.tags.count().desc())
-  .all();
+await db.orm.public.User.orderBy(u => u.tags.count().desc()).all();
 
-await db.orm.public.User
-  .orderBy((u) => u.invitedBy.name.desc({ nulls: 'last' }))
-  .all();
+await db.orm.public.User.orderBy(u => u.invitedBy.name.desc({ nulls: 'last' })).all();
 ```
 
 A missing related row (null foreign key) orders as `NULL`. To-one relations have no `count`; to-many relations expose no fields.
@@ -343,47 +319,46 @@ Cursor keys must match fields in the active `orderBy`. For a composite `orderBy`
 The concept: `.include('<relation>', (branch) => branch.<chain>)` adds a relation branch to the parent query. The branch is its own collection — compose `.where` / `.select` / `.orderBy` / `.limit` on it just like the parent.
 
 ```typescript
-await db.orm.public.User
-  .select('id', 'email')
-  .include('posts', (post) =>
+await db.orm.public.User.select('id', 'email')
+  .include('posts', post =>
     post
       .select('id', 'title', 'createdAt')
-      .orderBy((p) => p.createdAt.desc())
-      .limit(5),
+      .orderBy(p => p.createdAt.desc())
+      .limit(5)
   )
   .limit(10)
   .all();
 // → Array<{ id, email, posts: Array<{ id, title, createdAt }> }>
 ```
 
-**Reduce a to-many relation to a scalar.** A refinement callback may return a *reducer* — `count()`, `sum(field)`, `avg(field)`, `min(field)`, `max(field)`, plus the lossless `countBigInt()`, `sumBigInt(field)`, and `avgDecimal(field)` — instead of a collection. The parent's relation field then carries that one value rather than an array. Reducers exist only inside an `include(...)` callback; calling one elsewhere throws.
+**Reduce a to-many relation to a scalar.** A refinement callback may return a _reducer_ — `count()`, `sum(field)`, `avg(field)`, `min(field)`, `max(field)`, plus the lossless `countBigInt()`, `sumBigInt(field)`, and `avgDecimal(field)` — instead of a collection. The parent's relation field then carries that one value rather than an array. Reducers exist only inside an `include(...)` callback; calling one elsewhere throws.
 
 ```typescript
-await db.orm.public.User.include('posts', (posts) => posts.count()).all();
+await db.orm.public.User.include('posts', posts => posts.count()).all();
 // → Array<{ ...user, posts: number }> — a parent with no posts reads 0
 
-await db.orm.public.User.include('posts', (posts) => posts.sum('views')).all();
+await db.orm.public.User.include('posts', posts => posts.sum('views')).all();
 // → Array<{ ...user, posts: number | null }>
 
-await db.orm.public.User.include('posts', (posts) => posts.avg('views')).all();
+await db.orm.public.User.include('posts', posts => posts.avg('views')).all();
 // → Array<{ ...user, posts: number | null }>
 
-await db.orm.public.User.include('posts', (posts) => posts.min('views')).all();
-await db.orm.public.User.include('posts', (posts) => posts.max('views')).all();
+await db.orm.public.User.include('posts', posts => posts.min('views')).all();
+await db.orm.public.User.include('posts', posts => posts.max('views')).all();
 // → Array<{ ...user, posts: number | null }>
 
 // The lossless form, for a total that may outgrow a JS number:
-await db.orm.public.User.include('posts', (posts) => posts.sumBigInt('views')).all();
+await db.orm.public.User.include('posts', posts => posts.sumBigInt('views')).all();
 // → Array<{ ...user, posts: bigint | null }>
 
 // Several sub-views of one relation at once:
-await db.orm.public.User.include('posts', (posts) =>
-  posts.combine({ recent: posts.limit(3), total: posts.count() }),
+await db.orm.public.User.include('posts', posts =>
+  posts.combine({ recent: posts.limit(3), total: posts.count() })
 ).all();
 // → Array<{ ...user, posts: { recent: Post[]; total: number } }>
 ```
 
-A reducer's result type is the one the target declares for that aggregate — the same types *Workflow — Aggregates* tabulates below, including the `null` a field-taking reducer answers for a parent with no related rows. The reducer set is read from the contract, so an operation a target or extension contributes shows up as a reducer under its own name, with no client change.
+A reducer's result type is the one the target declares for that aggregate — the same types _Workflow — Aggregates_ tabulates below, including the `null` a field-taking reducer answers for a parent with no related rows. The reducer set is read from the contract, so an operation a target or extension contributes shows up as a reducer under its own name, with no client change.
 
 Nested includes (e.g. `User → posts → comments`) need no setup. On Postgres, SQLite and MySQL the ORM loads a read and all its includes in one statement. On a database whose adapter does not report the `jsonAgg`, `outerReferencesInDerivedTables` and `jsonAggWithoutTruncation` capabilities (MariaDB), it runs one statement per relation instead; `limit`, `offset`, `distinct` and reducers still run in SQL per parent there, but a `.prepared` read with includes is refused with `ORM.CAPABILITY_MISSING`.
 
@@ -394,16 +369,19 @@ Nested includes (e.g. `User → posts → comments`) need no setup. On Postgres,
 const user = await db.orm.public.User.create({ id, email, displayName, kind, createdAt });
 
 // Create with selected return — narrows the return shape.
-const summary = await db.orm.public.User
-  .select('id', 'email', 'kind')
-  .create({ id, email, displayName, kind, createdAt });
+const summary = await db.orm.public.User.select('id', 'email', 'kind').create({
+  id,
+  email,
+  displayName,
+  kind,
+  createdAt,
+});
 
 // Update the first row the filter matches.
 await db.orm.public.User.where({ id }).updateFirst({ email: newEmail });
 
 // Update with selected return.
-await db.orm.public.User
-  .where({ id })
+await db.orm.public.User.where({ id })
   .select('id', 'email', 'kind')
   .updateFirst({ email: newEmail });
 
@@ -411,12 +389,10 @@ await db.orm.public.User
 await db.orm.public.User.where({ id }).deleteFirst();
 
 // Upsert — typed by the create branch's shape.
-await db.orm.public.User
-  .select('id', 'email', 'kind', 'createdAt')
-  .upsert({
-    create: { id, email, displayName, kind, createdAt: new Date() },
-    update: { email, displayName, kind },
-  });
+await db.orm.public.User.select('id', 'email', 'kind', 'createdAt').upsert({
+  create: { id, email, displayName, kind, createdAt: new Date() },
+  update: { email, displayName, kind },
+});
 ```
 
 The ORM returns inserted / updated rows by default. The `.returning(...)` selector lives on the SQL builder (next section), where you build a plan and execute it explicitly.
@@ -470,10 +446,17 @@ A value is a plain value, another field of the same codec, an `fns` result of th
 A custom collection class gives a model its own named queries. Extend `Collection` and pass the class to the client with the `collections` option. `db.orm` then returns the class for that model, and so does `tx.orm` inside `db.transaction(...)`:
 
 ```typescript
-import { Collection, type Filtered, type Ordered, type QueryFragment } from '@prisma/orm-postgres/orm-client';
+import {
+  Collection,
+  type Filtered,
+  type Ordered,
+  type QueryFragment,
+} from '@prisma/orm-postgres/orm-client';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
+
 import type { Contract } from './prisma/contract.d';
+
 import contractJson from './prisma/contract.json' with { type: 'json' };
 
 class PostCollection extends Collection<Contract, 'Post'> {
@@ -482,12 +465,16 @@ class PostCollection extends Collection<Contract, 'Post'> {
   }
 
   newestFirst() {
-    return this.orderBy((p) => p.createdAt.desc());
+    return this.orderBy(p => p.createdAt.desc());
   }
 }
 
 export const contract = contractFromJson<Contract>(contractJson);
-export const db = postgres({ contract, url: process.env['DATABASE_URL']!, collections: { Post: PostCollection } });
+export const db = postgres({
+  contract,
+  url: process.env['DATABASE_URL']!,
+  collections: { Post: PostCollection },
+});
 
 const { Post } = db.orm.public;
 ```
@@ -519,7 +506,7 @@ Inside a class body, a class method called on the result of another call loses w
 `with(fn)` calls a function with the collection and returns its result. The function is a query fragment, described in Workflow — Query fragments below, of type `QueryFragment<In, Out>`, so a query can be written once and applied to any collection of that class:
 
 ```typescript
-const newest: QueryFragment<PostCollection, Ordered<PostCollection>> = (posts) => posts.newestFirst();
+const newest: QueryFragment<PostCollection, Ordered<PostCollection>> = posts => posts.newestFirst();
 await Post.with(newest).limit(20).all();
 ```
 
@@ -543,8 +530,8 @@ A piece of a query used in several places is a function. Do not build a filter o
 import { field, type } from '@prisma/orm-postgres/contract-builder';
 
 const createdSince = (since: Temporal.Instant) =>
-  db.fragment({ createdAt: field.column(type.TimestamptzTemporal()) }, (rows) =>
-    rows.where((r) => r.createdAt.gte(since)),
+  db.fragment({ createdAt: field.column(type.TimestamptzTemporal()) }, rows =>
+    rows.where(r => r.createdAt.gte(since))
   );
 
 await db.orm.public.User.with(createdSince(since)).all();
@@ -559,9 +546,10 @@ For a filter used inside a larger `where`, a plain function of the row works too
 import { and, type CodecField } from '@prisma/orm-postgres/orm-client';
 
 type CreatedAt = CodecField<Contract, 'pg/timestamptz-temporal@1'>;
-const created = (since: Temporal.Instant) => (row: { createdAt: CreatedAt }) => row.createdAt.gte(since);
+const created = (since: Temporal.Instant) => (row: { createdAt: CreatedAt }) =>
+  row.createdAt.gte(since);
 
-await db.orm.public.Post.where((p) => and(created(since)(p), p.title.ilike('%orm%'))).all();
+await db.orm.public.Post.where(p => and(created(since)(p), p.title.ilike('%orm%'))).all();
 ```
 
 Both forms check values against the codec's type, not the field's. For a field that narrows its codec's values, such as an enum stored as `pg/text@1`, they accept values the field would refuse: `row.kind.eq('superuser')` compiles even when `kind` has no such member. Write a filter on such a field inline, on the model, where the field's own type checks the value.
@@ -571,13 +559,13 @@ Both forms check values against the codec's type, not the field's. For a field t
 ```typescript
 import type { CollectionRowOf } from '@prisma/orm-postgres/orm-client';
 
-const postSummary = db.orm.public.Post.fragment((posts) =>
-  posts.select('id', 'title', 'createdAt').include('tags'),
+const postSummary = db.orm.public.Post.fragment(posts =>
+  posts.select('id', 'title', 'createdAt').include('tags')
 );
 type PostSummary = CollectionRowOf<ReturnType<typeof postSummary>>;
 
 await db.orm.public.Post.where({ userId }).with(postSummary).limit(20).all();
-await db.orm.public.User.include('posts', (posts) => posts.with(postSummary)).all();
+await db.orm.public.User.include('posts', posts => posts.with(postSummary)).all();
 ```
 
 The body receives the plain collection of the model, without a custom class's methods. Apply the fragment before `.select(...)`: it is refused on a collection `select` narrowed. A fragment made from a collection of the model is refused on a collection narrowed by `.variant(...)`; one made from `.variant('bug')` or from `Bug` applies to collections of that variant only, whichever way they were reached, and is refused elsewhere at run time with `ORM.ARGUMENT_INVALID`. Its result is always typed as the plain collection, even when the body keeps the row, so a custom class's methods are gone after it, and a filter or order applied before it is not recorded, although an earlier `.where(...)` still runs. `updateFirst` and `deleteFirst` are refused after it unless the body itself calls `where`, and `cursor` unless the body calls `orderBy`. For a filter on one model, use a class method or `db.fragment`. A fragment for one model refuses a collection of another model or namespace at run time with `ORM.ARGUMENT_INVALID`. Calling `.fragment(...)` on a collection with chained calls other than `.variant(...)` throws `ORM.ARGUMENT_INVALID`, because the fragment is built from the model alone; a filter, an order or an include before it, or a receiver typed by a type parameter such as `this` in a class method, is a compile error. Inside a class method, chain on `this` directly instead.
@@ -587,8 +575,9 @@ The body receives the plain collection of the model, without a custom class's me
 ```typescript
 import { orderByField } from '@prisma/orm-postgres/orm-client';
 
-await db.orm.public.Post
-  .orderBy(orderByField(db.orm.public.Post, input.orderBy, input.direction, ['title', 'createdAt']))
+await db.orm.public.Post.orderBy(
+  orderByField(db.orm.public.Post, input.orderBy, input.direction, ['title', 'createdAt'])
+)
   .limit(20)
   .all();
 ```
@@ -598,21 +587,18 @@ Pass the request's direction string as it is; `undefined` means `'asc'`. The all
 ## Workflow — Aggregates
 
 ```typescript
-const totals = await db.orm.public.User.aggregate((aggregate) => ({
+const totals = await db.orm.public.User.aggregate(aggregate => ({
   totalUsers: aggregate.count(),
 }));
 
-const adminTotals = await db.orm.public.User
-  .where({ kind: 'admin' })
-  .aggregate((aggregate) => ({
-    adminUsers: aggregate.count(),
-  }));
+const adminTotals = await db.orm.public.User.where({ kind: 'admin' }).aggregate(aggregate => ({
+  adminUsers: aggregate.count(),
+}));
 
 // Group-by + aggregate.
-const byKind = await db.orm.public.User
-  .groupBy('kind')
-  .having((having) => having.count().gte(minUsers))
-  .aggregate((aggregate) => ({
+const byKind = await db.orm.public.User.groupBy('kind')
+  .having(having => having.count().gte(minUsers))
+  .aggregate(aggregate => ({
     totalUsers: aggregate.count(),
   }));
 ```
@@ -621,21 +607,21 @@ const byKind = await db.orm.public.User
 
 **The bare operations answer as JS numbers. The suffixed ones answer losslessly.** An aggregate's type is the one its target declares and its nullability matches SQL semantics, both read from the contract. On PostgreSQL:
 
-| Aggregate | Type | Empty result |
-| --- | --- | --- |
-| `count()` | `number` | `0` |
-| `countBigInt()` | `bigint` | `0n` |
-| `sum(field)` over `int2` / `int4` / `int8` / `BigInt(as: number)` | `number \| null` | `null` (SQL `SUM` over zero rows is `NULL`) |
-| `sumBigInt(field)` over any integer | `bigint \| null` | `null` |
-| `sum(field)` over `float4` / `float8` | `number \| null` | `null` |
-| `sum(field)` over a `Decimal` | `BigNumber \| null`; decimal `string \| null` over `Decimal(as: string)` | `null` |
-| `sum(field)` over `BigInt(storage: numeric)` | `bigint \| null` — that column's own family | `null` |
-| `avg(field)` over any integer | `number \| null` | `null` |
-| `avg(field)` over a `Decimal` | `BigNumber \| null`; decimal `string \| null` over `Decimal(as: string)` | `null` |
-| `avgDecimal(field)` over any integer or `numeric` | decimal `string \| null` | `null` |
-| `avg(field)` over a float | `number \| null` | `null` |
-| `sum(field)` / `avg(field)` over a pgvector vector | `number[] \| null`, summed or averaged element by element | `null` |
-| `min(field)` / `max(field)` | the column's own type `\| null` — `text` where the column is `varchar` | `null` |
+| Aggregate                                                         | Type                                                                     | Empty result                                |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- |
+| `count()`                                                         | `number`                                                                 | `0`                                         |
+| `countBigInt()`                                                   | `bigint`                                                                 | `0n`                                        |
+| `sum(field)` over `int2` / `int4` / `int8` / `BigInt(as: number)` | `number \| null`                                                         | `null` (SQL `SUM` over zero rows is `NULL`) |
+| `sumBigInt(field)` over any integer                               | `bigint \| null`                                                         | `null`                                      |
+| `sum(field)` over `float4` / `float8`                             | `number \| null`                                                         | `null`                                      |
+| `sum(field)` over a `Decimal`                                     | `BigNumber \| null`; decimal `string \| null` over `Decimal(as: string)` | `null`                                      |
+| `sum(field)` over `BigInt(storage: numeric)`                      | `bigint \| null` — that column's own family                              | `null`                                      |
+| `avg(field)` over any integer                                     | `number \| null`                                                         | `null`                                      |
+| `avg(field)` over a `Decimal`                                     | `BigNumber \| null`; decimal `string \| null` over `Decimal(as: string)` | `null`                                      |
+| `avgDecimal(field)` over any integer or `numeric`                 | decimal `string \| null`                                                 | `null`                                      |
+| `avg(field)` over a float                                         | `number \| null`                                                         | `null`                                      |
+| `sum(field)` / `avg(field)` over a pgvector vector                | `number[] \| null`, summed or averaged element by element                | `null`                                      |
+| `min(field)` / `max(field)`                                       | the column's own type `\| null` — `text` where the column is `varchar`   | `null`                                      |
 
 **`count()`, and `sum` over an integer column, throw outside ±(2^53 − 1) — they never round.** Those two are the results a guarded integer codec produces. The rows above the guard does not reach: `sum` over `numeric`, `BigInt(storage: numeric)`, or a float column, and every `avg`, which is a fraction already. The error is `RUNTIME.DECODE_FAILED` (`… value must be an integer within the safe integer range, got …`), and it fires on the include path too. That is the trade the defaults make: a `number` you can compare, serialise, and do arithmetic with, and a loud failure instead of a quietly wrong total. Switch that one call to `sumBigInt` / `countBigInt` where the magnitude is real.
 
@@ -643,26 +629,26 @@ const byKind = await db.orm.public.User
 
 **SQLite states the same policy.** `count`, `sum` over integers, and `avg` all read as `number`; `countBigInt` and `sumBigInt` are there too. There is no `avgDecimal` — SQLite has no exact decimal type, so the method does not exist on a SQLite contract.
 
-**The ORM's `having(...)` stays a `number`.** Its comparand is typed `number` outright, whatever result type the aggregate carries, so `having.count().gte(minUsers)` takes a plain number — the value is inlined as a SQL literal and compared inside the database. Only the aggregate's *result*, the value that reaches your code, carries its target's type. The lossless variants are projection-only and have no HAVING method at all.
+**The ORM's `having(...)` stays a `number`.** Its comparand is typed `number` outright, whatever result type the aggregate carries, so `having.count().gte(minUsers)` takes a plain number — the value is inlined as a SQL literal and compared inside the database. Only the aggregate's _result_, the value that reaches your code, carries its target's type. The lossless variants are projection-only and have no HAVING method at all.
 
 **The SQL builder types its comparands differently.** `fns.gt(a, b)` types both operands from one codec, so a literal compared against an aggregate follows that aggregate's result codec — `fns.gt(fns.count(), 1)`, not `1n`. That applies in `having(...)`, in `where(...)`, and inside any larger expression.
 
 Nullability isn't a typing bug — it's faithful to what the database returns. Coalesce client-side when you want zero-fill:
 
 ```typescript
-const revenue = await db.orm.public.Sale
-  .where((s) => s.day.gte(start))
-  .aggregate((a) => ({ total: a.sum('amount') }));
+const revenue = await db.orm.public.Sale.where(s => s.day.gte(start)).aggregate(a => ({
+  total: a.sum('amount'),
+}));
 // revenue.total: number | null
 
-const safe = revenue.total ?? 0;   // ← apply at the consumption site, not in the aggregate spec.
+const safe = revenue.total ?? 0; // ← apply at the consumption site, not in the aggregate spec.
 ```
 
 If `?? 0` is showing up on every aggregate, that's a signal you're calling `sum` (or peers) over potentially-empty filters — which is exactly when SQL returns NULL. The pattern is correct; the typing is honest.
 
 ## Workflow — SQL builder (`db.sql.<ns>.<table>`)
 
-The concept: `db.sql.<ns>.<table>` is a table-shaped builder that produces a *plan*. The plan is a serialisable description of the query (AST + parameters); you run it through the client. Pick the method by the result the plan declares: `db.query(plan)` for rows (it returns the same `AsyncIterableResult` as `.all()`, so `await` it for an array), `db.execute(plan)` for a write with no `RETURNING` (it resolves `{ affectedRows }` and returns no rows). The builder gives you the lanes the ORM doesn't express — explicit `JOIN`, arbitrary expression projection, target-specific operations through extension helpers — without dropping to raw SQL.
+The concept: `db.sql.<ns>.<table>` is a table-shaped builder that produces a _plan_. The plan is a serialisable description of the query (AST + parameters); you run it through the client. Pick the method by the result the plan declares: `db.query(plan)` for rows (it returns the same `AsyncIterableResult` as `.all()`, so `await` it for an array), `db.execute(plan)` for a write with no `RETURNING` (it resolves `{ affectedRows }` and returns no rows). The builder gives you the lanes the ORM doesn't express — explicit `JOIN`, arbitrary expression projection, target-specific operations through extension helpers — without dropping to raw SQL.
 
 ```typescript
 // src/queries/posts.ts — adjust the relative import to match file depth.
@@ -682,7 +668,7 @@ The `.where(...)` callback receives `(fields, fns)` — `fields` is the field pr
 
 ### Prepared `in` with a list parameter
 
-A prepared statement (see *Prepared statements* in [`queries.md`](./queries.md)) can take a whole list as one parameter. Declare it with `many: { elementNullable }`; the value is an array, and one statement serves every list length. Use it for "rows whose id is in this list" instead of a fixed list of placeholders, which fixes the length in the SQL. When a list's length or values matter to the query plan, a literal `IN` list may plan better.
+A prepared statement (see _Prepared statements_ in [`queries.md`](./queries.md)) can take a whole list as one parameter. Declare it with `many: { elementNullable }`; the value is an array, and one statement serves every list length. Use it for "rows whose id is in this list" instead of a fixed list of placeholders, which fixes the length in the SQL. When a list's length or values matter to the query plan, a literal `IN` list may plan better.
 
 The example uses the demo schema's ids, `Uuid` in its Prisma schema (`pg/uuid@1`); use your id column's codec id, which must match the column's exactly.
 
@@ -690,13 +676,18 @@ The example uses the demo schema's ids, `Uuid` in its Prisma schema (`pg/uuid@1`
 const ids = { codecId: 'pg/uuid@1', many: { elementNullable: false } } as const;
 
 // SQL builder: in / notIn take a list expression of the left operand's codec.
-const postsByUser = await db.prepare({ ids }, (p) =>
-  db.sql.public.post.select('id', 'title').where((f, fns) => fns.in(f.userId, p.ids)).build(),
+const postsByUser = await db.prepare({ ids }, p =>
+  db.sql.public.post
+    .select('id', 'title')
+    .where((f, fns) => fns.in(f.userId, p.ids))
+    .build()
 );
 
 // ORM: in / notIn on a scalar field take the same list parameter.
-const usersExcept = await db.prepare({ ids }, (p) =>
-  db.orm.public.User.where((u) => u.id.notIn(p.ids)).select('id', 'email').prepared.all(),
+const usersExcept = await db.prepare({ ids }, p =>
+  db.orm.public.User.where(u => u.id.notIn(p.ids))
+    .select('id', 'email')
+    .prepared.all()
 );
 
 const rows = await postsByUser.query(db.runtime(), { ids: userIds });
@@ -749,7 +740,7 @@ const plan = db.sql.public.cafe
   .select('id', 'name')
   .select('meters', (f, fns) => fns.stDistanceMeters(f.location, point))
   .orderBy((f, fns) => fns.stDistance(f.location, point), { direction: 'asc' })
-  .orderBy((f) => f.id, { direction: 'asc' })
+  .orderBy(f => f.id, { direction: 'asc' })
   .limit(limit)
   .build();
 const rows = await db.query(plan);
@@ -758,7 +749,7 @@ const rows = await db.query(plan);
 db.sql.public.post
   .as('p1')
   .innerJoin(db.sql.public.post.as('p2'), (f, fns) => fns.ne(f.p1.userId, f.p2.userId))
-  .select((f) => ({ first: f.p1.id, second: f.p2.id }))
+  .select(f => ({ first: f.p1.id, second: f.p2.id }))
   .build();
 ```
 
@@ -766,15 +757,16 @@ The SQL builder's `.orderBy(column, { direction, nulls })` takes the same null p
 
 ## Workflow — Transactions
 
-The concept: `db.transaction(fn)` opens a transaction and passes a `tx` context to the callback. `tx` offers the client's query members with the same types, and each runs inside the transaction: `sql`, `orm` (with the client's custom collection classes), `raw`, `prepare`, `query(plan)` (rows) and `execute(plan)` (affected count), plus `toSql`, `enums` and `nativeEnums`. A prepared statement runs on what it is given, so `ps.query(tx, params)` runs inside the transaction. See *Workflow — Transactions* in `references/runtime.md` for raw SQL and `tx.prepare`. The transaction commits on the callback's successful return and rolls back on any thrown error.
+The concept: `db.transaction(fn)` opens a transaction and passes a `tx` context to the callback. `tx` offers the client's query members with the same types, and each runs inside the transaction: `sql`, `orm` (with the client's custom collection classes), `raw`, `prepare`, `query(plan)` (rows) and `execute(plan)` (affected count), plus `toSql`, `enums` and `nativeEnums`. A prepared statement runs on what it is given, so `ps.query(tx, params)` runs inside the transaction. See _Workflow — Transactions_ in `references/runtime.md` for raw SQL and `tx.prepare`. The transaction commits on the callback's successful return and rolls back on any thrown error.
 
 ```typescript
-await db.transaction(async (tx) => {
+await db.transaction(async tx => {
   const user = await tx.orm.public.User.create({ id, email });
   await tx.orm.public.Post.create({ userId: user.id, title: 'hello' });
 
   // SQL-builder plan inside the transaction — no RETURNING, so `execute`.
-  const plan = tx.sql.public.post.update({ status: 'archived' })
+  const plan = tx.sql.public.post
+    .update({ status: 'archived' })
     .where((f, fns) => fns.lt(f.createdAt, cutoff))
     .build();
   const { affectedRows } = await tx.execute(plan);
@@ -788,10 +780,10 @@ The callback's return value passes through `db.transaction(...)`. Capture insert
 `tx.transaction(async (inner) => ...)` runs work in a savepoint inside the transaction, to any depth; `inner` has the same members as `tx`. If its callback throws, only its work rolls back, the error is rethrown, and `tx` can go on: below, the user is committed and the post is not. Await it before using `tx` again: while it runs, `tx` rejects work with `RUNTIME.TRANSACTION_SUSPENDED`. It takes no options.
 
 ```typescript
-await db.transaction(async (tx) => {
+await db.transaction(async tx => {
   await tx.orm.public.User.create({ id, email });
   await tx
-    .transaction(async (inner) => {
+    .transaction(async inner => {
       await inner.orm.public.Post.create({ userId: id, title: 'draft' });
       throw new Error('discard the post');
     })
@@ -802,18 +794,22 @@ await db.transaction(async (tx) => {
 To read a row and then write it without another transaction changing it in between, lock it when you read it. The lock lasts until the transaction ends; outside a transaction it is released when the statement ends.
 
 ```typescript
-await db.transaction(async (tx) => {
+await db.transaction(async tx => {
   // ORM: locks only the model's own rows (`FOR UPDATE OF "product"`).
   const product = await tx.orm.public.Product.where({ id }).forUpdate().first();
 
   // SQL builder: the same lock on a plan.
   const [row] = await tx.query(
-    tx.sql.public.product.select('id', 'stock').where((f, fns) => fns.eq(f.id, id)).forUpdate().build(),
+    tx.sql.public.product
+      .select('id', 'stock')
+      .where((f, fns) => fns.eq(f.id, id))
+      .forUpdate()
+      .build()
   );
 
   // Work queue: claim the next unclaimed job, skipping jobs other workers hold.
   const job = await tx.orm.public.Job.where({ state: 'queued' })
-    .orderBy((j) => j.createdAt.asc())
+    .orderBy(j => j.createdAt.asc())
     .forUpdate({ skipLocked: true })
     .first();
 });
@@ -836,7 +832,7 @@ const user = await db.orm.public.User.create({ id: 1, email: 'a@x.io' });
 const authUser = await db.orm.auth.User.create({ id: 2, token: 'tok' });
 ```
 
-There is no flat `db.sql.user` / `db.orm.User` on the Postgres package (`Db` is "one facet per storage namespace, and nothing else"); reaching for one is a type error. The flat spelling belongs to SQLite, whose database package exposes its single unbound namespace directly — see `references/queries.md` § *Namespace-aware accessors*.
+There is no flat `db.sql.user` / `db.orm.User` on the Postgres package (`Db` is "one facet per storage namespace, and nothing else"); reaching for one is a type error. The flat spelling belongs to SQLite, whose database package exposes its single unbound namespace directly — see `references/queries.md` § _Namespace-aware accessors_.
 
 Cross-namespace relations (e.g. `public.Profile` → `auth.User`) follow the same `.include()` syntax; the ORM resolves the correct schema-qualified join automatically.
 
@@ -850,13 +846,13 @@ Cross-namespace relations (e.g. `public.Profile` → `auth.User`) follow the sam
 6. **Trying to `db.sql.from(tables.user)`.** That surface does not exist. The builder is table-shaped: `db.sql.<ns>.<tableName>.select(...)`. There is no `db.schema.tables` either.
 7. **Reading rows with `execute`.** Plans run through the client: `db.query(plan)` for rows, `db.execute(plan)` for a non-returning write (`{ affectedRows }`). Inside a transaction, `tx.query(plan)` / `tx.execute(plan)`. `execute` never yields rows — a `select` or `.returning(...)` plan passed to it gives you statistics, not data.
 8. **Setting `capabilities: { lateral: true }` in `prisma.config.ts`.** The ORM config (`ormConfig({...})`) does not take `capabilities`. The contract lists every capability it requires, usually `+postgres18` and `+postgresDriver` in a Prisma schema's `capabilities` block, or `[...postgres18, ...postgresDriver]`; `postgres18` includes `db.lateral`, `db.jsonAgg` and `db.returning`. To require one more, add its key where the list is written: a Prisma 8 schema in its `capabilities` block, or, if the project keeps it in the config (until 9.0), in `requiredCapabilities` beside the contract path; a Prisma 7 schema in the `requiredCapabilities` of its `prisma7Schema` options; a TypeScript contract in `defineContract`. A schema's list is in the block or the config, never both (see `references/contract.md`).
-9. **Confabulating a TypedSQL or `.stream()` surface.** Neither exists. Raw SQL does: the client's raw lane, ``db.raw.sql`…` ``. Reusable statements do: `db.prepare(...)` (see *Prepared statements* in [`queries.md`](./queries.md)). Streaming: `for await` over a read terminal or `runtime.query(plan)` — with the caveats in *Streaming* in [`queries.md`](./queries.md).
+9. **Confabulating a TypedSQL or `.stream()` surface.** Neither exists. Raw SQL does: the client's raw lane, ``db.raw.sql`…` ``. Reusable statements do: `db.prepare(...)` (see _Prepared statements_ in [`queries.md`](./queries.md)). Streaming: `for await` over a read terminal or `runtime.query(plan)` — with the caveats in _Streaming_ in [`queries.md`](./queries.md).
 10. **Mixing the ORM mutation return with `db.query(plan)` / `db.execute(plan)`.** ORM terminals issue the query themselves and return rows. `query` and `execute` are for plans.
 11. **Adding a `cursor()` to a relation, count, operation or `nulls` order.** It throws `ORM.ARGUMENT_INVALID`. Use `.limit(n).offset(n)`, or order by plain columns.
 12. **Ordering grouped rows by an aggregate metric.** The grouped collection supports `.orderBy(...)` on group keys plus `.limit(...)` / `.offset(...)`, but it cannot order by an aggregate alias such as `SUM(amount)`. Sorting the materialized aggregate result in JS is fine at small cardinalities; for large grouped result sets, drop to `db.sql.<ns>.<table>`.
 13. **Locking a parent row with `forUpdate()` while other transactions write rows that reference it.** Every insert or update of a row with a foreign key to the locked row takes `FOR KEY SHARE` on it to check the key, and `FOR KEY SHARE` conflicts with `FOR UPDATE`, so those writes wait and can deadlock. Use `forNoKeyUpdate()`: it still blocks writes to the row, but not the foreign-key check.
 
-14. **Wrapping a required value in `.with(...)` or `optionalFilters` because the compiler names it.** Check a required value before the query. `.with(...)` and `optionalFilters` are for a filter that may be left out; see *Optional filters* for which to use.
+14. **Wrapping a required value in `.with(...)` or `optionalFilters` because the compiler names it.** Check a required value before the query. `.with(...)` and `optionalFilters` are for a filter that may be left out; see _Optional filters_ for which to use.
 
 ## Reference Files
 
@@ -870,7 +866,7 @@ Cross-namespace relations (e.g. `public.Profile` → `auth.User`) follow the sam
 - [ ] Used `.first()` / `.first({ pk })` for single-row reads — not `.all()`.
 - [ ] Coalesced `sum` / `avg` / `min` / `max` results at the consumption site when zero-fill is desired, with a zero of the aggregate's own type — did NOT coalesce `count()`, which is `number` and never null.
 - [ ] Reached for `countBigInt` / `sumBigInt` / `avgDecimal` where the value can outgrow a JS number or the exact decimal matters — `count()` and `sum` over an integer column throw `RUNTIME.DECODE_FAILED` outside ±(2^53 − 1) rather than rounding, and `avg` rounds as any double does.
-- [ ] Compared and serialised aggregate *results* as what they are — a `bigint` from a suffixed variant needs `0n` literals and `String(value)` rather than bare `JSON.stringify` — leaving the ORM's `having(...)` operands as numbers, and matching each SQL-builder comparison literal to the aggregate's own result codec (`fns.gt(fns.count(), 1)`).
+- [ ] Compared and serialised aggregate _results_ as what they are — a `bigint` from a suffixed variant needs `0n` literals and `String(value)` rather than bare `JSON.stringify` — leaving the ORM's `having(...)` operands as numbers, and matching each SQL-builder comparison literal to the aggregate's own result codec (`fns.gt(fns.count(), 1)`).
 - [ ] Expressed ranges as chained `.where(...)` clauses or a single `and(...)` clause — did NOT reach for a non-existent `.between(...)` operator.
 - [ ] Checked each required value before the query, and wrote each optional filter inside `.with(...)`: `optionalFilters({ … })` for equality, otherwise `value !== undefined && …`, or `value && …` for text and dates where a blank means no filter.
 - [ ] Used `.where(all())` only where the code is meant to change every row.
@@ -880,4 +876,4 @@ Cross-namespace relations (e.g. `public.Profile` → `auth.User`) follow the sam
 - [ ] Ran SQL-builder plans via `db.query(plan)` when they return rows and `db.execute(plan)` only for non-returning writes (`tx.query` / `tx.execute` inside a transaction). Passed `insert()` an array of rows.
 - [ ] Wrapped multi-statement work in `db.transaction(async (tx) => { ... })` where atomicity matters.
 - [ ] For top-N grouped aggregates at meaningful scale, dropped to `db.sql.<ns>.<table>` rather than JS-side sort + slice over `groupBy(...).aggregate(...)`.
-- [ ] Did NOT confabulate TypedSQL, `.stream()`, `db.batch`, `.between(...)`, a collection-level `.count()`, a `capabilities` field on the config, or a `db.sql.from(tables.user)` API — routed to *What Prisma 8 doesn't do yet* / `references/feedback.md` instead. Raw SQL is spelled `db.raw.sql`, not `db.sql.raw`.
+- [ ] Did NOT confabulate TypedSQL, `.stream()`, `db.batch`, `.between(...)`, a collection-level `.count()`, a `capabilities` field on the config, or a `db.sql.from(tables.user)` API — routed to _What Prisma 8 doesn't do yet_ / `references/feedback.md` instead. Raw SQL is spelled `db.raw.sql`, not `db.sql.raw`.

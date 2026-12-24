@@ -15,15 +15,15 @@ Reach for the ORM first; drop to `db.query` when the ORM can't express the shape
 
 **Lane decision table:**
 
-| Need | Choose | Why |
-|---|---|---|
-| Standard CRUD with reference relations | **ORM (`db.orm.<root>`)** | Collection-shaped; object `.where({ ... })`; `.create` / `.updateFirst` / `.deleteFirst` / `.upsert`. |
-| Eager-load a reference relation | **ORM `.include('<relation>')`** | Lowers to `$lookup`; composes with `.where` / `.select` / `.orderBy` / `.limit`. |
-| Polymorphic root (discriminated variants) | **ORM `.variant('<discriminator value>')`** | Narrows to the variant declaring that value and injects the discriminator filter. |
-| Field-level Mongo updates (`$push`, `$inc`, dot-path `$set`) | **ORM `.updateFirst((f) => [f.field.inc(1)])`** | Field-accessor callback; plain-object `.updateFirst({ ... })` for whole-field replacement. |
-| Aggregation pipeline (group, facet, `$lookup` with reshaping) | **Query builder (`db.query.from(...)`)** | Full pipeline surface; typed row shape through `.build()`. |
-| Typed cross-collection join in a pipeline | **Query builder `.lookup((from) => from('users').on(...).as('author'))`** | `$lookup` with compile-time foreign-root checking. |
-| Bulk writes with pipeline semantics | **Query builder write terminals** (`.insertOne`, `.updateMany`, `.findOneAndUpdate`, `.upsertOne`, …) | Filtered writes after `.match(...)`; plans execute through the runtime. |
+| Need                                                          | Choose                                                                                                | Why                                                                                                   |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Standard CRUD with reference relations                        | **ORM (`db.orm.<root>`)**                                                                             | Collection-shaped; object `.where({ ... })`; `.create` / `.updateFirst` / `.deleteFirst` / `.upsert`. |
+| Eager-load a reference relation                               | **ORM `.include('<relation>')`**                                                                      | Lowers to `$lookup`; composes with `.where` / `.select` / `.orderBy` / `.limit`.                      |
+| Polymorphic root (discriminated variants)                     | **ORM `.variant('<discriminator value>')`**                                                           | Narrows to the variant declaring that value and injects the discriminator filter.                     |
+| Field-level Mongo updates (`$push`, `$inc`, dot-path `$set`)  | **ORM `.updateFirst((f) => [f.field.inc(1)])`**                                                       | Field-accessor callback; plain-object `.updateFirst({ ... })` for whole-field replacement.            |
+| Aggregation pipeline (group, facet, `$lookup` with reshaping) | **Query builder (`db.query.from(...)`)**                                                              | Full pipeline surface; typed row shape through `.build()`.                                            |
+| Typed cross-collection join in a pipeline                     | **Query builder `.lookup((from) => from('users').on(...).as('author'))`**                             | `$lookup` with compile-time foreign-root checking.                                                    |
+| Bulk writes with pipeline semantics                           | **Query builder write terminals** (`.insertOne`, `.updateMany`, `.findOneAndUpdate`, `.upsertOne`, …) | Filtered writes after `.match(...)`; plans execute through the runtime.                               |
 
 ## Workflow — ORM reads
 
@@ -51,7 +51,7 @@ const recent = await db.orm.posts
 
 **`.where(...)`** accepts a plain object whose keys are model field names and values are compared with equality (codec-aware — `ObjectId` fields accept string ids from the contract). Chain multiple `.where({ ... })` calls to AND-compose filters.
 
-For operators the object form doesn't cover (`.in([...])`, range comparisons, nested logic), pass a `MongoFilterExpr` — today that means importing filter helpers such as `MongoFieldFilter` and `MongoOrExpr` from `@prisma/orm-mongo/query-ast/execution` (a gap in the database package; see *What Prisma 8 doesn't do yet* in [`queries.md`](./queries.md)). Prefer the object form whenever equality suffices.
+For operators the object form doesn't cover (`.in([...])`, range comparisons, nested logic), pass a `MongoFilterExpr` — today that means importing filter helpers such as `MongoFieldFilter` and `MongoOrExpr` from `@prisma/orm-mongo/query-ast/execution` (a gap in the database package; see _What Prisma 8 doesn't do yet_ in [`queries.md`](./queries.md)). Prefer the object form whenever equality suffices.
 
 **Embedded documents.** In the object form, an embedded document is compared whole: `.where({ address: { city: 'Paris' } })` matches only an address that is exactly `{ city: 'Paris' }`. To filter on one field of it, pass a dot path in a filter expression: `.where(MongoFieldFilter.eq('address.city', 'Paris'))`.
 
@@ -66,10 +66,10 @@ const { status, authorId, published, since } = input; // each may be undefined
 
 const articles = await db.orm.articles
   .where({ tenantId })
-  .with((q) => status !== undefined && q.where({ status }))
-  .with((q) => authorId !== undefined && q.where({ authorId }))
-  .with((q) => published !== undefined && q.where({ published }))
-  .with((q) => since && q.where(MongoFieldFilter.gte('createdAt', since)))
+  .with(q => status !== undefined && q.where({ status }))
+  .with(q => authorId !== undefined && q.where({ authorId }))
+  .with(q => published !== undefined && q.where({ published }))
+  .with(q => since && q.where(MongoFieldFilter.gte('createdAt', since)))
   .all();
 ```
 
@@ -93,18 +93,18 @@ The compile error reads: "this value may be undefined; if it is required, check 
 
 Coming from Prisma 7, with each optional filter in `.with(...)` as described above:
 
-| Prisma 7 | Prisma 8 (MongoDB) |
-| --- | --- |
-| `deleteMany({ where: { tenantId, id } })`, `id` required but typed optional | `if (id === undefined) throw …`, then `.where({ tenantId, id }).deleteAll()` |
-| `deleteMany()` | `.where(all()).deleteAll()`, or `.where(all()).deleteAndCount()` for the number ([every document](#workflow--orm-writes)) |
-| `where: { authorId: null }` | `.where({ authorId: null })` |
-| `where: { tenantId, status, authorId }`, the last two optional | `.where({ tenantId })`<br>`.with((q) => status !== undefined && q.where({ status }))`<br>`.with((q) => authorId !== undefined && q.where({ authorId }))` |
-| `published` (boolean or `undefined`) | `.with((q) => published !== undefined && q.where({ published }))` |
-| `where: { createdAt: { gte: since, lte: until } }` | `.with((q) => since && q.where(MongoFieldFilter.gte('createdAt', since)))`<br>`.with((q) => until && q.where(MongoFieldFilter.lte('createdAt', until)))` |
-| `status: { in: statuses }` | `.with((q) => statuses && q.where(MongoFieldFilter.in('status', statuses)))` |
-| `tags: { has: tag }` | `.with((q) => tag && q.where({ tags: tag }))` (one item matches a list that holds it) |
-| `address: { is: { city } }`, `city` optional | `.with((q) => city !== undefined && q.where(MongoFieldFilter.eq('address.city', city)))`; Prisma 7 then also required an address, which `.where(MongoFieldFilter.neq('address', null))` keeps |
-| `OR: [{ title }, { slug }]`, each optional | the code below |
+| Prisma 7                                                                    | Prisma 8 (MongoDB)                                                                                                                                                                            |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deleteMany({ where: { tenantId, id } })`, `id` required but typed optional | `if (id === undefined) throw …`, then `.where({ tenantId, id }).deleteAll()`                                                                                                                  |
+| `deleteMany()`                                                              | `.where(all()).deleteAll()`, or `.where(all()).deleteAndCount()` for the number ([every document](#workflow--orm-writes))                                                                     |
+| `where: { authorId: null }`                                                 | `.where({ authorId: null })`                                                                                                                                                                  |
+| `where: { tenantId, status, authorId }`, the last two optional              | `.where({ tenantId })`<br>`.with((q) => status !== undefined && q.where({ status }))`<br>`.with((q) => authorId !== undefined && q.where({ authorId }))`                                      |
+| `published` (boolean or `undefined`)                                        | `.with((q) => published !== undefined && q.where({ published }))`                                                                                                                             |
+| `where: { createdAt: { gte: since, lte: until } }`                          | `.with((q) => since && q.where(MongoFieldFilter.gte('createdAt', since)))`<br>`.with((q) => until && q.where(MongoFieldFilter.lte('createdAt', until)))`                                      |
+| `status: { in: statuses }`                                                  | `.with((q) => statuses && q.where(MongoFieldFilter.in('status', statuses)))`                                                                                                                  |
+| `tags: { has: tag }`                                                        | `.with((q) => tag && q.where({ tags: tag }))` (one item matches a list that holds it)                                                                                                         |
+| `address: { is: { city } }`, `city` optional                                | `.with((q) => city !== undefined && q.where(MongoFieldFilter.eq('address.city', city)))`; Prisma 7 then also required an address, which `.where(MongoFieldFilter.neq('address', null))` keeps |
+| `OR: [{ title }, { slug }]`, each optional                                  | the code below                                                                                                                                                                                |
 
 ```typescript
 import { MongoFieldFilter, MongoOrExpr } from '@prisma/orm-mongo/query-ast/execution';
@@ -113,7 +113,9 @@ const conditions = [
   ...(title !== undefined ? [MongoFieldFilter.eq('title', title)] : []),
   ...(slug !== undefined ? [MongoFieldFilter.eq('slug', slug)] : []),
 ];
-const articles = await db.orm.articles.with((q) => conditions.length > 0 && q.where(MongoOrExpr.of(conditions))).all();
+const articles = await db.orm.articles
+  .with(q => conditions.length > 0 && q.where(MongoOrExpr.of(conditions)))
+  .all();
 ```
 
 **Polymorphic roots.** When the contract declares variants on a model, narrow before querying. `.variant()` takes the discriminator value a variant declares (`"article"` from `@@base(Post, "article")`), not the variant's model name. Call it once, on the base collection; a second `.variant()` on a variant collection is refused:
@@ -127,17 +129,14 @@ const tutorials = await db.orm.posts.variant('tutorial').where({ authorId }).all
 
 **`.first()` vs `.all()`.** `.first()` issues a limit-1 read; `.all()` returns every matching document. There is no `.first({ pk })` shorthand on Mongo — filter on the id field explicitly: `.where({ id }).first()`.
 
-Mongo `.all()` returns the same `AsyncIterableResult` shape as Postgres — `await db.orm.users.all()` yields an array; see *Consuming the result* in [`queries.md`](./queries.md).
+Mongo `.all()` returns the same `AsyncIterableResult` shape as Postgres — `await db.orm.users.all()` yields an array; see _Consuming the result_ in [`queries.md`](./queries.md).
 
 ## Workflow — Eager-loading relations (`.include`)
 
 Mongo reference relations eager-load through the same `.include('<relation>')` surface; the ORM lowers to `$lookup`:
 
 ```typescript
-const posts = await db.orm.posts
-  .include('author')
-  .orderBy({ createdAt: -1 })
-  .all();
+const posts = await db.orm.posts.include('author').orderBy({ createdAt: -1 }).all();
 // → Array<{ title, authorId, createdAt, author: { name, email, ... } }>
 ```
 
@@ -162,13 +161,13 @@ await db.orm.users.where({ id: user.id }).updateFirst({ bio: 'Writer' });
 // Update one — field operations ($push, $inc, dot-path $set).
 await db.orm.users
   .where({ id: user.id })
-  .updateFirst((u) => [u.tags.push('admin'), u.loginCount.inc(1)]);
+  .updateFirst(u => [u.tags.push('admin'), u.loginCount.inc(1)]);
 
 // Update many / delete many — iterate or count.
-const updated = await db.orm.users
-  .where({ bio: null })
-  .updateAll({ bio: 'filled' });
-for await (const row of updated) { /* each modified doc */ }
+const updated = await db.orm.users.where({ bio: null }).updateAll({ bio: 'filled' });
+for await (const row of updated) {
+  /* each modified doc */
+}
 
 // Delete the first matching document.
 await db.orm.users.where({ id: user.id }).deleteFirst();
@@ -207,8 +206,8 @@ import { acc } from '@prisma/orm-mongo/query-builder';
 const runtime = await db.runtime();
 const plan = db.query
   .from('posts')
-  .match((f) => f.authorId.eq(authorId))
-  .group((f) => ({
+  .match(f => f.authorId.eq(authorId))
+  .group(f => ({
     _id: f.kind,
     postCount: acc.count(),
     latest: acc.max(f.createdAt),
@@ -228,6 +227,7 @@ The concept: `db.query.from('<root>')` starts a typed aggregation-pipeline chain
 ```typescript
 // src/queries/analytics.ts
 import { acc, fn } from '@prisma/orm-mongo/query-builder';
+
 import { db } from '../prisma/db';
 
 const runtime = await db.runtime();
@@ -235,7 +235,7 @@ const runtime = await db.runtime();
 // Read pipeline — match, project, sort, limit.
 const plan = db.query
   .from('posts')
-  .match((f) => f.authorId.eq(authorId))
+  .match(f => f.authorId.eq(authorId))
   .sort({ createdAt: -1 })
   .limit(10)
   .project('title', 'authorId', 'createdAt')
@@ -245,13 +245,13 @@ const recent = await runtime.query(plan);
 // Cross-collection join ($lookup).
 const withAuthor = db.query
   .from('posts')
-  .lookup((from) =>
+  .lookup(from =>
     from('users')
       .on((local, foreign) => ({
         local: local.authorId,
         foreign: foreign._id,
       }))
-      .as('author'),
+      .as('author')
   )
   .build();
 const rows = await runtime.query(withAuthor);
@@ -263,21 +263,21 @@ const rows = await runtime.query(withAuthor);
 
 ```typescript
 const inserted = await runtime.query(
-  db.query.from('users').insertOne({ name: 'Alice', email: 'a@e.com', bio: null }),
+  db.query.from('users').insertOne({ name: 'Alice', email: 'a@e.com', bio: null })
 );
 
 const { affectedRows } = await runtime.execute(
   db.query
     .from('users')
-    .match((f) => f.name.eq('Alice'))
-    .updateMany((f) => [f.bio.set('filled')]),
+    .match(f => f.name.eq('Alice'))
+    .updateMany(f => [f.bio.set('filled')])
 );
 
 const [updated] = await runtime.query(
   db.query
     .from('users')
-    .match((f) => f.email.eq('a@e.com'))
-    .findOneAndUpdate((f) => [f.bio.set('updated')], { returnDocument: 'after' }),
+    .match(f => f.email.eq('a@e.com'))
+    .findOneAndUpdate(f => [f.bio.set('updated')], { returnDocument: 'after' })
 );
 ```
 
@@ -290,15 +290,13 @@ Update callbacks return arrays of field operations (`.set`, `.inc`, `.push`, `.p
 The concept: `db.prepare(declaration, (p) => plan)` builds a query-builder plan or an ORM read once and runs it many times with different values. The declaration names each parameter's codec (`{ email: 'mongo/string@1' }`, or `{ codecId: 'mongo/string@1', nullable: true }` to allow `null`); unknown codec ids fail to compile. The callback receives one placeholder per name and puts it where a value goes: filter operators (`eq`, `in`, …), update operators (`set`, `push`, …), insert documents, `fn.literal(p.x)`, and `limit` / `skip` (with a codec whose input is a number, such as `mongo/int32@1`). Each run encodes the value with the declared codec. Preparing opens no connection; run the handle against `await db.runtime()`:
 
 ```typescript
-const byAuthor = await db.prepare(
-  { authorId: 'mongo/objectId@1', take: 'mongo/int32@1' },
-  (p) =>
-    db.query
-      .from('posts')
-      .match((f) => f.authorId.eq(p.authorId))
-      .sort({ createdAt: -1 })
-      .limit(p.take)
-      .build(),
+const byAuthor = await db.prepare({ authorId: 'mongo/objectId@1', take: 'mongo/int32@1' }, p =>
+  db.query
+    .from('posts')
+    .match(f => f.authorId.eq(p.authorId))
+    .sort({ createdAt: -1 })
+    .limit(p.take)
+    .build()
 );
 
 const runtime = await db.runtime();
@@ -310,10 +308,12 @@ An `updateOne`, `updateMany`, `deleteOne` or `deleteMany` plan gives a handle wi
 ORM reads are prepared through `.prepared.all()`, `.prepared.first()` and `.prepared.firstOrThrow()`. The handle's `query(runtime, params)` returns what the ad-hoc read returns: a row stream, `Row | null`, or `Row` (rejecting with `RUNTIME.NO_ROWS` when nothing matches). It has no `execute`.
 
 ```typescript
-const byEmail = await db.prepare({ email: 'mongo/string@1', take: 'mongo/int32@1' }, (p) =>
-  db.orm.users.where({ email: p.email }).include('posts').limit(p.take).prepared.all(),
+const byEmail = await db.prepare({ email: 'mongo/string@1', take: 'mongo/int32@1' }, p =>
+  db.orm.users.where({ email: p.email }).include('posts').limit(p.take).prepared.all()
 );
-const users = await byEmail.query(await db.runtime(), { email: 'alice@example.com', take: 5 }).toArray();
+const users = await byEmail
+  .query(await db.runtime(), { email: 'alice@example.com', take: 5 })
+  .toArray();
 ```
 
 In an ORM read, a placeholder goes in `limit`, `offset`, a scalar field's value in an object-form `where`, or the operand of a comparison (`$eq`, `$ne`, `$gt`, …) or an item of `$in` / `$nin` on a scalar field in a filter-expression `where`. Its codec must be the field's codec (the element codec on a list field, where it matches one item), and it may be nullable only on a nullable field that is not a list. Anything else (another operator, `$expr`, a value object, a whole list) throws `ORM.ARGUMENT_INVALID` when the `where` is built. ORM writes cannot be prepared; a write on a collection whose `where` holds a placeholder throws `ORM.ARGUMENT_INVALID`. `first()` and `firstOrThrow()` set the limit to 1, so a declared `limit` placeholder there throws `RUNTIME.PREPARE_UNUSED_PARAM`. Design: [ADR 318](../../../docs/architecture%20docs/adrs/ADR%20318%20-%20MongoDB%20prepared%20statements.md).
@@ -325,7 +325,7 @@ In an ORM read, a placeholder goes in `limit`, `offset`, a scalar field's value 
 3. **Calling `.updateFirst()` / `.deleteFirst()` without `.where()`.** Mutations other than `.create` / `.createAll` require a filter with a condition; one without throws `ORM.WHERE_MISSING` when it runs. To change every document, write `.where(all())` before `updateAll`, `updateAndCount`, `deleteAll` or `deleteAndCount`.
 4. **Using PascalCase model names on ORM.** Roots are lowercased plurals from the contract (`db.orm.users`, not `db.orm.User`).
 5. **Expecting Postgres-style lambda `.where((u) => u.email.eq(...))` on ORM.** Prefer object equality `.where({ email: '...' })`; richer operators need `MongoFilterExpr` helpers (a gap in the database package today).
-6. **Expecting `db.transaction(...)`.** The Mongo package does not expose it today. Multi-document atomicity requires MongoDB transactions on a replica set via the driver — not yet wrapped in the Prisma 8 database package. Route to *What Prisma 8 doesn't do yet* / `references/feedback.md` if the user needs this.
+6. **Expecting `db.transaction(...)`.** The Mongo package does not expose it today. Multi-document atomicity requires MongoDB transactions on a replica set via the driver — not yet wrapped in the Prisma 8 database package. Route to _What Prisma 8 doesn't do yet_ / `references/feedback.md` if the user needs this.
 7. **Trying to use `db.sql`.** There is no `db.sql` on Mongo.
 8. **Trying to `db.execute(plan)` directly, or reading documents with `execute`.** Run query-builder plans via `(await db.runtime()).query(plan)`. `execute(plan)` resolves statistics only and throws `RUNTIME.MONGO_STATISTICS_UNSUPPORTED` for a find or aggregate.
 9. **Expecting ORM `.aggregate(...)` / `.groupBy(...)`.** Use `db.query.from(...).group(...).build()` instead.
@@ -347,5 +347,5 @@ In an ORM read, a placeholder goes in `limit`, `offset`, a scalar field's value 
 - [ ] Ran query-builder plans via `(await db.runtime()).query(plan)`; used `execute(plan)` only for an affected count on a write.
 - [ ] For a query run many times with different values, used `db.prepare(...)` and ran the handle against `await db.runtime()`.
 - [ ] For aggregations, used `db.query.from(...).group(...)` rather than a non-existent ORM `.aggregate(...)`.
-- [ ] Did NOT confabulate `db.transaction`, `db.sql`, or ORM `.aggregate(...)` — routed to *What Prisma 8 doesn't do yet* / `references/feedback.md` instead.
+- [ ] Did NOT confabulate `db.transaction`, `db.sql`, or ORM `.aggregate(...)` — routed to _What Prisma 8 doesn't do yet_ / `references/feedback.md` instead.
 - [ ] Did NOT use the lower-level builder for something the ORM cleanly expresses.

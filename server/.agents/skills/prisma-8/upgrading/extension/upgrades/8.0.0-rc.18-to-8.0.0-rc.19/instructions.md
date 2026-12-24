@@ -1,12 +1,12 @@
 ---
-from: "8.0.0-rc.18"
-to: "8.0.0-rc.19"
+from: '8.0.0-rc.18'
+to: '8.0.0-rc.19'
 changes:
   - id: client-takes-contract-value
     summary: |
       Every client and static entry takes the contract only as a value, `{ contract }`. The `contractJson` option is removed, so `postgres<Contract>({ contractJson, url })` no longer compiles, and the client infers its contract type from the value, so the call needs no type argument. Turn the emitted JSON into a typed value once with `contractFromJson<Contract>(contractJson)` from the facade's `/static` entry (`@prisma/orm-postgres/static`, `@prisma/orm-sqlite/static`, `@prisma/orm-mongo/static`; Supabase uses the Postgres one), export it from the module that creates the client, and pass `{ contract }`. This applies to `postgres()`, `postgresServerless()`, `sqlite()`, `supabase()`, `mongo()`, `postgresStatic()`, `sqliteStatic()`, `mongoStatic()` and `mongoQuery()`. Extension packages that build a client, static entry or `mongoQuery` in their code, examples or tests move the same way. The colocated script moves source files; move test files by hand.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?<![\w$.])(?:postgres|postgresServerless|sqlite|supabase|mongo|postgresStatic|sqliteStatic|mongoStatic|mongoQuery)(?:<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\(\s*\{(?:(?:[^{}]|\{[^{}]*\})*?,)?\s*contractJson\s*[,}:]'
         - '(?<![\s\S])(?:(?!import\s+[\w$]+\s*(?:,\s*\{[^{}]*\}\s*)?from\s*[''"]@prisma/orm-(?:(?:postgres|sqlite|mongo)/(?:runtime|serverless|static|query-builder)|extension-supabase/runtime)[''"])[\s\S])*import\s+([\w$]+)\s*(?:,\s*\{[^{}]*\}\s*)?from\s*[''"]@prisma/orm-(?:(?:postgres|sqlite|mongo)/(?:runtime|serverless|static|query-builder)|extension-supabase/runtime)[''"][\s\S]*(?<![\w$.])\1(?:<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\(\s*\{(?:(?:[^{}]|\{[^{}]*\})*?,)?\s*contractJson\s*[,}:]'
@@ -16,7 +16,7 @@ changes:
     summary: |
       Not a breaking change. Every SQL client takes your custom collection classes as an option, `collections`, and uses them on `db.orm`, on the ORM of every transaction (`tx.orm`), on every connection a serverless client opens, and on every Supabase role-bound client: `postgres({ contract, url, collections: { Post: PostCollection } })`, then `db.orm.public.Post.published()`. Extension code, examples and tests that build their own ORM client with `orm({ runtime, context, collections })` to reach custom classes still work; replace them with the option and use the client's ORM. The detection matches a call to `orm({ ... })`, or to `orm` imported under another name, that passes `collections`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?<![\w$.])orm\s*(?:<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\(\s*\{(?:(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*?,)?\s*collections\s*[,}:]'
         - '(?<![\s\S])(?:(?!import\s*\{[^{}]*\borm\s+as\s+[\w$]+[^{}]*\}\s*from\s*[''\"][^''\"]+[''\"])[\s\S])*import\s*\{[^{}]*\borm\s+as\s+([\w$]+)[^{}]*\}\s*from\s*[''\"][^''\"]+[''\"][\s\S]*(?<![\w$.])\1\s*(?:<[^<>()]*(?:<[^<>()]*>[^<>()]*)*>)?\(\s*\{(?:(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*?,)?\s*collections\s*[,}:]'
@@ -24,7 +24,7 @@ changes:
     summary: |
       Additive for code that only uses these types. Every SQL client gets `query(plan)` and `execute(plan)`, with the types a transaction's have, and `toSql(plan)`, which returns `{ sql, params }` with no database. A serverless connection gets `query` and `execute` too; the serverless client, `postgresStatic()`, `sqliteStatic()` and every transaction get `toSql`. `postgres()`, `postgresServerless()`, `sqlite()` and `supabase()` take `mode: 'strict' | 'permissive'`. `supabase()` creates its pool on the first query instead of when it is called. Extension code, examples and tests can move from `db.runtime().query(plan)` to `db.query(plan)`; code that builds its own object of one of the changed types, such as a test double, must add the new members. The detection matches a file that imports one of the changed types from a Prisma package, calls `runtime().query(` or `runtime().execute(`, or reads the renamed error details or the old message texts.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - 'import\s*(?:type\s*)?(?:[\w$]+\s*,\s*)?\{[^}]*(?<![\w$])(?:PostgresClient|PostgresServerlessClient|PostgresServerlessConnection|PostgresStaticContext|PostgresStaticMembers|SqliteClient|SqliteStaticContext|RoleBoundDb|ServiceRoleDb|SupabaseInternalDb|PostgresTransactionContext|SqliteTransactionContext)(?![\w$])[^}]*\}\s*from\s*[''"]@prisma/orm-'
         - '\.runtime\(\)\s*\.(?:query|execute)\('
@@ -34,14 +34,14 @@ changes:
     summary: |
       Additive for code that only uses these types: a transaction now offers the client's query members (`sql`, `orm`, `raw`, `prepare`, `query`, `execute`) on every SQL client, a Supabase role-bound client gains `prepare`, and SQLite's `db.orm` gains `fragment`. Code that builds its own object of one of the changed types must add the new members. Changed: `PostgresTransactionContext` (adds `raw` and `prepare`), `SqliteTransactionContext` (adds `raw` and `prepare`; `orm` is now `SqliteOrm`), `RoleBoundDb` (adds `prepare`; `transaction` passes a `SupabaseTransactionContext`). New: `PostgresQueryMembers` and `SqliteQueryMembers` (the query members a client and its transactions share), `SupabaseTransactionContext`, `SqliteOrm`, and from the ORM client `OrmClientRootMembers` and `PrepareMember`. The detection matches a file that imports one of the changed types that 8.0.0-rc.18 had, or `SqliteClient`, whose `orm` changed, from a Prisma package.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - 'import\s*(?:type\s*)?(?:[\w$]+\s*,\s*)?\{[^}]*(?<![\w$])(?:PostgresTransactionContext|SqliteTransactionContext|SqliteClient|RoleBoundDb)(?![\w$])[^}]*\}\s*from\s*[''"]@prisma/orm-'
   - id: runtime-activity-is-activity
     summary: |
       `RuntimeActivity` is renamed `Activity`, with no alias. It is the type of the `activity` parameter of `activityStarted`, `activityEnded` and `activityFinalized`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bRuntimeActivity\b'
   - id: activity-includes-client-activities
@@ -50,7 +50,7 @@ changes:
 
       Prisma 8.0 publishes `ClientActivityEnded`, `TransactionActivity` and `TransactionEnded` on `@prisma/orm-framework/components/runtime` only; `@prisma/orm-family-sql/runtime` no longer re-exports them.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bif\s*\(\s*[\w$.]+\.kind\s*===\s*[''"]transaction[''"]\s*\)\s*(?:\{\s*)?(?:return|continue)\b'
   - id: start-a-client-activity
@@ -60,21 +60,21 @@ changes:
     summary: |
       The SQL runtime's queryables start client activities through an `activitySource` member, keyed by a symbol so the public queryable types do not show it, which `startActivityOn` and `planContentHashOn` read. A connection-like object that a `SqlRuntimeBase` subclass builds over a raw connection adds `[activitySource]: this.connectionActivitySource(connection, () => session)`, and `ActivitySourceTarget` to the object's declared type, so activities can start on it. The public `RuntimeConnection` type does not require it.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\s\S])(?![\s\S]*\[activitySource\])[\s\S]*\[transactionStart\]\s*:'
   - id: begin-transaction-on-takes-a-parent
     summary: |
       `SqlRuntimeBase.beginTransactionOn(connection, owner)` takes a third argument, `parent`: the activity the transaction starts beneath, or `undefined`. Pass `undefined` where you began a transaction before.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bbeginTransactionOn\s*\(\s*[^,()]+,\s*[^,()]+\)'
   - id: transaction-activity-takes-a-parent
     summary: |
       `startTransactionActivity` requires `parent` (the activity the transaction starts beneath, or `undefined`). An `ActivityParent` has `acceptsChildren()`, and its `adopt(child)` returns an `ActivityChildSlot` (`statementFailed()`, `ended(own)`, `transactionAcceptsChildren()`) instead of an end callback; `ActivityParent.activity` is an `ActivityBase`. A transaction stops accepting children with `stopAcceptingChildren()`, and adopting beneath a parent that no longer accepts children throws `RUNTIME.ACTIVITY_NOT_ACCEPTING_CHILDREN` instead of an internal error.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bstartTransactionActivity\s*\(\s*\{(?![^{}]*\bparent\b)'
         - '(?<![\s\S])(?![\s\S]*\bActivityChildSlot\b)(?=[\s\S]*\bActivityParent\b)[\s\S]*\badopt\s*\('
@@ -82,14 +82,14 @@ changes:
     summary: |
       The ORM reaches activities only through `startActivityOn` on the queryable it holds, and every ORM terminal method on a queryable without an `activitySource` member fails with `ORM.ACTIVITY_SOURCE_MISSING` (see `queryable-carries-the-activity-source`). `db.runtime()` passed straight to `orm()` carries one. A facade, such as `postgres()`, that builds its own ORM runtime object, such as one that looks up its runtime on every call, adds `[activitySource]: delegatingActivitySource(() => runtime)` from `@prisma/orm-family-sql/runtime`, for the runtime and for the context of `db.transaction(fn)`. Where the facade's statements run through sessions of its own, such as role sessions, give an activity source whose statements go the same way.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\s\S])(?![\s\S]*\[activitySource\])[\s\S]*(?<![\w$.])orm\s*(?:<[^>()]*>)?\(\s*\{(?:[^{}]|\{[^{}]*\})*?\bruntime\s*:\s*\{'
   - id: orm-annotations-on-the-call
     summary: |
       Every SQL ORM terminal method runs as one `orm-call` client activity, and the annotations a `configure` callback records live on that activity. The statements the call sends carry only the reserved keys the ORM sets, so a middleware that reads an ORM annotation from a statement plan (`handle.read(plan)` or `plan.meta.annotations`) finds nothing. Read it from the call: in `activityStarted(activity)` or `intercept.onActivity(activity)`, `if (activity.kind === 'orm-call') handle.read(activity)`. A middleware can answer the call through `intercept.onActivity`; the value must have the shape the terminal returns, or the ORM rejects with `ORM.INTERCEPTED_RESULT_INVALID`. The detection matches a file with a middleware hook, not a MongoDB one, that reads an annotation from something other than the activity, or reads `meta.annotations`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\s\S])(?![\s\S]*(?:familyId:\s*[''"]mongo[''"]|\bMongoMiddleware\b))(?=[\s\S]*\b(?:beforeEncode|beforeCompile|onQuery|onExecute|onRow|activityStarted)\b)[\s\S]*\.read\(\s*(?!activity\b)[\w$]+(?:\.[\w$]+)*\s*\)'
         - '(?<![\s\S])(?![\s\S]*(?:familyId:\s*[''"]mongo[''"]|\bMongoMiddleware\b))(?=[\s\S]*\b(?:beforeEncode|beforeCompile|onQuery|onExecute|onRow|activityStarted)\b)[\s\S]*\bmeta\.annotations\b'
@@ -97,7 +97,7 @@ changes:
     summary: |
       A cache store for `@prisma/orm-extension-middleware-cache` holds `CachedValue`, `{ kind: 'statement-rows', rows } | { kind: 'call-result', result }`, not `CachedRows`; `CacheStore` and `CacheEntry` default their value type to `CachedValue`, and `createCacheMiddleware` accepts only a `CacheStore<TMeta, CachedValue>`. Type a custom store with `CachedValue`, and make `get` give back a value equivalent to the one `set` was given, `kind` included. An ORM call's result holds decoded values such as `Date`, `bigint`, Temporal values and extension class instances, so a store that serializes needs a serializer that rebuilds them; JSON does not. `createInMemoryCacheStore` takes only the meta type now and always holds `CachedValue`: drop its second type argument. The detection matches a file that names `CachedRows`, or imports from the cache package and names `CacheStore` or `CacheEntry` but not `CachedValue`, or passes `createInMemoryCacheStore` a second type argument.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bCachedRows\b'
         - 'createInMemoryCacheStore<[^>(]*,'
@@ -106,21 +106,21 @@ changes:
     summary: |
       The SQL ORM starts its `orm-call` activity on the queryable it was given, through the queryable's `activitySource` member, and sends every statement through the activity's handle. A wrapper that copies a runtime, connection or transaction to intercept its `query` and `execute` (for example to record plans) also copies the `[activitySource]` member, so ORM statements bypass the wrapper. Wrap the activity source too: return a source whose `startActivity` wraps each handle the same way, including the transaction its `transaction()` returns. A custom queryable passed to the ORM must carry an activity source: without one, every terminal method fails with `ORM.ACTIVITY_SOURCE_MISSING` (streaming terminals throw when called, the others reject). A test stub can use `delegatingActivitySource(() => realRuntime)`, or a source whose handles send their statements to the stub.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.\.\.\s*[\w$.]+(?:\(\))?\s*,(?:[^{};\[\]]|\{(?:[^{}]|\{[^{}]*\})*\})*?(?<![\w$.])(?:async\s+)?(?:query|execute)\s*(?:[:(<])'
   - id: aggregate-operation-using-reserved
     summary: |
       Every ORM collection has a `using` member, so `orm()` refuses a contributed aggregate operation named `using` with `ORM.AGGREGATE_OPERATION_RESERVED`, as it refuses `with` and `fragment`. An extension that contributes an aggregate operation named `using` renames it. The detection matches a file that names an aggregate operation `using`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\boperation\s*:\s*[''"`]using[''"`]'
   - id: codecs-read-wire-and-data-type-values
     summary: |
       A codec implements `toWire`, `fromWire`, `toDataTypeValue` and `fromDataTypeValue` instead of `encode`, `decode`, `encodeJson` and `decodeJson`. Its constructor names its data type and parameters (`super(descriptor, dataType, params)`), and it builds the value it hands over with `this.dataTypeValueOf(json)`. A Mongo codec made with `mongoCodec()` takes the same four options in place of `encode`, `decode`, `encodeJson` and `decodeJson`, and a required `dataType`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\b(?:encodeJson|decodeJson)\s*\('
         - '\basync\s+(?:encode|decode)\s*\('
@@ -130,7 +130,7 @@ changes:
     summary: |
       Every data type declares a `read` function, which reads and checks each stored value under the column's parameters. It replaces the `toCanonicalForm` hook of a data type or codec descriptor, and limits a parameter sets, such as a vector's length or a geometry's SRID, move from the codec to the data type. The detection matches `toCanonicalForm`, and a `sqlDataType`, `mongoDataType` or `dataType` call whose options have no `read` or are passed as a variable.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\btoCanonicalForm\b'
         - '(?<![\w$.])(?:sqlDataType|mongoDataType|dataType)\(\s*[^,()]+,\s*\{(?!(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\bread\b)'
@@ -139,7 +139,7 @@ changes:
     summary: |
       The JSON helpers in `@prisma/orm-framework/components/codec` are renamed from `decodeJson*` to `readJson*` (`readJsonString`, `readJsonMatching`, `readJsonInteger`, `readJsonIntegerText`, `readJsonFloat`, `readJsonBoolean`), and `encodeJsonFloat` to `floatToJson`. `ToCanonicalForm` and `canonicalFormOf` are removed.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\b(?:decodeJson(?:String|Matching|Integer|IntegerText|Float|Boolean)|encodeJsonFloat|canonicalFormOf|ToCanonicalForm)\b'
   - id: stored-form-helpers-renamed
@@ -148,28 +148,28 @@ changes:
 
       Prisma 8.0 no longer publishes `storedNumeralText`: build `createNumberClassifier` from `@prisma/orm-framework/components/codec` with no integer steps, `largerWhole` and `fraction` of `form: 'text'` and no `words`; its `value` is the stored text when it is a string, and other text stays as it was. The step's body has the code.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\b(?:canonicalDateTime|CanonicalDateTimeOptions|canonicalNumeralText|sqlTextFromCanonical|canonicalSqlText)\b'
   - id: projections-read-by-from-wire
     summary: |
       An include and an aggregate read a column's JSON projection with the codec's `fromWire`, as a row is read, so a descriptor's `jsonProjection` writes the value the driver returns for a row, often `CAST(x AS text)`, instead of the codec's JSON form.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bjsonProjection\s*\('
   - id: empty-result-json-renamed-empty-result-wire
     summary: |
       An aggregate descriptor's `emptyResultJson` is renamed `emptyResultWire`, and holds the value the driver would return, which the result codec reads with `fromWire`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bemptyResultJson\b'
   - id: target-codec-adapters-take-a-factory
     summary: |
       `postgresCodec` (`@prisma/orm-postgres/target/codec-descriptor`) and `sqliteCodec` (`@prisma/orm-sqlite/target/codec-descriptor`) require a `factory` option, and it receives the option's `dataType` between the descriptor and the column's parameters: `factory: (descriptor, dataType, params) => () => new MyCodec(descriptor, dataType, params)`. Before, `factory` was optional and took `(descriptor, params)`, and a call without it built the family template's codec. A family template names no data type, so it builds no codec of its own. `sqliteCodec` no longer takes `renderTypes`. The detection matches a call without `factory`, a `factory` whose second parameter is not the data type, and `renderTypes: false`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\b(?:postgresCodec|sqliteCodec)\(\s*[\w$.]+\s*,\s*\{(?!(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\bfactory\b)'
         - '\b(?:postgresCodec|sqliteCodec)\(\s*[\w$.]+\s*,\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*?\bfactory\s*:\s*(?:\(\s*(?:[\w$]+\s*(?::\s*[^,()]+)?)?\)|\(\s*[\w$]+\s*(?::\s*[^,()]+)?,(?!\s*_?dataType\b)\s*[^,()]+\)|(?!\()[\w$]+)\s*=>'
@@ -178,42 +178,42 @@ changes:
     summary: |
       `postgresCodec` and `sqliteCodec` now throw an `InternalError` when the family codec template they adapt declares `renderValueLiteral`. Earlier versions copied the template's renderer. A family template renders no literal, because only the target knows the form its data type stores a value in. Remove `renderValueLiteral` from the template and pass it in the adapter's options instead; the framework exports `renderTsLiteral`, `floatNumberLiteral`, `decimalTextNumberLiteral` and `decimalTextBigintLiteral` from `@prisma/orm-framework/components/codec` for the common stored forms.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*\bextends\s+CodecDescriptorTemplateImpl\b)(?=[\s\S]*\brenderValueLiteral\s*\()'
   - id: enum-block-written-values
     summary: |
       A parsed PSL extension block now records each literal entry as it is written in `writtenValues`, a `WrittenScalar` by key, in place of `numberTexts`, which held only the source text of number entries. `AuthoringEntityContext.readWrittenNumber` is replaced by `readWrittenValueForCodec`, which takes a `WrittenScalar` as `written` in place of the number's `text`, and reads any written value, not only a number, by the cast rule. A refused `WrittenValueReading` now carries the diagnostic `code` with its `message`. `enumMemberValue()` yields a tagged member as its `WrittenScalar` in place of `null`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\b(?:numberTexts|readWrittenNumber|WrittenValueReading)\b'
   - id: type-lookups-one-framework-type
     summary: |
       `SqlTypeLookups` (from `@prisma/orm-family-sql/contract/data-type`) and `MongoTypeLookups` (from `@prisma/orm-family-mongo/contract/data-type`) are removed. Use `TypeLookups` from `@prisma/orm-framework/components/codec`, the same pair of `codecLookup` and `dataTypeLookup`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\b(?:SqlTypeLookups|MongoTypeLookups)\b'
   - id: type-name-normalisers-removed
     summary: |
       `normalizeSchemaNativeType` (from `@prisma/orm-postgres/target/native-type-normalizer` and `@prisma/orm-postgres/adapter/control`) and `normalizeSqliteNativeType` (from `@prisma/orm-sqlite/adapter/control`) are removed. Columns are compared by their data type and its parameters, so no type name needs normalising.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\b(?:normalizeSchemaNativeType|normalizeSqliteNativeType)\b'
   - id: introspected-type-text
     summary: |
       In `@prisma/orm-postgres/target/native-type-normalizer`, `introspectedNativeType` is renamed `introspectedTypeText` and `IntrospectedNativeType` is renamed `IntrospectedTypeText`; its result holds `typeText` (the type the database reports) and `many`, and no `resolvedNativeType`. `CatalogColumnType.dataType` is renamed `informationSchemaType`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\b(?:introspectedNativeType|IntrospectedNativeType|CatalogColumnType)\b'
   - id: schema-ir-column-type-text
     summary: |
       `SqlColumnIR` and `SqlColumnIRInput` (`@prisma/orm-family-sql/schema-ir/types`): `nativeType` is renamed `typeText`, and `resolvedNativeType` and `codecBaseNativeType` are removed. `dataType` is removed: a column's type is its `storedType` and `storedTypeParams`, and nothing compares `typeText`. A column built by hand compares equal to another only when it has `storedType` and `storedTypeParams`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\b(?:resolvedNativeType|codecBaseNativeType)\b'
         - '(?<![\s\S])(?=[\s\S]*(?:\bSqlColumnIR|\bSqlTableIR|\bSqlSchemaIR|schema-ir))[\s\S]*\bnativeType\b'
@@ -221,7 +221,7 @@ changes:
     summary: |
       A `DefaultResolver` (`@prisma/orm-family-sql/family/control`) receives the column, `{ typeText, many }`, as its second argument instead of the resolved type name. `parsePostgresDefault(raw, nativeType?)` (`@prisma/orm-postgres/target/default-normalizer`, `@prisma/orm-postgres/adapter/control`) is replaced by `readPostgresDefault(raw, many)` from `@prisma/orm-postgres/target/default-normalizer`, which takes whether the column is a list and returns a `PostgresReportedDefault`, `{ kind: 'function', expression } | { kind: 'null' } | { kind: 'literal', literal }`, instead of a `ColumnDefault` or `undefined`. `parseSqliteDefault(raw, nativeType?)` (`@prisma/orm-sqlite/target/default-normalizer`, `@prisma/orm-sqlite/adapter/control`) is replaced the same way by `readSqliteDefault(raw, declaredType)`, which returns a `SqliteReportedDefault`. The optional `normalizeDefault` member of `SqlControlAdapter`, which nothing called, and its type `DefaultNormalizer` are removed.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\b(?:parsePostgresDefault|parseSqliteDefault|DefaultNormalizer|normalizeDefault)\b'
         - '(?<![\s\S])(?![\s\S]*\.(?:many|typeText)\b)[\s\S]*\bDefaultResolver\b'
@@ -229,28 +229,28 @@ changes:
     summary: |
       In `@prisma/orm-postgres/target/planner-sql-checks`, `buildExpectedFormatType` and `alterTypeCheckText` are removed. `alterTypeCheck(type, dataTypes, where)` returns how the `ALTER COLUMN TYPE` postcheck recognises the new type, a `ColumnTypeCheck`: `{ kind: 'catalog-text', text }`, the text `format_type` prints, or for an enum `{ kind: 'identity', typeName, many }`, checked with `to_regtype` whatever schema the enum is in. The `checkType` field of `AlterColumnTypeCall` (`@prisma/orm-postgres/target/op-factory-call`) is now a `ColumnTypeCheck` instead of a string. `AddColumnCall`, `AddRequiredColumnToEmptyTableCall` and `AddColumnWithTemporaryDefaultCall` gain a `checkType` of `ColumnTypeCheck | undefined`, `undefined` when no data type of the stack reads the column's type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\b(?:buildExpectedFormatType|alterTypeCheckText)\b'
   - id: control-adapters-take-declared-data-types
     summary: |
       `PostgresControlAdapter` (`@prisma/orm-postgres/adapter/control`) and `SqliteControlAdapter` (`@prisma/orm-sqlite/adapter/control`) take the stack's declared data types as a new last constructor argument, because introspection resolves each column's reported type over them. Pass the target's `postgresDataTypes` or `sqliteDataTypes` (from `/target/data-types`), or, when the stack has extensions, the stack's types: `stack.declaredDataTypes.map(({ type }) => type)`. Code that leaves it out fails to compile, and untyped JavaScript fails at the first introspection.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\bnew\s+(?:Postgres|Sqlite)ControlAdapter\s*\('
   - id: resolved-sql-type-carries-the-data-type
     summary: |
       `resolveReportedSqlType` and `resolveWrittenSqlTypes` (`@prisma/orm-family-sql/contract/data-type`) return the data type they found in `dataType`, a `SqlDataType`, instead of its id. Read `resolved.dataType.id` where you read `resolved.dataType`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*\bresolve(?:ReportedSqlType|WrittenSqlTypes)\b)[\s\S]*\.dataType\b(?!\s*\.)'
   - id: value-arguments-name-a-data-type
     summary: |
       A type constructor's argument that is a value is declared `{ kind: 'value', dataType }`, naming the data type the argument's value belongs to, such as `pg/int4` for a Postgres length, precision, scale or SRID. The argument kinds `string`, `boolean` and `stringArray` are removed, and a type constructor's `number` argument becomes a `value` argument. Drop `integer`, `minimum` and `maximum`: the data type's parameter schema checks the value. Assembly refuses a type constructor argument of any other kind, `option` and `object` included. A field preset keeps its `number`, `option` and `object` arguments, so a match inside a field preset needs no change.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'kind:\s*[''"](?:number|string|boolean|stringArray)[''"](?=[^}]*\b(?:name|integer|minimum|maximum|optional)\s*:)'
         - '\b(?:name|integer|minimum|maximum|optional)\s*:[^{}]*\bkind:\s*[''"](?:number|string|boolean|stringArray)[''"]'
@@ -264,7 +264,7 @@ changes:
 
       Prisma 8.0 no longer publishes `assembleAuthoringDataTypes`: call `assembleDataTypeSupport(components, dataTypeOfCodec)` from `components/authoring` and read its `support.entries`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bparsePslPositionalArgs\b|\b(?:mapPslHelperArgs|instantiatePslFieldPreset)\(\s*\{(?![^{}]*\bdataTypes\b)'
         - 'import\s*(?:type\s*)?\{[^}]*\b(?:assembleAuthoringDataTypes|temporalCodecPresetWithPrecision|temporalStringAuthoringPresets)\b[^}]*\}\s*from\s*[''"][^''"]*/(?:components|family|family-sql)/control[''"]'
@@ -272,7 +272,7 @@ changes:
     summary: |
       `createComposedAuthoringHelpers` no longer takes `dataTypeLookup`. It builds its data types from the family, target and extension packs it is given, with `assembleDataTypeSupport`. Remove the option. Every data type an argument takes must be registered, with an `authoring.dataTypes` entry, by some pack in the stack; an extension whose arguments take a target's data type, such as `pg/int4`, registers nothing.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'createComposedAuthoringHelpers\(\{[^}]*\bdataTypeLookup\b'
   - id: helper-codec-invariants
@@ -281,21 +281,21 @@ changes:
 
       Prisma 8.0 no longer publishes `enforceHelperCodecInvariants` or `HelperCodecInvariantInput`: `createControlStack` runs the same checks, so delete the call.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'enforceDataTypeInvariants|DataTypeInvariantInput'
   - id: default-functions-lower-to-database-defaults-only
     summary: |
       A default function in `controlMutationDefaults.defaultFunctionRegistry` can no longer lower to a client generator: `LoweredDefaultValue` has only its `{ kind: 'storage' }` arm. A function that generated a value in the client, such as `slugid()`, becomes a generator function: contribute a `GeneratorFunctionContribution` in `generatorFunctions` on the pack ref and the control descriptor, with a binding for each codec it fills, and keep the generator descriptor. Users then write `@onCreate(slugid())` instead of `@default(slugid())`. The detection matches files that lower a default function to a generator.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - "kind:\\s*'execution'"
   - id: applicable-codec-ids-and-build-phases-removed
     summary: |
       `MutationDefaultGeneratorDescriptor.applicableCodecIds` and `buildPhases` are removed. A binding of a generator function declares the codecs it fills and the arguments `contract print` writes for each generator it produces. Delete the removed fields. The detection matches files that set them.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'applicableCodecIds\s*:'
         - 'buildPhases\s*:'
@@ -303,7 +303,7 @@ changes:
     summary: |
       The SQL family now registers the identifier generators `uuidv4`, `uuidv7`, `cuid2`, `ulid`, `nanoid` and `ksuid`. A target, adapter or extension that registers one of them in `generatorDescriptors` must stop: two components that register one generator fail with `CONTRACT.PACK_CONTRIBUTION_INVALID`. An extension that binds `uuid` or another identifier function to its own codec keeps the binding and drops the registration. `builtinGeneratorRegistryMetadata` from `@prisma/orm-framework/ids` is removed; delete its use. The detection matches files that register the built-in identifier generators.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'builtinGeneratorRegistryMetadata'
         - "\\{\\s*id:\\s*['\"](?:uuidv4|uuidv7|cuid2|ulid|nanoid|ksuid)['\"]\\s*\\}"
@@ -311,14 +311,14 @@ changes:
     summary: |
       A SQL target declares the generator functions its columns take, in `generatorFunctions` on both its pack ref and its control descriptor, which 8.0.0-rc.18 did not have. The arguments of `uuid`, `cuid` and `nanoid` are values of the target's integer data type, which only the target knows, so the target spreads `sqlIntegerArgumentGeneratorFunctions({ integer })` from `@prisma/orm-family-sql/family/pack`, and binds the identifier functions to its text codecs with `idGeneratorFunctionBindings`. Without the first, composing a stack fails with `CONTRACT.PACK_CONTRIBUTION_INVALID`: `"sql" binds generator function "uuid", which no component declares.` The detection matches a SQL target descriptor that does not name `sqlIntegerArgumentGeneratorFunctions`; check the file that builds the target's `generatorFunctions`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\s\S])(?![\s\S]*\bsqlIntegerArgumentGeneratorFunctions\b)(?=[\s\S]*\bfamilyId:\s*[''"]sql[''"])[\s\S]*\bkind:\s*[''"]target[''"]'
   - id: generator-signature-from-data-types
     summary: |
       The `signature` of a default function in a `defaultFunctionRegistry` entry may now be a function of the stack's data types that returns the `FuncCallSig`, as may the `signature` of a `GeneratorFunctionContribution`. Code that reads an entry's `signature` as a `FuncCallSig`, such as `funcCall(name, entry.signature as FuncCallSig)`, builds the call with `defaultFunctionCall(name, entry, dataTypes)` from `@prisma/orm-family-sql/contract-psl/attribute-specs` instead. A plain object still works. The detection matches a file that names `defaultFunctionRegistry` and reads a `signature`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*\bdefaultFunctionRegistry\b)[\s\S]*\.signature\b'
   - id: generator-function-field-length
@@ -328,7 +328,7 @@ changes:
     summary: |
       `buildContractDefinition` (`@prisma/orm-family-sql/contract-ts/contract-builder`) now requires `codecLookup` and `dataTypeLookup`, the same lookups `buildSqlContractFromDefinition` takes, so that each `.onCreate(...)` and `.onUpdate(...)` call is checked against its column's length. Pass them in the definition. The detection matches files that call `buildContractDefinition`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bbuildContractDefinition\('
   - id: arg-binding-spec-label
@@ -337,7 +337,7 @@ changes:
 
       Prisma 8.0 no longer publishes `interpretArgs` or `ArgBindingSpec`: describe the arguments as an attribute spec and read them with `interpretAttribute`, or as a `funcCall` argument type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\binterpretArgs\s*\('
         - '\bArgBindingSpec\b'
@@ -345,7 +345,7 @@ changes:
     summary: |
       `oneOf` (`@prisma/orm-framework/psl-parser`) throws an `InternalError` when one of its arms is a `dataTypeValue`. Give the value its own parameter, or use it as a parameter of a `funcCall` arm.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\boneOf\([^;]*\bdataTypeValue\('
   - id: text-data-types
@@ -355,14 +355,14 @@ changes:
     summary: |
       A contract built with `defineContract` reads its types from the packs in it. A third-party SQL pack is typed fully for such a contract only when it declares what an emitted `contract.d.ts` would get from its codecs and descriptors: `__queryOperationTypes` for its query operations, `__parameterizedOutputTypes` for codecs whose output type depends on their type parameters, literal-typed `types.aggregateDescriptors` for its aggregates, and exports from its `/pack` entry for the types an application's exported contract names. Nothing breaks for a pack that does none of this; its operations, refined output types and aggregates are missing from a `defineContract` contract's types, as before. The detection matches SQL pack metadata that declares codec types.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '__codecTypes\?:'
   - id: parameterized-output-types-declared-once
     summary: |
       A codec whose output type depends only on its column's type parameters, such as `Vector<3>` for `vector(3)`, declares that type once, as a type function the pack exports, and no longer implements `renderOutputType`. The emitted `contract.d.ts` applies the type function, and so does a contract built with `defineContract`. A pack must name the function twice: in its codec types' metadata as `types.codecTypes.parameterizedOutputTypes`, an import spec like `types.codecTypes.import`, which the emitter reads, and in its pack metadata's type as `__parameterizedOutputTypes`, which `defineContract` reads; if one is missing, that path types the column by the codec's plain output type without an error. `ParameterizedOutputTypesFunction` comes from `@prisma/orm-framework/contract/types`. A `renderOutputType` that writes such a type still works for the emitted file but is ignored by `defineContract`; remove it, with the `typeImports` entry it needed, once the type function exists. Keep `renderOutputType` only for a type no type function can compute, such as an arktype schema's text. The detection matches codec descriptors that implement `renderOutputType`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'renderOutputType\('
         - 'renderOutputType:'
@@ -370,7 +370,7 @@ changes:
     summary: |
       `interpretPslDocumentToSqlContract` now writes the enabled capabilities it is given in `capabilities` into the contract it returns, joined with the target's and the extensions', so a contract read from PSL carries its adapter's capabilities as one built with `defineContract` does. Before, it used them only to check the schema and left them out of the contract. Code that called it directly and compared the contract's `capabilities` to the target's and extensions' alone now also sees the ones it passed in. The detection matches calls of the interpreter.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'interpretPslDocumentToSqlContract\('
   - id: field-types-expression-removed
@@ -383,21 +383,21 @@ changes:
     summary: |
       `EmissionSpi.resolveFieldValueSet` is renamed `resolveStorageValueSet`. The framework emitter now reads a field's value set itself when the field references a domain enum (`valueSet.plane` is `'domain'`), for model and value object fields alike, and no longer calls the hook for those fields. It calls `resolveStorageValueSet` only for other model fields, whose values the family keeps in its storage, such as a SQL column's value set. Rename the hook in a family emitter, and drop any handling of domain enum references from it. The detection matches implementations of the old hook.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bresolveFieldValueSet\s*[(:?]'
   - id: mongo-parameterized-output-types
     summary: |
       A Mongo-family pack whose codec output type depends only on a field's type parameters, such as `Vector<3>` for a vector of length 3, declares it once as a type function, as SQL packs do: export a `ParameterizedOutputTypesForTypeParams` interface extending `ParameterizedOutputTypesFunction` from its `codec-types` entry, name it in `types.codecTypes.parameterizedOutputTypes` where the codec types import is declared, and add `__parameterizedOutputTypes` to the pack metadata's type. `renderOutputType` is no longer used for such codecs: Mongo's vector codec no longer implements it, and a Mongo `defineContract` contract ignores it. Export the types the pack metadata names from its `/pack` entry, so an application that exports a contract can build declarations. The detection matches files that import a Mongo package and implement `renderOutputType`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*@prisma/orm-(mongo|family-mongo|target-mongo)\b)[\s\S]*renderOutputType'
   - id: mongo-model-storage-fields
     summary: |
       A MongoDB model's `fields` are keyed by field name, and `model.storage.fields` records the key each field is stored under: `MongoModelStorage` gains a required `fields: Record<string, { field: string }>`, with an entry for every field. `on.localFields`, `on.targetFields` and `discriminator.field` name fields; indexes, validators and execution default refs name stored names. Code that read `model.fields` keys as document keys reads stored names through the helpers `@prisma/orm-family-mongo/contract` exports: `ownStoredNamesOf`, `ownStoredNameOf`, `ownFieldStoredAs`, `hasOwnFieldStoredAs`, `ownEmbedStoredNamesOf`, `ownDocumentIdFieldOf`, `storedNamesOf`, `modelAndBasesOf`, `valueObjectStoredNamesOf` and `mongoModelsOf`, and at the type level `OwnStoredNameOf` and `OwnFieldStoredAs`. An embed relation is stored under its `storage.relations` entry, or its own name. A hand-built MongoDB contract or model storage type adds `fields`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,json}"
+      glob: '**/*.{ts,mts,cts,tsx,json}'
       matches:
         - 'MongoModelStorage|MongoModelDefinition'
         - '"storage"\s*:\s*\{\s*(?:"collection"\s*:\s*"[^"]*"\s*)?\}'
@@ -406,35 +406,35 @@ changes:
     summary: |
       The `FieldValueSets` type moves from `@prisma/orm-family-mongo/contract-psl` to `@prisma/orm-family-mongo/contract`. Extensions that author Mongo contracts through `defineContract(...)` or PSL need no change.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'import[^;]*\bFieldValueSets\b[^;]*from\s*[''"](?:@internal/mongo-contract-psl|@prisma/orm-family-mongo/contract-psl)[''"]'
   - id: mongo-derive-json-schema-replaced-by-derive-collection-validators
     summary: |
       `deriveJsonSchema` and `derivePolymorphicJsonSchema` are removed. Call `deriveCollectionValidators` from `@prisma/orm-family-mongo/contract` instead. It returns the validator of each collection, keyed by collection name, and it is the validator a contract emits, including embedded models and variants.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bderive(?:Polymorphic)?JsonSchema\b'
   - id: psl-nocheck-removed
     summary: |
       The PSL attribute `@noCheck` no longer exists, and writing it in an extension's contract source is an unknown-attribute error. A list that allows null elements is now written `T?[]`. Replace `T[] @noCheck(elementNotNull)` with `T?[]`, delete `@noCheck(membership)`, and replace a bare `@noCheck` with both. Then re-emit the extension's bundled contract. The detection matches PSL files that use the attribute.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '@noCheck\b'
   - id: ts-nocheck-method-removed
     summary: |
       The TypeScript field builder no longer has a `noCheck()` method. Replace `.many().noCheck('elementNotNull')` with `.many({ elementsNullable: true })`, delete `.noCheck('membership')`, and replace a bare `.noCheck()` with both. Then re-emit the extension's bundled contract. The detection matches TypeScript files that call the method.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.noCheck\('
   - id: stored-contracts-drop-nocheck
     summary: |
       A stored SQL contract that has a `noCheck` key on a column no longer loads. Run `scripts/remove-nocheck/remove-nocheck.ts` from the extension's package root. It removes the key from every stored contract the extension ships, its migration snapshots included, writes each PostgreSQL default in the form this release stores, and rewrites the hashes and references that change. Then re-emit the bundled contract.
     detection:
-      glob: "**/*.json"
+      glob: '**/*.json'
       matches:
         - '"noCheck"\s*:'
     script: ./scripts/remove-nocheck/remove-nocheck.ts
@@ -442,7 +442,7 @@ changes:
     summary: |
       An extension that ships a SQLite contract space: a column whose codec is `sqlite/datetime@1` or `sqlite/json@1` names its own data type (`sqlite/datetime`, `sqlite/json`) instead of `sqlite/text`, and a datetime default or enum value is stored with exactly three fraction digits. The CLI refuses the old form. Run `scripts/data-type-values/data-type-values.ts` from the extension's package root, as the section of this name below describes. It rewrites the contract and its migration snapshots and their hashes. The storage hash changes, so tell the applications that use the extension to run `prisma db sign` after they upgrade.
     detection:
-      glob: "**/*.json"
+      glob: '**/*.json'
       matches:
         - '"codecId"\s*:\s*"sqlite/(?:datetime|json)@1"\s*,\s*"dataType"\s*:\s*"sqlite/text"'
     script: ./scripts/data-type-values/data-type-values.ts
@@ -450,7 +450,7 @@ changes:
     summary: |
       An extension that ships a MongoDB contract space: a MongoDB contract records each field's stored name in `model.storage.fields`, and a contract without it is refused with `CONTRACT.VALIDATION_FAILED`. Re-emit the bundled contract, then run `scripts/mongo-field-storage-names/mongo-field-storage-names.ts` from the extension's package root to rewrite the migration snapshots, as the section of this name below describes. Storage hashes do not change.
     detection:
-      glob: "**/*.json"
+      glob: '**/*.json'
       matches:
         - '"storage"\s*:\s*\{\s*(?:"collection"\s*:\s*"[^"]*"\s*)?\}'
         - '"storage"\s*:\s*\{\s*"collection"\s*:\s*"[^"]*"\s*,\s*"relations"'
@@ -459,7 +459,7 @@ changes:
     summary: |
       In the PSL source of an extension's contract, a date, time, interval or bytes default is written with its type's tag instead of a quoted string, such as `@default(timestamptz`2024-01-01T00:00:00Z`)` or `@default(bytea`\x0102`)`. `contract emit` refuses the quoted form and names the tag to write. The section of this name below lists every tag. The detection matches Prisma 8 schema files with a quoted default that looks like a date or an interval, or that sits on a date, time, interval or bytes column. It skips a quoted time such as `"12:30"` on a column whose type is a type alias, because a `String` default can look the same; `contract emit` names such a default.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\s\S])\s*// *use +(?:prisma-8|prisma-next) *(?!\S)[\s\S]*@default\(\s*"(?:[+-]?\d{4,6}-\d{2}-\d{2}|-?P(?:\d|T\d)|[+-]?infinity")'
         - '(?<![\s\S])\s*// *use +(?:prisma-8|prisma-next) *(?!\S)[\s\S]*\b(?:DateTime|Date|Time|Timetz|Timestamp|Timestamptz|Interval)\b[^\n]*@default\(\s*"'
@@ -472,7 +472,7 @@ changes:
     summary: |
       In the PSL source of an extension's contract, `@default(uuid())`, `@default(cuid(2))`, `@default(ulid())` and `@default(nanoid())` are refused with `PSL_GENERATOR_IN_DEFAULT`; write `@onCreate(...)` instead. `scripts/default-generators-to-on-create/rewrite-default-generators.mjs` rewrites the files it is given. The contract does not change. The detection matches Prisma 8 schema files, those with the `// use prisma-8` directive, that write one of these functions in `@default`.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\s\S])\s*// *use +(?:prisma-8|prisma-next) *(?!\S)[\s\S]*@default\(\s*(?:uuid|cuid|ulid|nanoid)\s*\('
     script: ./scripts/default-generators-to-on-create/rewrite-default-generators.mjs
@@ -480,133 +480,133 @@ changes:
     summary: |
       On PostgreSQL, `this.setDefault` in `migration.ts` no longer takes `operationClass`. The operation is widening when the migration's start contract gives the column a default, and additive otherwise. `migration plan` no longer writes `operationClass` into the call. A `migration.ts` that passes it no longer type-checks; delete the option.
     detection:
-      glob: "**/migration.ts"
+      glob: '**/migration.ts'
       matches:
         - '\bsetDefault\(\{(?:(?!\bthis\.|\brawSql\s*\()[\s\S])*?\boperationClass\s*:'
   - id: setdefault-has-no-postcheck
     summary: |
       On PostgreSQL, a `setDefault` operation no longer checks afterwards that the column has a default, so the runner no longer skips it when the column already has a different default. A package planned by 8.0.0-rc.15 or a later release before this one whose `migration.ts` has a hand-written `setDefault` that changes an existing default still carries the old check in `ops.json`; write its `ops.json` again before you apply it.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - 'verify column \\"(?:[^"\\]|\\.)*?\\" has a default'
   - id: postgres-postcheck-create-table
     summary: |
       On PostgreSQL, the check that runs after `createTable` checks that the relation is a table, not a view, sequence or index of the same name. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "create table \\"(?:[^"\\]|\\.)*?\\""(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify table \\"(?:[^"\\]|\\.)*?\\" exists",\s*"sql": "SELECT \(?to_regclass\('
   - id: postgres-postcheck-add-column
     summary: |
       On PostgreSQL, the check that runs after `addColumn` checks the column's type, and that it is NOT NULL when the column is declared NOT NULL. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "verify column \\"(?:[^"\\]|\\.)*?\\" exists",[^{}]*\}\s*\]'
   - id: postgres-postcheck-add-column-with-temporary-default
     summary: |
       On PostgreSQL, the check that runs after `addColumnWithTemporaryDefault` checks the column's type. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - 'has no default after temporary default removal",[^{}]*\}\s*\]'
   - id: postgres-postcheck-add-required-column-to-empty-table
     summary: |
       On PostgreSQL, the check that runs after `addRequiredColumnToEmptyTable` checks the column's type. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "verify column \\"(?:[^"\\]|\\.)*?\\" exists",[^{}]*\},\s*\{\s*"description": "verify column \\"(?:[^"\\]|\\.)*?\\" is NOT NULL",[^{}]*\}\s*\]'
   - id: postgres-postcheck-create-index
     summary: |
       On PostgreSQL, the check that runs after `createIndex` checks that the relation is an index on the planned table, with the planned uniqueness, access method and columns in order, and with an expression and a predicate only where the call has them. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "create index \\"(?:[^"\\]|\\.)*?\\"",(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify index \\"(?:[^"\\]|\\.)*?\\" exists",'
   - id: postgres-postcheck-rename-index
     summary: |
       On PostgreSQL, the check that runs after `renameIndex` also checks that no index has the old name any more. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "rename index \\"(?:[^"\\]|\\.)*?\\" to \\"(?:[^"\\]|\\.)*?\\"",(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify index \\"(?:[^"\\]|\\.)*?\\" exists",[^{}]*\}\s*\]'
   - id: postgres-postcheck-add-primary-key
     summary: |
       On PostgreSQL, the check that runs after `addPrimaryKey` checks that the constraint is a primary key on the planned columns in order. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "verify primary key \\"(?:[^"\\]|\\.)*?\\" exists"'
   - id: postgres-postcheck-add-unique
     summary: |
       On PostgreSQL, the check that runs after `addUnique` checks that the constraint is a unique constraint on the planned columns in order. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "add unique constraint \\"(?:[^"\\]|\\.)*?\\"",(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify constraint \\"(?:[^"\\]|\\.)*?\\" exists",'
   - id: postgres-postcheck-add-foreign-key
     summary: |
       On PostgreSQL, the check that runs after `addForeignKey` checks the constraint's columns, referenced table and columns in order, and its delete and update actions. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "verify FK \\"(?:[^"\\]|\\.)*?\\" exists"'
   - id: postgres-postcheck-add-check-constraint
     summary: |
       On PostgreSQL, the check that runs after `addCheckConstraint` checks that the constraint is a check constraint. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "add check constraint \\"(?:[^"\\]|\\.)*?\\"",(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify constraint \\"(?:[^"\\]|\\.)*?\\" exists",'
   - id: postgres-postcheck-rename-constraint
     summary: |
       On PostgreSQL, the check that runs after `renameConstraint` also checks that no constraint has the old name any more. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "rename (?:primary key|unique constraint|foreign key|check constraint) \\"(?:[^"\\]|\\.)*?\\" to \\"(?:[^"\\]|\\.)*?\\"",(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify constraint \\"(?:[^"\\]|\\.)*?\\" exists",[^{}]*\}\s*\]'
   - id: postgres-postcheck-create-rls-policy
     summary: |
       On PostgreSQL, the check that runs after `createRlsPolicy` checks the policy's command, roles and whether it is permissive. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "create RLS policy \\"(?:[^"\\]|\\.)*?\\"",(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify RLS policy \\"(?:[^"\\]|\\.)*?\\" exists",'
   - id: postgres-postcheck-rename-rls-policy
     summary: |
       On PostgreSQL, the check that runs after `renameRlsPolicy` also checks that no policy has the old name any more; its precheck now also refuses a policy that already has the new name. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "rename RLS policy \\"(?:[^"\\]|\\.)*?\\" to \\"(?:[^"\\]|\\.)*?\\"",(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify RLS policy \\"(?:[^"\\]|\\.)*?\\" exists",[^{}]*\}\s*\]'
   - id: postgres-postcheck-autoincrement-default
     summary: |
       On PostgreSQL, the check that runs after `setDefault` with `autoincrement()` also checks that the column owns the sequence of the planned name and that the sequence has the column's integer width. An `ops.json` written before this change keeps its old check, which the runner can find already true for an object of the same name with another definition, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - 'takes its default from an attached sequence",[^{}]*\}\s*\]'
   - id: postgres-alter-column-type-unchanged-refused
     summary: |
       On PostgreSQL, `this.alterColumnType` with `using` now refuses, with `MIGRATION.ALTER_COLUMN_TYPE_USING_WITHOUT_TYPE_CHANGE`, a column the start contract, after the earlier renames in the migration, already gives the new type. Its check compares only the type, so the runner skipped the conversion. Write the conversion as a `dataTransform`.
     detection:
-      glob: "**/migration.ts"
+      glob: '**/migration.ts'
       matches:
         - '\balterColumnType\(\{(?:(?!\bthis\.)[\s\S])*?\busing\s*:'
   - id: postgres-autoincrement-sequence-follows-column-type
     summary: |
       On PostgreSQL, changing the integer type of an `autoincrement()` column now also changes the sequence the column owns to the new width, and checks both afterwards. Before, a column widened from `int4` to `int8` kept an `integer` sequence, which stops at 2147483647. An `ops.json` written before this change has an `alterColumnType` without the sequence step, and an `alter type of "<column>"` step that does not name the new type; run `migration.ts` again for each migration that is not applied yet. For a database where such a migration is already applied, run `ALTER SEQUENCE … AS bigint` on the sequence `pg_get_serial_sequence` names yourself.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "alter type of \\"(?:[^"\\]|\\.)*?\\"",(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify column \\"(?:[^"\\]|\\.)*?\\" has type \\"(?:smallint|integer|bigint)\\""'
   - id: sqlite-postchecks-check-full-definition
     summary: |
       On SQLite, the checks that let the runner skip an operation whose effect is already in place now check the whole definition. `createTable` checks every column's name, type, nullability and primary key position; `addColumn` checks the column's type and nullability; `createIndex` checks the index's table, ordered columns and uniqueness; `recreateTable` checks foreign key actions and `autoincrement()`. An `ops.json` written by an earlier release still carries the old checks; write it again before you apply it.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '(?<![\s\S])(?![\s\S]*has exactly its columns)[\s\S]*"description":\s*"verify table \\"(?:[^"\\]|\\.)*\\" exists",\s*"sql":\s*"(?:[^"\\]|\\.)*sqlite_master'
         - '(?<![\s\S])(?![\s\S]*\\" has type )[\s\S]*"description":\s*"verify column \\"(?:[^"\\]|\\.)*\\" exists",\s*"sql":\s*"(?:[^"\\]|\\.)*pragma_table_info'
@@ -616,7 +616,7 @@ changes:
     summary: |
       On MongoDB, the checks that let the runner skip an operation whose effect is already in place now check the whole definition. `createIndex` checks every index option the planner tells indexes apart by, not only the keys and `unique: true`. `collMod` with a validator that is not only a `$jsonSchema` compares the whole validator. An `ops.json` written by an earlier release still carries the old checks; write it again before you apply it.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '(?<![\s\S])(?![\s\S]*"field":\s*"sparse")[\s\S]*"description":\s*"index exists on '
         - '(?<![\s\S])(?![\s\S]*"field":\s*"options\.validator)[\s\S]*"description":\s*"validator applied on '
@@ -624,7 +624,7 @@ changes:
     summary: |
       `dbInit`, `dbUpdate` and `migrate` on a control client take a required `invocation` option: `{ cwd, configPath, dbGiven }`, where the commands an error's advice prints are run from, the `--config` they repeat, and whether they repeat `--db`. Pass `{ cwd: process.cwd(), configPath: undefined, dbGiven: false }` when nothing is run from a terminal. Their failures are now `CliStructuredError`s, so `DbInitFailure`, `DbUpdateFailure` and `MigrateFailure` are gone from `control-api`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\.(?:dbInit|dbUpdate|migrate)\(\s*\{'
         - '\b(?:DbInitFailure|DbUpdateFailure|MigrateFailure)(?:Code)?\b'
@@ -632,7 +632,7 @@ changes:
     summary: |
       A failed migration apply reports the runner's own code, such as `MIGRATION.SCHEMA_VERIFY_FAILED`, `MIGRATION.PRECHECK_FAILED`, `MIGRATION.POSTCHECK_FAILED` or `MIGRATION.EXECUTION_FAILED`, instead of `MIGRATION.RUNNER_FAILED` with `meta.runnerErrorCode`. `MIGRATION.RUNNER_FAILED` no longer exists. The facts move into typed `meta` keys: a failed schema check lists its issues in `meta.schemaIssues` (was `meta.issues`), and a failed check is `meta.failedCheck` (`operationId`, `phase`, `description`; was `operationId`, `phase`, `stepDescription`).
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,mjs,cjs,sh}"
+      glob: '**/*.{ts,tsx,mts,cts,js,mjs,cjs,sh}'
       matches:
         - 'MIGRATION\.RUNNER_FAILED|\brunnerErrorCode\b'
 ---
@@ -680,6 +680,7 @@ This concerns extension packages whose code, examples or tests build a client an
 ```ts
 // Before
 import { orm } from '@prisma/orm-postgres/orm-client';
+
 import { db } from './prisma/db';
 
 export const posts = orm({
@@ -692,7 +693,7 @@ export const posts = orm({
 export const db = postgres({ contract, url, collections: { Post: PostCollection } });
 
 await db.orm.public.Post.published().all();
-await db.transaction(async (tx) => tx.orm.public.Post.published().forUpdate().all());
+await db.transaction(async tx => tx.orm.public.Post.published().forUpdate().all());
 ```
 
 1. Pass the classes as `collections` where the client is created. If the module that defines the classes imports the client's module, import only the `Contract` type there (`import type { Contract } from './contract.d'`), so the two modules do not import each other.
@@ -732,23 +733,23 @@ Inside `db.transaction(async (tx) => …)`, `tx` now has the client's query memb
 
 Code that only reads the client types needs no change for `client-query-and-to-sql` and `transaction-query-members`. Code that creates an object of one of them, for example a test double typed `PostgresClient<Contract>` or `PostgresTransactionContext<Contract>`, must add the new members:
 
-| Type | New or changed members |
-| --- | --- |
-| `PostgresClient`, `PostgresServerlessConnection` (`@prisma/orm-postgres/runtime`, `/serverless`) | `query`, `execute`, `toSql` |
-| `PostgresServerlessClient`, `PostgresStaticContext`, `PostgresStaticMembers` | `toSql` |
-| `PostgresQueryMembers` | new: the query members a client and its transactions share, including `query`, `execute` and `toSql`; `PostgresClient`, `PostgresServerlessConnection` and `PostgresTransactionContext` extend it |
-| `PostgresTransactionContext` (`@prisma/orm-postgres/runtime`) | `raw`, `prepare`, `toSql` |
-| `SqliteClient` (`@prisma/orm-sqlite/runtime`) | `query`, `execute`, `toSql`; `orm` is `SqliteOrm`, which adds `fragment` |
-| `SqliteStaticContext` | `toSql` |
-| `SqliteStaticMembers` (`@prisma/orm-sqlite/runtime`) | new: the static context plus `stack`, which `SqliteClient` now extends |
-| `SqliteQueryMembers` | new: the query members a client and its transactions share, including `query`, `execute` and `toSql`; `SqliteClient` and `SqliteTransactionContext` extend it |
-| `SqliteTransactionContext` (`@prisma/orm-sqlite/runtime`) | `raw`, `prepare`, `toSql`; `orm` is `SqliteOrm`, the namespace's models plus `fragment` |
-| `RoleBoundDb` (`@prisma/orm-extension-supabase/runtime`) | `prepare`, `toSql`, and the two prepared-statement entry points a statement's `query` and `execute` call; `query` and `execute` take the plan type every SQL client shares; it extends `PostgresQueryMembers`; `transaction` passes a `SupabaseTransactionContext` instead of a plain `TransactionContext` |
-| `ServiceRoleDb` (`@prisma/orm-extension-supabase/runtime`) | `toSql`; `query` and `execute` take the plan type every SQL client shares |
-| `SupabaseTransactionContext` | new; has `toSql` |
-| `SupabaseInternalDb` (the service role's `supabase` member) | `toSql`, over the Supabase contract |
-| `OrmClientRootMembers` (ORM client) | newly exported: the members of the ORM client beside its namespaces, today `fragment` |
-| `PrepareMember` (ORM client) | newly exported: the `prepare` member a client and its transactions offer |
+| Type                                                                                             | New or changed members                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PostgresClient`, `PostgresServerlessConnection` (`@prisma/orm-postgres/runtime`, `/serverless`) | `query`, `execute`, `toSql`                                                                                                                                                                                                                                                                                |
+| `PostgresServerlessClient`, `PostgresStaticContext`, `PostgresStaticMembers`                     | `toSql`                                                                                                                                                                                                                                                                                                    |
+| `PostgresQueryMembers`                                                                           | new: the query members a client and its transactions share, including `query`, `execute` and `toSql`; `PostgresClient`, `PostgresServerlessConnection` and `PostgresTransactionContext` extend it                                                                                                          |
+| `PostgresTransactionContext` (`@prisma/orm-postgres/runtime`)                                    | `raw`, `prepare`, `toSql`                                                                                                                                                                                                                                                                                  |
+| `SqliteClient` (`@prisma/orm-sqlite/runtime`)                                                    | `query`, `execute`, `toSql`; `orm` is `SqliteOrm`, which adds `fragment`                                                                                                                                                                                                                                   |
+| `SqliteStaticContext`                                                                            | `toSql`                                                                                                                                                                                                                                                                                                    |
+| `SqliteStaticMembers` (`@prisma/orm-sqlite/runtime`)                                             | new: the static context plus `stack`, which `SqliteClient` now extends                                                                                                                                                                                                                                     |
+| `SqliteQueryMembers`                                                                             | new: the query members a client and its transactions share, including `query`, `execute` and `toSql`; `SqliteClient` and `SqliteTransactionContext` extend it                                                                                                                                              |
+| `SqliteTransactionContext` (`@prisma/orm-sqlite/runtime`)                                        | `raw`, `prepare`, `toSql`; `orm` is `SqliteOrm`, the namespace's models plus `fragment`                                                                                                                                                                                                                    |
+| `RoleBoundDb` (`@prisma/orm-extension-supabase/runtime`)                                         | `prepare`, `toSql`, and the two prepared-statement entry points a statement's `query` and `execute` call; `query` and `execute` take the plan type every SQL client shares; it extends `PostgresQueryMembers`; `transaction` passes a `SupabaseTransactionContext` instead of a plain `TransactionContext` |
+| `ServiceRoleDb` (`@prisma/orm-extension-supabase/runtime`)                                       | `toSql`; `query` and `execute` take the plan type every SQL client shares                                                                                                                                                                                                                                  |
+| `SupabaseTransactionContext`                                                                     | new; has `toSql`                                                                                                                                                                                                                                                                                           |
+| `SupabaseInternalDb` (the service role's `supabase` member)                                      | `toSql`, over the Supabase contract                                                                                                                                                                                                                                                                        |
+| `OrmClientRootMembers` (ORM client)                                                              | newly exported: the members of the ORM client beside its namespaces, today `fragment`                                                                                                                                                                                                                      |
+| `PrepareMember` (ORM client)                                                                     | newly exported: the `prepare` member a client and its transactions offer                                                                                                                                                                                                                                   |
 
 A hand-built `RoleBoundDb`, such as a test double, must also implement the two prepared-statement entry points, keyed by the symbols `preparedStatementQuery` and `preparedStatementExecute`. Import them from `@prisma/orm-postgres/family-runtime/internal/prepared-query` (or `@prisma/orm-family-sql/runtime/internal/prepared-query`). Like every `internal/` entry, it can change without notice.
 
@@ -815,9 +816,10 @@ The registry types the handle side only: `call.intercepted.result` and `call.end
 **Start, use and end it.** Pass a function that derives the content hash from the plan with `planContentHashOn`. The runtime calls it only when a middleware calls `activity.contentHash()`, and once per activity. It equals the digest `ctx.contentHash(exec)` returns for the statement's execution plan only when `beforeCompile` gives the same result for the plan in both places, no `beforeEncode` hook changes the parameters, and the codecs encode deterministically. (For `planContentHashOn`, `beforeCompile` runs with the scope and parent of the queryable it is called on and with fresh state, so on the runtime itself it has no parent. For the statement, it runs beneath the handle, with the state its `activityStarted` hooks wrote.) A cache should key on the activity's own content hash and not rely on the two being equal. End every handle, in a `finally`, or `close()` waits for it forever:
 
 ```ts
-import { planContentHashOn, startActivityOn } from '@prisma/orm-postgres/family-runtime';
 import type { SqlQueryPlan } from '@prisma/orm-postgres/relational-core/plan';
 import type { PostgresClient } from '@prisma/orm-postgres/runtime';
+
+import { planContentHashOn, startActivityOn } from '@prisma/orm-postgres/family-runtime';
 
 async function runReport(db: PostgresClient<Contract>, plan: SqlQueryPlan<{ email: string }>) {
   const runtime = db.runtime();
@@ -833,7 +835,7 @@ async function runReport(db: PostgresClient<Contract>, plan: SqlQueryPlan<{ emai
       return call.intercepted.result.emails;
     }
     const rows = await call.query(plan).toArray();
-    result = { emails: rows.map((row) => row.email) };
+    result = { emails: rows.map(row => row.email) };
     outcome = 'succeeded';
     return result.emails;
   } finally {
@@ -863,7 +865,11 @@ const reportCache: SqlMiddleware = {
   },
   async activityEnded(activity, result) {
     if (activity.kind !== 'report-run' || result.kind !== 'report-run') return;
-    if (result.outcome === 'succeeded' && result.source === 'client' && result.result !== undefined) {
+    if (
+      result.outcome === 'succeeded' &&
+      result.source === 'client' &&
+      result.result !== undefined
+    ) {
       served.set(await activity.contentHash(), result.result);
     }
   },
@@ -930,8 +936,8 @@ import { orm } from '@prisma/orm-postgres/orm-client';
 
 const client = orm({
   runtime: {
-    query: (plan) => getRuntime().query(plan),
-    execute: (plan) => getRuntime().execute(plan),
+    query: plan => getRuntime().query(plan),
+    execute: plan => getRuntime().execute(plan),
     connection: () => getRuntime().connection(),
     [activitySource]: delegatingActivitySource(() => getRuntime()),
   },
@@ -983,12 +989,12 @@ A collection's new `using` member holds the collection methods that packages con
 
 A codec converts between three forms of a value: the application's value, the value the database driver sends and returns (the wire value), and the value a contract stores, now a `DataTypeValue` of the codec's data type. Four methods replace the old four:
 
-| Before | After | Converts |
-| --- | --- | --- |
-| `encode(value, ctx)` | `toWire(value, ctx)` | application value to wire value |
-| `decode(wire, ctx)` | `fromWire(wire, ctx)` | wire value to application value |
-| `encodeJson(value)` | `toDataTypeValue(value)` | application value to stored value |
-| `decodeJson(json)` | `fromDataTypeValue(value)` | stored value to application value |
+| Before               | After                      | Converts                          |
+| -------------------- | -------------------------- | --------------------------------- |
+| `encode(value, ctx)` | `toWire(value, ctx)`       | application value to wire value   |
+| `decode(wire, ctx)`  | `fromWire(wire, ctx)`      | wire value to application value   |
+| `encodeJson(value)`  | `toDataTypeValue(value)`   | application value to stored value |
+| `decodeJson(json)`   | `fromDataTypeValue(value)` | stored value to application value |
 
 `toDataTypeValue` returns a `DataTypeValue`, and `fromDataTypeValue` receives one; its `value` is the JSON the contract stores. The data type has already read that JSON with its `read` function under the column's parameters, so `fromDataTypeValue` does not check it again. A codec builds the value it hands over with `this.dataTypeValueOf(json)`, which calls the data type's `valueFrom` and so refuses JSON the type does not hold. To make that possible, the codec's constructor passes its data type and its parameters to `CodecImpl`:
 
@@ -1069,11 +1075,12 @@ override factory(params: GeometryParams) {
 A Mongo codec made with `mongoCodec()` from `@prisma/orm-family-mongo/codec` takes the four options under the new names, and names its data type in a required `dataType` option, with the column's parameters in an optional `params`. Its `toDataTypeValue` returns a `DataTypeValue` too, which it builds with `dataType.valueFrom(json, params)`. It may be left out when the application value is JSON, and `fromDataTypeValue` may be left out only when the application type is exactly `JsonValue`. Declare the data type with `mongoDataType` from `@prisma/orm-family-mongo/contract/data-type`, and register it in the pack's `dataTypes` beside the codec:
 
 ```ts
-// before
-import { Long } from 'bson';
+import type { JsonValue } from '@prisma/orm-framework/contract/types';
+
 import { mongoCodec } from '@prisma/orm-family-mongo/codec';
 import { decodeJsonString } from '@prisma/orm-framework/components/codec';
-import type { JsonValue } from '@prisma/orm-framework/contract/types';
+// before
+import { Long } from 'bson';
 
 export const moneyCodec = mongoCodec({
   typeId: 'acme/money@1',
@@ -1083,15 +1090,15 @@ export const moneyCodec = mongoCodec({
   decodeJson: (json: JsonValue) => BigInt(decodeJsonString('acme/money@1', json)),
 });
 
-// after
-import { Long } from 'bson';
 import { mongoCodec } from '@prisma/orm-family-mongo/codec';
 import { mongoDataType } from '@prisma/orm-family-mongo/contract/data-type';
 import { type DataTypeValue, readJsonMatching } from '@prisma/orm-framework/components/codec';
+// after
+import { Long } from 'bson';
 
 export const acmeMoney = mongoDataType('acme/money', {
   bsonTypes: ['long'],
-  read: (json) => readJsonMatching('acme/money', json, /^-?\d+$/, 'decimal integer text'),
+  read: json => readJsonMatching('acme/money', json, /^-?\d+$/, 'decimal integer text'),
 });
 
 export const moneyCodec = mongoCodec({
@@ -1146,10 +1153,18 @@ const readGeometry: DataTypeReader = (json, params) => {
   const hex = readJsonMatching('postgis/geometry', json, HEX_TEXT, 'a HEXEWKB string');
   const srid = params['srid'];
   if (typeof srid !== 'number' || sridOf(hex) === srid) return json;
-  return refuseJsonValue('postgis/geometry', `a HEXEWKB string of a geometry with SRID ${srid}`, json);
+  return refuseJsonValue(
+    'postgis/geometry',
+    `a HEXEWKB string of a geometry with SRID ${srid}`,
+    json
+  );
 };
 
-export const postgisGeometry = sqlDataType('postgis/geometry', { params, texts, read: readGeometry });
+export const postgisGeometry = sqlDataType('postgis/geometry', {
+  params,
+  texts,
+  read: readGeometry,
+});
 ```
 
 A parameter that limits values, such as a geometry column's SRID, is checked the same way, in the data type's `read`. A contract that stores a value the type refuses no longer loads, so a stored default that broke the limit is reported when the contract is read, not when a query runs.
@@ -1158,15 +1173,15 @@ A parameter that limits values, such as a geometry column's SRID, is checked the
 
 The helpers that read a value from JSON now say so, and the one that writes a float says what it returns. Rename each call:
 
-| Before | After |
-| --- | --- |
-| `decodeJsonString` | `readJsonString` |
-| `decodeJsonMatching` | `readJsonMatching` |
-| `decodeJsonInteger` | `readJsonInteger` |
+| Before                  | After                 |
+| ----------------------- | --------------------- |
+| `decodeJsonString`      | `readJsonString`      |
+| `decodeJsonMatching`    | `readJsonMatching`    |
+| `decodeJsonInteger`     | `readJsonInteger`     |
 | `decodeJsonIntegerText` | `readJsonIntegerText` |
-| `decodeJsonFloat` | `readJsonFloat` |
-| `decodeJsonBoolean` | `readJsonBoolean` |
-| `encodeJsonFloat` | `floatToJson` |
+| `decodeJsonFloat`       | `readJsonFloat`       |
+| `decodeJsonBoolean`     | `readJsonBoolean`     |
+| `encodeJsonFloat`       | `floatToJson`         |
 
 They take the same arguments. `ToCanonicalForm` and `canonicalFormOf` are removed; a data type's `read` (`data-types-own-parameter-limits`) does their work.
 
@@ -1174,13 +1189,13 @@ They take the same arguments. `ToCanonicalForm` and `canonicalFormOf` are remove
 
 The text a contract stores for a value is its stored form, and the helpers that read or write it now say so. They are exported from `@prisma/orm-family-sql/contract/data-type-support` and `@prisma/orm-family-sql/contract/sql-expression` as before. Rename each use:
 
-| Before | After |
-| --- | --- |
-| `canonicalDateTime` | `dateTimeStoredText` |
+| Before                     | After                       |
+| -------------------------- | --------------------------- |
+| `canonicalDateTime`        | `dateTimeStoredText`        |
 | `CanonicalDateTimeOptions` | `DateTimeStoredTextOptions` |
-| `canonicalNumeralText` | `storedNumeralText` |
-| `sqlTextFromCanonical` | `sqlTextFromStored` |
-| `canonicalSqlText` | `storedSqlText` |
+| `canonicalNumeralText`     | `storedNumeralText`         |
+| `sqlTextFromCanonical`     | `sqlTextFromStored`         |
+| `canonicalSqlText`         | `storedSqlText`             |
 
 They take the same arguments and return the same values. Prisma 8.0 no longer publishes `storedNumeralText`. Read a number's stored text with `createNumberClassifier` from `@prisma/orm-framework/components/codec`, the classifier each target's plain-number entry is built with, so the text cannot drift from what the targets store. Its `value` is a `JsonValue`, so check that it is a string; like the removed helper, return text that is not a number as it was:
 
@@ -1188,7 +1203,11 @@ They take the same arguments and return the same values. Prisma 8.0 no longer pu
 import { createNumberClassifier, dataTypeId } from '@prisma/orm-framework/components/codec';
 
 const numeral = { type: dataTypeId('my-extension/numeral'), form: 'text' } as const;
-const classifyNumeral = createNumberClassifier({ integers: [], largerWhole: numeral, fraction: numeral });
+const classifyNumeral = createNumberClassifier({
+  integers: [],
+  largerWhole: numeral,
+  fraction: numeral,
+});
 
 function isNumeralText(text: string): boolean {
   return classifyNumeral(text) !== undefined;
@@ -1246,12 +1265,12 @@ import { postgresCodec } from '@prisma/orm-postgres/target/codec-descriptor';
 
 export const myCharDescriptor = postgresCodec(myCharTemplate, {
   dataType: pgChar,
-  jsonProjection: (expression) => expression,
+  jsonProjection: expression => expression,
   factory: (descriptor, params) => () => new MyCharCodec(descriptor, params.length),
 });
 export const myTextDescriptor = postgresCodec(myTextTemplate, {
   dataType: pgText,
-  jsonProjection: (expression) => expression,
+  jsonProjection: expression => expression,
 });
 
 // after
@@ -1259,12 +1278,12 @@ import { postgresCodec } from '@prisma/orm-postgres/target/codec-descriptor';
 
 export const myCharDescriptor = postgresCodec(myCharTemplate, {
   dataType: pgChar,
-  jsonProjection: (expression) => expression,
+  jsonProjection: expression => expression,
   factory: (descriptor, dataType, params) => () => new MyCharCodec(descriptor, dataType, params),
 });
 export const myTextDescriptor = postgresCodec(myTextTemplate, {
   dataType: pgText,
-  jsonProjection: (expression) => expression,
+  jsonProjection: expression => expression,
   factory: (descriptor, dataType) => () => new MyTextCodec(descriptor, dataType),
 });
 ```
@@ -1283,7 +1302,7 @@ export class MyTextTemplate extends CodecDescriptorTemplateImpl<void> {
 }
 export const myTextDescriptor = postgresCodec(myTextTemplate, {
   dataType: pgText,
-  jsonProjection: (expression) => expression,
+  jsonProjection: expression => expression,
 });
 
 // after: the template renders nothing, and the target passes the renderer
@@ -1293,7 +1312,7 @@ export class MyTextTemplate extends CodecDescriptorTemplateImpl<void> {
 export const myTextDescriptor = postgresCodec(myTextTemplate, {
   dataType: pgText,
   renderValueLiteral: renderTsLiteral,
-  jsonProjection: (expression) => expression,
+  jsonProjection: expression => expression,
   factory: (descriptor, dataType) => () => new MyTextCodec(descriptor, dataType),
 });
 ```
@@ -1347,12 +1366,22 @@ function storageTypeOf(codecId: string, lookups: TypeLookups) {}
 ```ts
 // Before
 const { nativeType, many, resolvedNativeType } = introspectedNativeType({
-  formattedType, dataType: row.data_type, udtName, characterMaximumLength, numericPrecision, numericScale,
+  formattedType,
+  dataType: row.data_type,
+  udtName,
+  characterMaximumLength,
+  numericPrecision,
+  numericScale,
 });
 
 // After
 const { typeText, many } = introspectedTypeText({
-  formattedType, informationSchemaType: row.data_type, udtName, characterMaximumLength, numericPrecision, numericScale,
+  formattedType,
+  informationSchemaType: row.data_type,
+  udtName,
+  characterMaximumLength,
+  numericPrecision,
+  numericScale,
 });
 ```
 
@@ -1387,6 +1416,7 @@ A resolver reads the column's `many` or `typeText` instead of a type name, and r
 ```ts
 // Before
 import type { DefaultResolver } from '@prisma/orm-family-sql/family/control';
+
 import { parsePostgresDefault } from '@prisma/orm-postgres/target/default-normalizer';
 
 const resolve: DefaultResolver = (def, resolvedNativeType) =>
@@ -1394,6 +1424,7 @@ const resolve: DefaultResolver = (def, resolvedNativeType) =>
 
 // After
 import type { DefaultResolver } from '@prisma/orm-family-sql/family/control';
+
 import { readPostgresDefault } from '@prisma/orm-postgres/target/default-normalizer';
 
 const resolve: DefaultResolver = (def, column) => {
@@ -1415,7 +1446,7 @@ import { PostgresControlAdapter } from '@prisma/orm-postgres/adapter/control';
 
 const adapter = new PostgresControlAdapter(
   createPostgresBuiltinCodecLookup(),
-  createPostgresBuiltinDataTypeLookup(),
+  createPostgresBuiltinDataTypeLookup()
 );
 
 // After
@@ -1425,7 +1456,7 @@ import { postgresDataTypes } from '@prisma/orm-postgres/target/data-types';
 const adapter = new PostgresControlAdapter(
   createPostgresBuiltinCodecLookup(),
   createPostgresBuiltinDataTypeLookup(),
-  postgresDataTypes,
+  postgresDataTypes
 );
 ```
 
@@ -1542,7 +1573,14 @@ Rename the call and pass the type constructors and field presets as `helpers`:
 
 ```ts
 // Before
-enforceDataTypeInvariants({ lookup, declaredTypes, codecs, authoringEntries, constructors, codecDescriptorFor });
+enforceDataTypeInvariants({
+  lookup,
+  declaredTypes,
+  codecs,
+  authoringEntries,
+  constructors,
+  codecDescriptorFor,
+});
 
 // After
 enforceHelperCodecInvariants({ lookup, helpers, codecDescriptorFor });
@@ -1638,14 +1676,14 @@ generatorFunctions: [
 ```ts
 // Before
 const arms = [...defaultFunctionRegistry.entries()].map(([name, entry]) =>
-  funcCall(name, entry.signature as FuncCallSig),
+  funcCall(name, entry.signature as FuncCallSig)
 );
 
 // After
 import { defaultFunctionCall } from '@prisma/orm-family-sql/contract-psl/attribute-specs';
 
 const arms = [...defaultFunctionRegistry.entries()].map(([name, entry]) =>
-  defaultFunctionCall(name, entry, dataTypes),
+  defaultFunctionCall(name, entry, dataTypes)
 );
 ```
 
@@ -1673,7 +1711,10 @@ const binding: GeneratorFunctionBinding = {
   generatorIds: ['slugid'],
   resolve: ({ field }) =>
     field.length !== undefined && field.length < 22
-      ? { ok: false, message: `slugid() writes 22 characters, which does not fit a column of ${field.length} characters.` }
+      ? {
+          ok: false,
+          message: `slugid() writes 22 characters, which does not fit a column of ${field.length} characters.`,
+        }
       : { ok: true, generator: { kind: 'generator', id: 'slugid' } },
   printArguments: () => ({ args: {}, text: '' }),
 };
@@ -1739,11 +1780,25 @@ Code written against 8.0.0-rc.18 never had `fieldTypesExpression`, so there is n
 ```ts
 type FieldTypeOverrides = {
   readonly public: {
-    readonly models: { readonly User: { readonly role: { readonly output: 'admin' | 'user'; readonly input: 'admin' | 'user' } } };
-    readonly valueObjects: { readonly Address: { readonly kind: { readonly output: 'home' | 'work'; readonly input: 'home' | 'work' } } };
+    readonly models: {
+      readonly User: {
+        readonly role: { readonly output: 'admin' | 'user'; readonly input: 'admin' | 'user' };
+      };
+    };
+    readonly valueObjects: {
+      readonly Address: {
+        readonly kind: { readonly output: 'home' | 'work'; readonly input: 'home' | 'work' };
+      };
+    };
   };
 };
-export type FieldOutputTypes = FieldTypesFromDomain<ContractBase['domain']['namespaces'], CodecTypes, ParameterizedOutputTypeFunctions, FieldTypeOverrides, 'output'>;
+export type FieldOutputTypes = FieldTypesFromDomain<
+  ContractBase['domain']['namespaces'],
+  CodecTypes,
+  ParameterizedOutputTypeFunctions,
+  FieldTypeOverrides,
+  'output'
+>;
 ```
 
 ### `field-types-generic-moved`
@@ -1884,11 +1939,10 @@ const hasId = ownDocumentIdFieldOf(model) !== undefined;
 ### `mongo-validator-derivation-moves-to-mongo-contract`
 
 ```ts
-// before
-import type { FieldValueSets } from '@prisma/orm-family-mongo/contract-psl';
-
 // after
 import type { FieldValueSets } from '@prisma/orm-family-mongo/contract';
+// before
+import type { FieldValueSets } from '@prisma/orm-family-mongo/contract-psl';
 ```
 
 Through the public package, import from `@prisma/orm-family-mongo/contract` instead of `@prisma/orm-family-mongo/contract-psl`.
@@ -1905,11 +1959,14 @@ const validator = deriveJsonSchema(
   ns.models['Account'].fields,
   { codecLookup, dataTypeLookup },
   ns.valueObjects,
-  valueSets,
+  valueSets
 );
 
 // after
-import { collectionControlPoliciesOf, deriveCollectionValidators } from '@prisma/orm-family-mongo/contract';
+import {
+  collectionControlPoliciesOf,
+  deriveCollectionValidators,
+} from '@prisma/orm-family-mongo/contract';
 
 const validator = deriveCollectionValidators({
   models: ns.models,
@@ -2084,9 +2141,18 @@ A MongoDB contract now records each field's stored name in `model.storage.fields
 
 ```typescript
 // before
-this.setDefault({ schema: 'public', table: 'user', column: col('role', 'text', { default: lit('member'), codecRef: { codecId: 'pg/text@1' } }), operationClass: 'widening' })
+this.setDefault({
+  schema: 'public',
+  table: 'user',
+  column: col('role', 'text', { default: lit('member'), codecRef: { codecId: 'pg/text@1' } }),
+  operationClass: 'widening',
+});
 // after
-this.setDefault({ schema: 'public', table: 'user', column: col('role', 'text', { default: lit('member'), codecRef: { codecId: 'pg/text@1' } }) })
+this.setDefault({
+  schema: 'public',
+  table: 'user',
+  column: col('role', 'text', { default: lit('member'), codecRef: { codecId: 'pg/text@1' } }),
+});
 ```
 
 `node migration.ts` does not check types, so a file that still passes `operationClass` runs and ignores it. An applied migration needs nothing: `prisma db migrate` applies `ops.json`.
@@ -2185,13 +2251,13 @@ A failure of these three operations is a `CliStructuredError`, so `DbInitFailure
 
 The failure's fields change too:
 
-| Before | After |
-| --- | --- |
-| `failure.summary` | `failure.message` |
-| `failure.code === 'PLANNING_FAILED'`, `failure.conflicts` | `failure.code === 'MIGRATION.PLANNING_FAILED'`, `failure.meta.conflicts` |
-| `failure.warnings` on a failed `dbInit` or `dbUpdate`, and `value.warnings` on a successful one | the `onPlannerWarnings(warnings)` option, called once per run when planning raised warnings, whether the apply then succeeds or fails |
-| `failure.rowsWithoutValue`, `failure.failedTypeChange` | the runner's facts in `failure.meta`: `rowsWithoutValue` and `failedTypeChange`, and `schemaIssues` and `failedCheck` when the runner found them. A field in them is a subject object, not text such as `"User.age"` |
-| `failure.failedMigration`, `failure.databaseStorageHash` | removed; the advice in `failure.fix` names the migration directory and the `--from` hash |
+| Before                                                                                          | After                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `failure.summary`                                                                               | `failure.message`                                                                                                                                                                                                    |
+| `failure.code === 'PLANNING_FAILED'`, `failure.conflicts`                                       | `failure.code === 'MIGRATION.PLANNING_FAILED'`, `failure.meta.conflicts`                                                                                                                                             |
+| `failure.warnings` on a failed `dbInit` or `dbUpdate`, and `value.warnings` on a successful one | the `onPlannerWarnings(warnings)` option, called once per run when planning raised warnings, whether the apply then succeeds or fails                                                                                |
+| `failure.rowsWithoutValue`, `failure.failedTypeChange`                                          | the runner's facts in `failure.meta`: `rowsWithoutValue` and `failedTypeChange`, and `schemaIssues` and `failedCheck` when the runner found them. A field in them is a subject object, not text such as `"User.age"` |
+| `failure.failedMigration`, `failure.databaseStorageHash`                                        | removed; the advice in `failure.fix` names the migration directory and the `--from` hash                                                                                                                             |
 
 In `--json` output, `db init` and `db update` print the planner's warnings of a failed apply as `warn` messages before the error, instead of in the error's `meta.plannerWarnings`.
 
@@ -2201,7 +2267,10 @@ In `--json` output, `db init` and `db update` print the planner's warnings of a 
 
 ```ts
 // Before
-if (error.code === 'MIGRATION.RUNNER_FAILED' && error.meta.runnerErrorCode === 'MIGRATION.SCHEMA_VERIFY_FAILED') {
+if (
+  error.code === 'MIGRATION.RUNNER_FAILED' &&
+  error.meta.runnerErrorCode === 'MIGRATION.SCHEMA_VERIFY_FAILED'
+) {
   report(error.meta.issues);
 }
 
@@ -2215,10 +2284,10 @@ A check that matched `MIGRATION.RUNNER_FAILED` alone, meaning "the apply failed"
 
 Read the facts from these `meta` keys:
 
-| Before | After |
-| --- | --- |
-| `meta.issues` | `meta.schemaIssues` |
+| Before                                                                     | After                                                                                    |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `meta.issues`                                                              | `meta.schemaIssues`                                                                      |
 | `meta.operationId`, `meta.phase`, `meta.stepDescription` of a failed check | `meta.failedCheck.operationId`, `meta.failedCheck.phase`, `meta.failedCheck.description` |
-| `meta.runnerErrorCode` | `code` |
+| `meta.runnerErrorCode`                                                     | `code`                                                                                   |
 
 `meta.failingSpace` is unchanged. `MIGRATION.PATH_UNREACHABLE` for a database with no marker now has `'empty'`, the empty contract's hash, in `meta.fromHash`, where it had `'<empty>'`. A failure also carries `meta.failedTypeChange` and `meta.rowsWithoutValue` when the runner found them.

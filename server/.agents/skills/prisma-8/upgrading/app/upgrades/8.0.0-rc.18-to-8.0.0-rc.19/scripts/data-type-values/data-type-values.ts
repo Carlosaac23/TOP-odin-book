@@ -168,17 +168,17 @@ function isDefaultValue(value: Json): boolean {
 function isPreservedEmpty(path: readonly string[], key: string): boolean {
   if (key === 'nullable') return true;
   if (key === 'elementNullable' && path.at(-2) === 'many') return true;
-  if (FRAMEWORK_PRESERVED_EMPTY.some((pattern) => matchesPath(path, pattern))) return true;
+  if (FRAMEWORK_PRESERVED_EMPTY.some(pattern => matchesPath(path, pattern))) return true;
   if (
     path.length >= COLUMN_DEFAULT_VALUE.length &&
     matchesPath(path.slice(0, COLUMN_DEFAULT_VALUE.length), COLUMN_DEFAULT_VALUE)
   )
     return true;
-  return SQL_PRESERVED_EMPTY.some((pattern) => matchesPath(path, pattern));
+  return SQL_PRESERVED_EMPTY.some(pattern => matchesPath(path, pattern));
 }
 
 function omitDefaults(value: Json, path: readonly string[]): Json {
-  if (Array.isArray(value)) return value.map((item) => omitDefaults(item, path));
+  if (Array.isArray(value)) return value.map(item => omitDefaults(item, path));
   if (!isRecord(value)) return value;
   const result: JsonRecord = {};
   for (const [key, child] of Object.entries(value)) {
@@ -336,10 +336,10 @@ function listFiles(root: string): ProjectFiles {
     if (visited.has(realDir)) return;
     visited.add(realDir);
     const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-      compareCodeUnits(a.name, b.name),
+      compareCodeUnits(a.name, b.name)
     );
     const inMigrationPackage = entries.some(
-      (entry) => entry.name === 'migration.json' && isFileEntry(dir, entry),
+      entry => entry.name === 'migration.json' && isFileEntry(dir, entry)
     );
     for (const entry of entries) {
       const path = join(dir, entry.name);
@@ -362,7 +362,7 @@ function listFiles(root: string): ProjectFiles {
   visit(root);
   const files = [...found.values()];
   const named = (test: (file: FoundFile, name: string) => boolean): string[] =>
-    files.filter((file) => test(file, basename(file.path))).map((file) => file.path);
+    files.filter(file => test(file, basename(file.path))).map(file => file.path);
   return {
     json: named((_file, name) => name.endsWith('.json')),
     migrationJson: named((_file, name) => name === 'migration.json'),
@@ -392,12 +392,12 @@ function mapEntries(
   value: Json,
   path: readonly string[],
   patterns: readonly (readonly PathSegment[])[],
-  rewrite: (entry: JsonRecord, path: readonly string[]) => JsonRecord,
+  rewrite: (entry: JsonRecord, path: readonly string[]) => JsonRecord
 ): Json {
   if (!isRecord(value)) return value;
-  if (patterns.some((pattern) => matchesPath(path, pattern))) return rewrite(value, path);
+  if (patterns.some(pattern => matchesPath(path, pattern))) return rewrite(value, path);
   const leadsToEntry = patterns.some(
-    (pattern) => path.length < pattern.length && matchesPath(path, pattern.slice(0, path.length)),
+    pattern => path.length < pattern.length && matchesPath(path, pattern.slice(0, path.length))
   );
   return leadsToEntry
     ? mapRecord(value, (key, child) => mapEntries(child, [...path, key], patterns, rewrite))
@@ -407,7 +407,7 @@ function mapEntries(
 function mapContractEntries(
   contract: JsonRecord,
   patterns: readonly (readonly PathSegment[])[],
-  rewrite: (entry: JsonRecord, path: readonly string[]) => JsonRecord,
+  rewrite: (entry: JsonRecord, path: readonly string[]) => JsonRecord
 ): JsonRecord {
   const result: JsonRecord = {};
   for (const [key, child] of Object.entries(contract))
@@ -461,7 +461,7 @@ function scanBlocks(text: string): Block[] {
     if (char === '{') {
       const key =
         /(?:readonly\s+)?([\p{ID_Start}_$][\p{ID_Continue}$]*|'[^']*'|"[^"]*")\s*\??\s*:\s*$/u.exec(
-          text.slice(Math.max(0, index - 200), index),
+          text.slice(Math.max(0, index - 200), index)
         );
       const block: Block = {
         start: index,
@@ -500,7 +500,7 @@ function isStorageTypeBlock(blocks: readonly Block[], block: Block): boolean {
   const types = block.parent;
   return (
     types?.label === 'types' &&
-    blocks.some((other) => other.parent === types.parent && other.label === 'namespaces')
+    blocks.some(other => other.parent === types.parent && other.label === 'namespaces')
   );
 }
 
@@ -544,7 +544,7 @@ function memberOf(
   text: string,
   blocks: readonly Block[],
   block: Block,
-  name: string,
+  name: string
 ): string | undefined {
   const pattern = new RegExp(`readonly ${name}: (['"])((?:\\\\.|(?!\\1).)*)\\1`, 'g');
   for (const member of text.slice(block.start, block.end).matchAll(pattern)) {
@@ -653,7 +653,7 @@ function summary(
   contractsFound: number,
   files: number,
   directories: number,
-  hashes: ReadonlyMap<string, string>,
+  hashes: ReadonlyMap<string, string>
 ): readonly string[] {
   if (contractsFound === 0) return [`No SQLite contract was found under ${root}; nothing changed.`];
   if (files === 0 && directories === 0)
@@ -716,19 +716,19 @@ function rewriteDatetimeEnums(contract: JsonRecord): Rewrite {
                     return enumType;
                   datetimeEnums.add(enumKey(namespaceId, name));
                   const values = rewritten(
-                    members.map((member) => (isRecord(member) ? (member['value'] ?? null) : null)),
+                    members.map(member => (isRecord(member) ? (member['value'] ?? null) : null))
                   );
                   return {
                     ...enumType,
                     members: members.map((member, index) =>
                       isRecord(member) && member['value'] !== undefined
                         ? { ...member, value: values[index] ?? null }
-                        : member,
+                        : member
                     ),
                   };
-                }),
-          ),
-        ),
+                })
+          )
+        )
   );
 
   const storage = contract['storage'];
@@ -771,10 +771,10 @@ function rewriteDatetimeEnums(contract: JsonRecord): Rewrite {
                         )
                           return valueSet;
                         return { ...valueSet, values: rewritten(values) };
-                      }),
-                ),
-          ),
-        ),
+                      })
+                )
+          )
+        )
   );
 
   return {
@@ -846,7 +846,7 @@ function datetimeEdits(text: string, start: number, end: number): Edit[] {
 function rewriteDts(
   text: string,
   datetimeEnums: ReadonlySet<string>,
-  hashes: ReadonlyMap<string, string>,
+  hashes: ReadonlyMap<string, string>
 ): string {
   const blocks = scanBlocks(text);
   const edits: Edit[] = [];
@@ -931,8 +931,8 @@ interface ContractPlan {
 const JSON_FILES_THAT_MUST_PARSE = new Set(['contract.json', 'migration.json']);
 
 function parseRoot(args: readonly string[]): { readonly root: string; readonly errors: string[] } {
-  const errors = args.filter((arg) => arg.startsWith('-')).map((arg) => `${arg}: unknown option`);
-  const positional = args.filter((arg) => !arg.startsWith('-'));
+  const errors = args.filter(arg => arg.startsWith('-')).map(arg => `${arg}: unknown option`);
+  const positional = args.filter(arg => !arg.startsWith('-'));
   if (positional.length > 1) errors.push(`expected one project root, got ${positional.length}`);
   const root = resolve(positional[0] ?? process.cwd());
   if (errors.length === 0 && !isDirectory(root)) errors.push(`${root}: not a directory`);
@@ -1083,7 +1083,7 @@ function main({
     const text = readFileSync(path, 'utf8');
     const next = text.replace(
       /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g,
-      (hash: string) => hashes.get(hash) ?? hash,
+      (hash: string) => hashes.get(hash) ?? hash
     );
     if (next !== text) referenceWrites.set(path, next);
   }
@@ -1104,7 +1104,7 @@ function main({
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(
-      `${message}; the upgrade stopped partway, run the script again to finish it\n`,
+      `${message}; the upgrade stopped partway, run the script again to finish it\n`
     );
     return 1;
   }

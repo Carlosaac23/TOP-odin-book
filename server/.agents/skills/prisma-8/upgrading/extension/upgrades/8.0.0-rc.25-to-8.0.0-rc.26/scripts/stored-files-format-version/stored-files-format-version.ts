@@ -69,7 +69,7 @@ function isRecord(value: unknown): value is JsonRecord {
 }
 
 function isStringArray(value: unknown): boolean {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+  return Array.isArray(value) && value.every(item => typeof item === 'string');
 }
 
 function compareCodeUnits(a: string, b: string): number {
@@ -142,7 +142,7 @@ function separatorBefore(text: string, layout: ObjectLayout, index: number): str
 
 function withoutMember(text: string, key: string): string {
   const { members } = objectLayout(text);
-  const index = members.findIndex((member) => member.key === key);
+  const index = members.findIndex(member => member.key === key);
   const member = members[index];
   if (member === undefined) return text;
   const next = members[index + 1];
@@ -165,10 +165,10 @@ function withFormatVersion(text: string, placement: 'first' | 'sorted-when-sorte
   const { members } = layout;
   const first = members[0];
   if (first === undefined) return text;
-  const keys = members.map((member) => member.key);
+  const keys = members.map(member => member.key);
   const position =
     placement === 'sorted-when-sorted' && keysAreSorted(keys)
-      ? keys.filter((key) => compareCodeUnits(key, 'formatVersion') < 0).length
+      ? keys.filter(key => compareCodeUnits(key, 'formatVersion') < 0).length
       : 0;
   const colon = text.slice(first.keyEnd, first.valueStart);
   const entry = `"formatVersion"${colon}1`;
@@ -183,7 +183,7 @@ function withFormatVersion(text: string, placement: 'first' | 'sorted-when-sorte
 function sameMembersBesidesVersion(
   original: JsonRecord,
   rewritten: Json,
-  dropped: readonly string[],
+  dropped: readonly string[]
 ): boolean {
   if (!isRecord(rewritten) || rewritten['formatVersion'] !== 1 || 'schemaVersion' in rewritten)
     return false;
@@ -194,7 +194,7 @@ function sameMembersBesidesVersion(
 }
 
 function quotedList(keys: readonly string[]): string {
-  return keys.map((key) => JSON.stringify(key)).join(', ');
+  return keys.map(key => JSON.stringify(key)).join(', ');
 }
 
 function isContract(value: JsonRecord): boolean {
@@ -209,7 +209,7 @@ function migrationFieldHolds(field: string, value: Json): boolean {
 
 /** What keeps `value` from being a `migration.json` that a release of Prisma read, or undefined when nothing does. */
 function migrationMetadataProblem(value: JsonRecord): string | undefined {
-  const unknown = Object.keys(value).filter((key) => !MIGRATION_KEYS.has(key));
+  const unknown = Object.keys(value).filter(key => !MIGRATION_KEYS.has(key));
   if (unknown.length > 0) {
     const fields = unknown.length === 1 ? 'the field' : 'the fields';
     const them = unknown.length === 1 ? 'the field' : 'them';
@@ -254,7 +254,7 @@ function hasSubdirectory(dir: string, holds: (path: string, name: string) => boo
   const entries = listDirectory(dir);
   return (
     typeof entries !== 'string' &&
-    entries.some((entry) => {
+    entries.some(entry => {
       const path = join(dir, entry.name);
       return isDirectory(path) && holds(path, entry.name);
     })
@@ -264,7 +264,7 @@ function hasSubdirectory(dir: string, holds: (path: string, name: string) => boo
 function isSnapshotStore(dir: string): boolean {
   return hasSubdirectory(
     dir,
-    (path, name) => STORAGE_HASH.test(name) && existsSync(join(path, 'contract.json')),
+    (path, name) => STORAGE_HASH.test(name) && existsSync(join(path, 'contract.json'))
   );
 }
 
@@ -318,7 +318,7 @@ type Rewrite =
 function rewriteRef(text: string, value: JsonRecord): Rewrite {
   const problem = refProblem(value);
   if (problem !== undefined) return { kind: 'problem', reason: problem };
-  const dropped = Object.keys(value).filter((key) => !REF_KEYS.has(key));
+  const dropped = Object.keys(value).filter(key => !REF_KEYS.has(key));
   const kept = dropped.reduce((current, key) => withoutMember(current, key), text);
   return { kind: 'rewritten', text: withFormatVersion(kept, 'first'), dropped };
 }
@@ -448,7 +448,7 @@ function errorText(error: unknown): string {
 function listDirectory(dir: string): Dirent[] | string {
   try {
     return readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
-      compareCodeUnits(a.name, b.name),
+      compareCodeUnits(a.name, b.name)
     );
   } catch (error) {
     return errorText(error);
@@ -466,19 +466,19 @@ function gitIgnores(root: string): (path: string) => boolean {
   const listed = spawnSync(
     'git',
     ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
-    { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 30 },
+    { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 30 }
   );
   if (listed.status !== 0) return () => false;
   const ignored = new Set(
     listed.stdout
       .split('\0')
-      .filter((path) => path !== '')
-      .map((path) => path.replace(/\/$/, '')),
+      .filter(path => path !== '')
+      .map(path => path.replace(/\/$/, ''))
   );
   if (ignored.has('.')) return () => false;
   const bases = [root, realpathSync(root)];
-  return (path) =>
-    bases.some((base) => ignored.has(relative(base, path).split(sep).join('/'))) &&
+  return path =>
+    bases.some(base => ignored.has(relative(base, path).split(sep).join('/'))) &&
     !isInMigrationsFolder(bases, path);
 }
 
@@ -501,7 +501,7 @@ function holdsRef(dir: string): boolean {
   const entries = listDirectory(refs);
   return (
     typeof entries !== 'string' &&
-    entries.some((entry) => entry.isFile() && readsAsRef(join(refs, entry.name)))
+    entries.some(entry => entry.isFile() && readsAsRef(join(refs, entry.name)))
   );
 }
 
@@ -528,7 +528,7 @@ function isInMigrationsFolder(bases: readonly string[], path: string): boolean {
 function isReached(realRoot: string, target: string): boolean {
   const names = relative(realRoot, target).split(sep);
   return names.every(
-    (name, index) => isWalked(name) && !ignoredByGit(join(realRoot, ...names.slice(0, index + 1))),
+    (name, index) => isWalked(name) && !ignoredByGit(join(realRoot, ...names.slice(0, index + 1)))
   );
 }
 
@@ -556,7 +556,7 @@ function handleLink(root: string, path: string, name: string, outcome: Outcome):
   if (inside && reached) {
     if (readsAlike(root, path, realRoot, target, name)) return;
     outcome.problems.push(
-      `${shown}: is a symbolic link to ${targetShown}, where the script does not handle what it holds as it would at the link, such as a ref file it finds only in a refs folder; the script does not follow links. Replace the link with what it points to`,
+      `${shown}: is a symbolic link to ${targetShown}, where the script does not handle what it holds as it would at the link, such as a ref file it finds only in a refs folder; the script does not follow links. Replace the link with what it points to`
     );
     return;
   }
@@ -574,7 +574,7 @@ function handleLink(root: string, path: string, name: string, outcome: Outcome):
       ? `${shown}: is a symbolic link to ${targetShown}, which the script skips, and which holds stored files the script would change or report; the script does not follow links. Replace the link with what it points to, or move ${targetShown} where the script walks`
       : isDirectory
         ? `${shown}: is a symbolic link to ${targetShown}, a folder outside the project that holds stored files the script would change or report; the script does not follow links. Run it on ${targetShown} as well`
-        : `${shown}: is a symbolic link to ${targetShown}, a file outside the project that the script would change or report; the script does not follow links. Replace the link with the file, or add the format version to ${targetShown} by hand`,
+        : `${shown}: is a symbolic link to ${targetShown}, a file outside the project that the script would change or report; the script does not follow links. Replace the link with the file, or add the format version to ${targetShown} by hand`
   );
 }
 
@@ -584,7 +584,7 @@ function readsAlike(
   path: string,
   realRoot: string,
   target: string,
-  name: string,
+  name: string
 ): boolean {
   const atLink = emptyOutcome();
   const atTarget = emptyOutcome();
@@ -599,7 +599,7 @@ function readsAlike(
   const linkShown = relative(root, path);
   const targetShown = relative(realRoot, target);
   const seen = (outcome: Outcome, prefix: string) =>
-    [...outcome.changed, ...outcome.problems].map((line) => line.slice(prefix.length));
+    [...outcome.changed, ...outcome.problems].map(line => line.slice(prefix.length));
   return JSON.stringify(seen(atLink, linkShown)) === JSON.stringify(seen(atTarget, targetShown));
 }
 
@@ -626,7 +626,7 @@ function visit(root: string, dir: string, outcome: Outcome, walk: Walk): void {
 }
 
 function main(args: readonly string[]): number {
-  if (args.length > 1 || args.some((arg) => arg.startsWith('-'))) {
+  if (args.length > 1 || args.some(arg => arg.startsWith('-'))) {
     process.stderr.write('Usage: node stored-files-format-version.ts [project-root]\n');
     return 1;
   }
@@ -640,7 +640,7 @@ function main(args: readonly string[]): number {
   visit(root, root, check, 'check');
   if (check.problems.length > 0) {
     process.stderr.write(
-      `Changed no file, because:\n${check.problems.map((problem) => `  ${problem}\n`).join('')}`,
+      `Changed no file, because:\n${check.problems.map(problem => `  ${problem}\n`).join('')}`
     );
     return 1;
   }
@@ -649,7 +649,7 @@ function main(args: readonly string[]): number {
   if (outcome.changed.length > 0) {
     const files = outcome.changed.length === 1 ? 'file' : 'files';
     process.stdout.write(
-      `Added the format version to ${outcome.changed.length} ${files}:\n${outcome.changed.map((path) => `  ${path}\n`).join('')}`,
+      `Added the format version to ${outcome.changed.length} ${files}:\n${outcome.changed.map(path => `  ${path}\n`).join('')}`
     );
   } else if (outcome.problems.length === 0) {
     process.stdout.write('Every stored file already has a format version; nothing changed.\n');
@@ -658,12 +658,12 @@ function main(args: readonly string[]): number {
   }
   if (outcome.dropped.length > 0) {
     process.stdout.write(
-      `Removed the fields a ref file does not have, which earlier releases ignored and dropped when they wrote the ref again:\n${outcome.dropped.map((line) => `  ${line}\n`).join('')}`,
+      `Removed the fields a ref file does not have, which earlier releases ignored and dropped when they wrote the ref again:\n${outcome.dropped.map(line => `  ${line}\n`).join('')}`
     );
   }
   if (outcome.problems.length === 0) return 0;
   process.stderr.write(
-    `Left unchanged:\n${outcome.problems.map((problem) => `  ${problem}\n`).join('')}`,
+    `Left unchanged:\n${outcome.problems.map(problem => `  ${problem}\n`).join('')}`
   );
   return 1;
 }

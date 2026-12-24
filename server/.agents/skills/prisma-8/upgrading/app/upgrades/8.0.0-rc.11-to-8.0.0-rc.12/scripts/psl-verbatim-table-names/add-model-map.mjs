@@ -180,7 +180,7 @@ export function addModelMapsWithReport(source) {
     }
     const body = [start.inlineBody, ...lines.slice(start.bodyStart, close)];
     out.push(...lines.slice(i, close));
-    if (!body.some((line) => MAP_ATTRIBUTE.test(line) || BASE_ATTRIBUTE.test(line))) {
+    if (!body.some(line => MAP_ATTRIBUTE.test(line) || BASE_ATTRIBUTE.test(line))) {
       const indent = bodyIndent(lines, start.bodyStart, close, start.indent);
       out.push(`${indent}@@map("${lowerFirst(start.modelName)}")${newline}`);
       mapped.push(start.modelName);
@@ -202,7 +202,7 @@ async function expandPatterns(patterns) {
   const files = new Set();
   for (const pattern of patterns) {
     for await (const match of glob(pattern, {
-      exclude: (path) => SKIPPED_DIRECTORIES.test(`${path}/`),
+      exclude: path => SKIPPED_DIRECTORIES.test(`${path}/`),
     })) {
       files.add(match);
     }
@@ -245,7 +245,7 @@ async function main() {
   }
   if (mappedCount > 0) {
     stdout.write(
-      `${mappedCount} model(s) mapped. Review the list: every one must be a model whose table or collection was created under the previous release's lowered-first-letter default. A schema written or inferred after upgrading must not be run through this codemod.\n`,
+      `${mappedCount} model(s) mapped. Review the list: every one must be a model whose table or collection was created under the previous release's lowered-first-letter default. A schema written or inferred after upgrading must not be run through this codemod.\n`
     );
   }
   if (failed) exit(1);

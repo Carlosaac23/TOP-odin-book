@@ -1,6 +1,6 @@
 ---
-from: "8.0.0-rc.26"
-to: "8.0.0-rc.27"
+from: '8.0.0-rc.26'
+to: '8.0.0-rc.27'
 changes:
   - id: app-snapshot-gets-emitted-profile
     summary: |
@@ -9,21 +9,21 @@ changes:
     summary: |
       `BooleanCodecType` takes the contract's codec types, as `BooleanCodecType<CodecTypes>`; a use without type arguments no longer compiles.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?<!\b(?:import|export)\s+(?:type\s+)?\{[^}]*)\bBooleanCodecType\b(?!\s*<)'
   - id: function-condition-takes-codec-types
     summary: |
       `FunctionCondition` from the ORM client takes the contract's codec types; a use without type arguments no longer compiles.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?<!\b(?:import|export)\s+(?:type\s+)?\{[^}]*)\bFunctionCondition\b(?!\s*<)'
   - id: condition-codec-on-mysql-and-sqlite
     summary: |
       Only for a MySQL, MariaDB or SQLite project: a PostgreSQL project changes nothing here, although the detection matches `pg/bool@1` in many of its files, such as the `contract.d.ts` of a contract with a boolean field, and its snapshots. On MySQL, MariaDB and SQLite a condition from `fns` is an expression of the target's boolean codec, `mysql/boolean@1` or `sqlite/boolean@1`, not `pg/bool@1`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - 'pg\/bool@1'
   - id: projected-condition-reads-as-boolean
@@ -33,7 +33,7 @@ changes:
     summary: |
       `createFunctions` and `createAggregateFunctions` are no longer published; a callback of the query builder receives the functions they built as its `fns` argument, and a callback of the ORM receives the ORM's functions, built from `createFunctions`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\bcreate(?:Aggregate)?Functions\b'
 ---

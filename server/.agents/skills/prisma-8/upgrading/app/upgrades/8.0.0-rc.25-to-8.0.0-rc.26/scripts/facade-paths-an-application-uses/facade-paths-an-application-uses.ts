@@ -621,7 +621,7 @@ function ownModuleImports(source: string): string {
     (whole, head: string, clause: string, quote: string, facade: Facade, subpath: string) => {
       const own = ownModuleOf(facade, subpath, clause);
       return own === undefined ? whole : `${head}${quote}@prisma/orm-${facade}/${own}${quote}`;
-    },
+    }
   );
 }
 
@@ -631,7 +631,7 @@ export function rewrite(source: string): string {
     (whole, quote: string, facade: Facade, subpath: string) => {
       const replacement = replacementOf(facade, subpath);
       return replacement === undefined ? whole : `${quote}${replacement}${quote}`;
-    },
+    }
   );
 }
 
@@ -643,18 +643,18 @@ function gitIgnores(root: string): (path: string) => boolean {
   const listed = spawnSync(
     'git',
     ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
-    { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 30 },
+    { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 30 }
   );
   if (listed.status !== 0) return () => false;
   const ignored = new Set(
     listed.stdout
       .split('\0')
-      .filter((path) => path !== '')
-      .map((path) => path.replace(/\/$/, '')),
+      .filter(path => path !== '')
+      .map(path => path.replace(/\/$/, ''))
   );
   if (ignored.has('.')) return () => false;
   const bases = [root, realpathSync(root)];
-  return (path) => bases.some((base) => ignored.has(relative(base, path).split(sep).join('/')));
+  return path => bases.some(base => ignored.has(relative(base, path).split(sep).join('/')));
 }
 
 function* sourceFiles(dir: string, ignored: (path: string) => boolean): Generator<string> {

@@ -1,4 +1,3 @@
-
 # Prisma 8 — Supabase
 
 > **Edit your data contract. Prisma handles the rest.**
@@ -12,8 +11,8 @@ This skill covers using Prisma 8 against a **Supabase** project end-to-end: comp
 - User wants per-request role binding (`asUser(jwt)`, `asAnon()`, `asServiceRole()`).
 - User wants a foreign key into `auth.users` (cross-space FK).
 - User wants to read Supabase-internal tables (`auth.*`, `storage.*`) as an admin.
-- User is on Supabase without this extension and connects as the `prisma` role of Supabase's Prisma guide → *Workflow — A custom `prisma` role*.
-- User mentions: *supabase, permission denied, RLS, row level security, policy, anon, authenticated, service_role, auth.users, auth.uid(), JWT, jwtSecret, jwksUrl, SUPABASE.JWT_INVALID, RoleBoundDb, session pooler*.
+- User is on Supabase without this extension and connects as the `prisma` role of Supabase's Prisma guide → _Workflow — A custom `prisma` role_.
+- User mentions: _supabase, permission denied, RLS, row level security, policy, anon, authenticated, service_role, auth.users, auth.uid(), JWT, jwtSecret, jwksUrl, SUPABASE.JWT_INVALID, RoleBoundDb, session pooler_.
 
 ## When Not to Use
 
@@ -26,21 +25,21 @@ This skill covers using Prisma 8 against a **Supabase** project end-to-end: comp
 
 - **The pack is an `external` contract space.** `@prisma/orm-extension-supabase/pack` ships a complete, introspection-generated contract of everything Supabase owns — the `auth` and `storage` schemas, their native enum types, and the platform roles (`anon`, `authenticated`, `service_role`) — all with control policy `external`. Composed via `extensions`, it means: the migration planner **emits no DDL** for those objects (Supabase manages them), and `db verify` **confirms they exist** in the live database. Your own tables stay `managed` as usual.
 - **Roles come from the pack; you never declare them.** RLS `roles = [authenticated]` identifiers resolve against the composed contract. Pointing the runtime at a non-Supabase Postgres fails verify with a `not-found` issue naming the missing role — the common "wrong database" misconfiguration surfaces before queries run.
-- **The runtime is role-first.** `supabase()` returns a `SupabaseDb` with **no top-level query surface** — there is no `db.sql` / `db.orm` until you bind a role. `await db.asUser(jwt)` / `db.asAnon()` / `db.asServiceRole()` each return a `RoleBoundDb` exposing `.sql`, `.orm`, `.raw`, `.prepare(...)`, `.query(plan)` (rows), `.execute(plan)` (affected count), `.enums`, `.nativeEnums`, and `.transaction(fn)`. This is deliberate: in a Supabase app there is no meaningful "no role" execution context, and defaulting to the connection's login role is a silent-RLS-bypass footgun. The one exception is the `.supabase` admin root on `asServiceRole()`, which runs as the login role on purpose (see *Admin reads*).
+- **The runtime is role-first.** `supabase()` returns a `SupabaseDb` with **no top-level query surface** — there is no `db.sql` / `db.orm` until you bind a role. `await db.asUser(jwt)` / `db.asAnon()` / `db.asServiceRole()` each return a `RoleBoundDb` exposing `.sql`, `.orm`, `.raw`, `.prepare(...)`, `.query(plan)` (rows), `.execute(plan)` (affected count), `.enums`, `.nativeEnums`, and `.transaction(fn)`. This is deliberate: in a Supabase app there is no meaningful "no role" execution context, and defaulting to the connection's login role is a silent-RLS-bypass footgun. The one exception is the `.supabase` admin root on `asServiceRole()`, which runs as the login role on purpose (see _Admin reads_).
 - **Role binding is below middleware and cannot leak.** Each role-bound query runs on a connection that had `set_config('role', …)` and `set_config('request.jwt.claims', …)` applied beneath the user-middleware chain, with `RESET ALL` on release. Postgres-side `auth.uid()` / `auth.jwt()` read those session vars — RLS enforcement is Postgres's job; the runtime's job is binding the context.
-- **RLS is enforced by policies *and* grants.** Policies filter *rows*; `GRANT` controls *table access*. Prisma 8 authors and migrates the policies; it does not author grants (see *What Prisma 8 doesn't do yet*). A role with policies but no `GRANT` gets a permission error, not filtered rows. New tables need an explicit `GRANT` (see *Workflow — Grants*).
-- **JWT validation is eager and configurable — current Supabase projects need `jwksUrl`.** `asUser(jwt)` verifies the token (via `jose`) *before* any connection is acquired: signature + expiry against `jwksUrl` (asymmetric signing keys — **the default on current Supabase projects**, which sign ES256) **xor** `jwtSecret` (the symmetric HS256 secret — legacy projects only). Both or neither → a structured error with code `SUPABASE.CONFIG_INVALID`. Bad tokens throw a structured error with code `SUPABASE.JWT_INVALID` and a typed `meta.reason` — including a mismatch between the token's algorithm and the configured key source (an ES256 token against a `jwtSecret` client names the problem and tells you to switch to `jwksUrl`). The Postgres role is derived from the token's `role` claim (defaults to `authenticated`). Note: `supabase status` still prints a `JWT_SECRET` even on projects that sign ES256 — its presence does not mean your project uses it.
-- **Admin access to `auth.*` / `storage.*` is a secondary root on `service_role` only.** `db.asServiceRole().supabase` exposes the pack's own contract (`.sql`, `.orm`, `.nativeEnums`, `.execute`). Its queries run as the role in your connection string (`postgres` with the project's own connection string), not as `service_role`: Supabase grants the `auth` tables to `postgres`, not to `service_role`. As `postgres` it needs no grants. `asUser` / `asAnon` have no `.supabase`, and the primary `asServiceRole().sql` / `.orm` stay scoped to *your* contract.
+- **RLS is enforced by policies _and_ grants.** Policies filter _rows_; `GRANT` controls _table access_. Prisma 8 authors and migrates the policies; it does not author grants (see _What Prisma 8 doesn't do yet_). A role with policies but no `GRANT` gets a permission error, not filtered rows. New tables need an explicit `GRANT` (see _Workflow — Grants_).
+- **JWT validation is eager and configurable — current Supabase projects need `jwksUrl`.** `asUser(jwt)` verifies the token (via `jose`) _before_ any connection is acquired: signature + expiry against `jwksUrl` (asymmetric signing keys — **the default on current Supabase projects**, which sign ES256) **xor** `jwtSecret` (the symmetric HS256 secret — legacy projects only). Both or neither → a structured error with code `SUPABASE.CONFIG_INVALID`. Bad tokens throw a structured error with code `SUPABASE.JWT_INVALID` and a typed `meta.reason` — including a mismatch between the token's algorithm and the configured key source (an ES256 token against a `jwtSecret` client names the problem and tells you to switch to `jwksUrl`). The Postgres role is derived from the token's `role` claim (defaults to `authenticated`). Note: `supabase status` still prints a `JWT_SECRET` even on projects that sign ES256 — its presence does not mean your project uses it.
+- **Admin access to `auth.*` / `storage.*` is a secondary root on `service_role` only.** `db.asServiceRole().supabase` exposes the pack's own contract (`.sql`, `.orm`, `.nativeEnums`, `.execute`). Its queries run as the role in your connection string (`postgres` with the project's own connection string), not as `service_role`: Supabase grants the `auth` tables to `postgres`, not to `service_role`. As `postgres` it needs no grants. `asUser` / `asAnon` have no `.supabase`, and the primary `asServiceRole().sql` / `.orm` stay scoped to _your_ contract.
 
 ## Workflow — Wire the pack into the config
 
-The concept: the pack registers the Supabase contract space so your contract can reference it and the planner/verifier know what Supabase owns. Its descriptor is the `pack` export and it goes into the ordinary `extensions` array of the target config, inside the standard envelope (see `references/contract.md` § *Key Concepts*). It imports `definePrismaConfig` from `prisma/config`, which the project's `prisma` development dependency provides (`prisma orm init` adds it):
+The concept: the pack registers the Supabase contract space so your contract can reference it and the planner/verifier know what Supabase owns. Its descriptor is the `pack` export and it goes into the ordinary `extensions` array of the target config, inside the standard envelope (see `references/contract.md` § _Key Concepts_). It imports `definePrismaConfig` from `prisma/config`, which the project's `prisma` development dependency provides (`prisma orm init` adds it):
 
 ```typescript
-// prisma.config.ts
-import { definePrismaConfig } from 'prisma/config';
 import supabasePack from '@prisma/orm-extension-supabase/pack';
 import { defineConfig as ormConfig } from '@prisma/orm-postgres/config';
+// prisma.config.ts
+import { definePrismaConfig } from 'prisma/config';
 
 export default definePrismaConfig({
   orm: ormConfig({
@@ -105,7 +104,7 @@ The `Uuid` constructor selects native UUID storage in type position. The legacy 
 The pieces:
 
 - **Per-operation policy blocks**: `policy_select`, `policy_insert`, `policy_update`, `policy_delete`, `policy_all`. Body is `key = value`: `target` (a model in this namespace), `roles` (resolve against the composed contract — the pack supplies `anon` / `authenticated` / `service_role`), `using`, and (for write operations) `withCheck`. `using` and `withCheck` are `sql` literals, as in `` using = sql`"userId"::uuid = auth.uid()` ``; a quoted string is refused, and the error message gives the rewrite. Multiple permissive policies per `(target, operation)` are valid — Postgres ORs them. A block may also carry `@@map("physical name")` to adopt an existing live policy under its exact name (no wire-name hash; drift detection then byte-compares the body against Postgres's reprint, so keep the text as captured — hand-authoring it warns).
-- **`@@rls` is required on policy targets.** A `policy_*` block whose target model lacks `@@rls` fails emit with `PSL_EXTENSION_TARGET_MODEL_MISSING_ATTRIBUTE`. A model with `@@rls` and *no* policies is also meaningful: RLS enabled, deny-all.
+- **`@@rls` is required on policy targets.** A `policy_*` block whose target model lacks `@@rls` fails emit with `PSL_EXTENSION_TARGET_MODEL_MISSING_ATTRIBUTE`. A model with `@@rls` and _no_ policies is also meaningful: RLS enabled, deny-all.
 - **Predicates are `sql` literals holding verbatim SQL.** Quote camelCase column names inside them with ordinary double quotes (`"userId"`; inside a backtick `sql` literal the only escapes are `` \` `` and `\\`), and cast where needed — `auth.uid()` returns `uuid`. Renames in your contract do not rewrite predicate bodies.
 - **TS-builder parity exists.** `@prisma/orm-postgres/contract-builder` exports `policySelect` / `policyInsert` / `policyUpdate` / `policyDelete` / `policyAll`, `rlsEnabled(Model)`, and `role('anon')` — mirroring the PSL lowering key-for-key (identical emitted wire names). PSL is the canonical path shown here.
 
@@ -119,14 +118,16 @@ The concept: instead of the stock `postgres()` factory, a Supabase app builds it
 // src/prisma/db.ts
 import { supabase } from '@prisma/orm-extension-supabase/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
+
 import type { Contract } from './contract.d';
+
 import contractJson from './contract.json' with { type: 'json' };
 
 export const contract = contractFromJson<Contract>(contractJson);
 
 export const db = await supabase({
   contract,
-  url: process.env['DATABASE_URL'],        // direct Postgres connection — see pitfalls
+  url: process.env['DATABASE_URL'], // direct Postgres connection — see pitfalls
   jwksUrl: process.env['SUPABASE_JWKS_URL'], // https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json
   // Legacy HS256 projects use jwtSecret: process.env['SUPABASE_JWT_SECRET'] instead — exactly one of the two.
 });
@@ -151,23 +152,23 @@ const all = await db.asServiceRole().orm.public.Profile.select('id', 'username')
 
 // Writes ride the same surfaces; RLS filters them too. An UPDATE against
 // another owner's row affects 0 rows; a withCheck violation raises an error.
-const updated = await userDb.orm.public.Profile
-  .where({ userId: me })
-  .updateAndCount({ username: 'new-name' });
+const updated = await userDb.orm.public.Profile.where({ userId: me }).updateAndCount({
+  username: 'new-name',
+});
 ```
 
-Notes: `asAnon()` / `asServiceRole()` are sync; only `asUser` is async. Multi-namespace contracts address models by coordinate (`orm.public.Profile`, `sql.public.profile`) — see `references/queries.md` § *Namespace-aware accessors*. `RoleBoundDb.transaction(fn)` wraps work in a transaction on the role-bound session; its `tx` offers `sql`, `orm` (with the client's custom collection classes), `raw`, `prepare`, `query`, `execute`, `enums` and `nativeEnums`, and runs every statement under the bound role. A prepared statement runs on what it is given: `ps.query(userDb, params)` runs under that client's role, and `ps.query(tx, params)` runs inside the transaction.
+Notes: `asAnon()` / `asServiceRole()` are sync; only `asUser` is async. Multi-namespace contracts address models by coordinate (`orm.public.Profile`, `sql.public.profile`) — see `references/queries.md` § _Namespace-aware accessors_. `RoleBoundDb.transaction(fn)` wraps work in a transaction on the role-bound session; its `tx` offers `sql`, `orm` (with the client's custom collection classes), `raw`, `prepare`, `query`, `execute`, `enums` and `nativeEnums`, and runs every statement under the bound role. A prepared statement runs on what it is given: `ps.query(userDb, params)` runs under that client's role, and `ps.query(tx, params)` runs inside the transaction.
 
 ## Workflow — Admin reads of `auth.*` / `storage.*`
 
-The concept: Supabase-internal tables are not part of your contract, so they are not on your query surfaces. The `service_role` binding carries a **secondary root** — `db.asServiceRole().supabase` — which is the *pack's* contract surface:
+The concept: Supabase-internal tables are not part of your contract, so they are not on your query surfaces. The `service_role` binding carries a **secondary root** — `db.asServiceRole().supabase` — which is the _pack's_ contract surface:
 
 ```typescript
 const admin = db.asServiceRole();
 
 // SQL builder over the pack contract — rows come from `query`, not `execute`:
 const users = await admin.supabase.query(
-  admin.supabase.sql.auth.users.select('id', 'email').build(),
+  admin.supabase.sql.auth.users.select('id', 'email').build()
 );
 
 // ORM over the pack contract:
@@ -183,7 +184,7 @@ Other boundaries to respect:
 
 - `asUser` / `asAnon` have **no** `.supabase`.
 - The admin root has **no** `.transaction`: it is a separate contract-bound runtime sharing the pool, and a transaction spanning both roots is out of scope.
-- For user *management* (creating users, password resets), prefer the Supabase Auth admin API: Supabase-internal schemas can drift across platform upgrades. Direct SQL through `.supabase` is for ad-hoc admin reads.
+- For user _management_ (creating users, password resets), prefer the Supabase Auth admin API: Supabase-internal schemas can drift across platform upgrades. Direct SQL through `.supabase` is for ad-hoc admin reads.
 - It runs as your login role, `postgres` with the project's own connection string, so writes to `auth.*` succeed too: do not write there.
 
 ## Workflow — Grants
@@ -263,7 +264,7 @@ alter role prisma set search_path = public, extensions;
 
 1. **Using the transaction pooler (port 6543).** Session GUC role binding requires a session-capable connection — use the session pooler (5432) or the direct connection.
 2. **Wiring `jwtSecret` because `supabase status` prints a `JWT_SECRET`.** Current projects sign ES256; `asUser` then throws `SUPABASE.JWT_INVALID` explaining the token is ES256 and the client needs `jwksUrl`. Configure `SUPABASE_JWKS_URL`; reserve `jwtSecret` for legacy HS256 projects.
-3. **Leaving out grants.** A role-bound query on a new table fails with `permission denied for table …` (42501) until its role is granted access. See *Workflow — Grants*.
+3. **Leaving out grants.** A role-bound query on a new table fails with `permission denied for table …` (42501) until its role is granted access. See _Workflow — Grants_.
 4. **Expecting `db.sql` / `db.orm` on the top-level `db`.** The Supabase db is role-first; bind a role, query the `RoleBoundDb`.
 5. **Forgetting `await`** — on the `supabase()` factory and on `asUser(jwt)`. Both are async; `asAnon()` / `asServiceRole()` are not.
 6. **Expecting `.supabase` on `asUser` / `asAnon`.** Admin access to `auth.*` is `service_role`-only by construction.
@@ -274,7 +275,7 @@ alter role prisma set search_path = public, extensions;
 
 ## What Prisma 8 doesn't do yet
 
-- **`GRANT` authoring.** Table privileges are not contract elements; write them as SQL or a `rawSql` step (see *Workflow — Grants*). If you want grants managed by the contract, file via `references/feedback.md`.
+- **`GRANT` authoring.** Table privileges are not contract elements; write them as SQL or a `rawSql` step (see _Workflow — Grants_). If you want grants managed by the contract, file via `references/feedback.md`.
 - **Transactions spanning the app root and the `.supabase` admin root.** The two roots are separate contract-bound runtimes sharing one pool; a cross-root transaction is not supported.
 - **Triggers / functions as contract elements.** The classic "create a profile row on signup" `auth.users` trigger is authored as raw SQL against your database, not in the contract. `auth.uid()` etc. appear only inside opaque policy predicate strings.
 - **Supabase Realtime, storage uploads, PostgREST / `@supabase/supabase-js` interop, edge runtimes.** Out of scope for the extension — it speaks Postgres directly (Node.js / Bun).

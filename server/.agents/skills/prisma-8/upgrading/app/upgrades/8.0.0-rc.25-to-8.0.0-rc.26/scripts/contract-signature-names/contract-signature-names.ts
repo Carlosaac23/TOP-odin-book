@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import type * as TS from 'typescript';
+
 /**
  * Renames what Prisma called the contract "marker" to its new name, the contract signature, in a project's code, scripts and CI files.
  *
@@ -26,7 +28,6 @@ import { readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type * as TS from 'typescript';
 
 type TypeScript = typeof TS;
 
@@ -251,7 +252,7 @@ function interpolationEnd(source: string, from: number): number {
 /** The innermost bracket open at `at` in `code`, and its position. */
 function enclosing(
   code: string,
-  at: number,
+  at: number
 ): { readonly bracket: string; readonly at: number } | undefined {
   let depth = 0;
   for (let i = at - 1; i >= 0; i--) {
@@ -339,7 +340,7 @@ function importUses(
   ts: TypeScript,
   fileName: string,
   source: string,
-  names: ReadonlySet<string>,
+  names: ReadonlySet<string>
 ): ImportUses {
   const kind = /\.(tsx|jsx)$/.test(fileName)
     ? ts.ScriptKind.TSX
@@ -348,8 +349,8 @@ function importUses(
       : ts.ScriptKind.TS;
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, kind);
   const host = ts.createCompilerHost({});
-  host.getSourceFile = (name) => (name === file.fileName ? file : undefined);
-  host.fileExists = (name) => name === file.fileName;
+  host.getSourceFile = name => (name === file.fileName ? file : undefined);
+  host.fileExists = name => name === file.fileName;
   const program = ts.createProgram({
     rootNames: [file.fileName],
     options: { noLib: true, noResolve: true, allowJs: true },
@@ -357,7 +358,7 @@ function importUses(
   });
   if (program.getSourceFile(file.fileName) !== file)
     throw new ScriptStop(
-      `TypeScript did not take in ${fileName}, so the script cannot tell a local binding from an import there.`,
+      `TypeScript did not take in ${fileName}, so the script cannot tell a local binding from an import there.`
     );
   const checker = program.getTypeChecker();
   const imported = new Set<TS.Symbol | undefined>();
@@ -390,7 +391,7 @@ function importUses(
 function renamedImports(
   source: string,
   code: string,
-  usesOf: (names: ReadonlySet<string>) => ImportUses,
+  usesOf: (names: ReadonlySet<string>) => ImportUses
 ): Edit[] {
   const edits: Edit[] = [];
   const locals = new Map<string, string>();
@@ -404,7 +405,7 @@ function renamedImports(
     const reexport = match[1] === 'export';
     const specifier = new RegExp(
       `(?<![\\w$])(?:type\\s+)?(${IDENTIFIER})(\\s+as\\s+${IDENTIFIER})?`,
-      'g',
+      'g'
     );
     for (const entry of (match[3] ?? '').matchAll(specifier)) {
       const name = entry[1] ?? '';
@@ -425,12 +426,12 @@ function renamedImports(
   }
   const namespaces = /\bimport\s+(?:type\s+)?\*\s+as\s+([\w$]+)\s+from\s*(['"])([^'"]+)\2/g;
   const spaces = [...source.matchAll(namespaces)]
-    .filter((match) => PRISMA_MODULE.test(match[3] ?? ''))
-    .map((match) => match[1] ?? '');
+    .filter(match => PRISMA_MODULE.test(match[3] ?? ''))
+    .map(match => match[1] ?? '');
   if (spaces.length > 0) {
     const qualified = new RegExp(
       `(?<![\\w$.])(?:${spaces.map(escapeRegExp).join('|')})\\s*\\.\\s*(${alternation(Object.keys(EXPORTS))})(?![\\w$])`,
-      'g',
+      'g'
     );
     const matches = [...code.matchAll(qualified)];
     const { shadowed } =
@@ -448,7 +449,7 @@ function renamedImports(
   }
   if (locals.size > 0) {
     const localExports = [...code.matchAll(/\bexport(?:\s+type)?\s*\{[^}]*\}(?!\s*from\b)/g)].map(
-      (match) => [match.index ?? 0, (match.index ?? 0) + match[0].length] as const,
+      match => [match.index ?? 0, (match.index ?? 0) + match[0].length] as const
     );
     const uses = new RegExp(`(?<![\\w$.])(?:${alternation([...locals.keys()])})(?![\\w$])`, 'g');
     const { shadowed, shorthand } = usesOf(new Set(locals.keys()));
@@ -572,18 +573,18 @@ function renamedJsonFields(source: string, code: string): Edit[] {
 export function rewriteCode(ts: () => TypeScript, fileName: string, source: string): string {
   const text = source
     .replace(FLAG, '--signature-only')
-    .replace(CODE, (code) => CODES[code] ?? code)
-    .replace(PATH, (path) => PATHS[path] ?? path)
+    .replace(CODE, code => CODES[code] ?? code)
+    .replace(PATH, path => PATHS[path] ?? path)
     .replace(
       QUOTED_VALUE,
-      (_, quote: string, value: string) => `${quote}${VALUES[value] ?? value}${quote}`,
+      (_, quote: string, value: string) => `${quote}${VALUES[value] ?? value}${quote}`
     );
   const code = codeOnly(text);
   const edits: Edit[] = [];
   if (IMPORTS_PRISMA.test(text))
     edits.push(
-      ...renamedImports(text, code, (names) => importUses(ts(), fileName, text, names)),
-      ...renamedMembers(text, code),
+      ...renamedImports(text, code, names => importUses(ts(), fileName, text, names)),
+      ...renamedMembers(text, code)
     );
   if (RUNS_JSON.test(text)) edits.push(...renamedJsonFields(text, code));
   return applyEdits(text, edits);
@@ -591,7 +592,7 @@ export function rewriteCode(ts: () => TypeScript, fileName: string, source: stri
 
 /** Each line of a code file that imports, from an `@prisma/orm-*` package, a name whose new name Prisma 8.0 does not publish. */
 export function unpublishedImports(
-  source: string,
+  source: string
 ): Array<{ readonly line: number; readonly name: string }> {
   const statement =
     /\b(?:import|export)(?:\s+type)?\s+(?:[\w$]+\s*,\s*)?\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2/g;
@@ -599,7 +600,7 @@ export function unpublishedImports(
   for (const match of source.matchAll(statement)) {
     if (!PRISMA_MODULE.test(match[3] ?? '')) continue;
     for (const entry of (match[1] ?? '').matchAll(
-      /(?<![\w$])(?:type\s+)?([A-Za-z_$][\w$]*)(?:\s+as\s+[A-Za-z_$][\w$]*)?/g,
+      /(?<![\w$])(?:type\s+)?([A-Za-z_$][\w$]*)(?:\s+as\s+[A-Za-z_$][\w$]*)?/g
     )) {
       const name = entry[1] ?? '';
       if (!UNPUBLISHED.has(name)) continue;
@@ -619,17 +620,17 @@ const runsDbWithJson = (line: string): boolean =>
 export function rewriteScript(source: string): string {
   return source
     .replace(FLAG, '--signature-only')
-    .replace(CODE, (code) => CODES[code] ?? code)
+    .replace(CODE, code => CODES[code] ?? code)
     .split('\n')
-    .map((line) =>
-      runsDbWithJson(line) ? line.replace(JSON_FIELD, (_, hash = '') => `.signature${hash}`) : line,
+    .map(line =>
+      runsDbWithJson(line) ? line.replace(JSON_FIELD, (_, hash = '') => `.signature${hash}`) : line
     )
     .join('\n');
 }
 
 /** Each line of Markdown that names what `rewriteScript` renames, with the renames. */
 export function markdownRenames(
-  source: string,
+  source: string
 ): Array<{ readonly line: number; readonly renames: readonly string[] }> {
   return source.split('\n').flatMap((text, index) => {
     const renames = [
@@ -637,7 +638,7 @@ export function markdownRenames(
       ...[...text.matchAll(CODE)].map(([code]) => `${code} -> ${CODES[code] ?? code}`),
       ...(runsDbWithJson(text)
         ? [...text.matchAll(JSON_FIELD)].map(
-            ([field]) => `${field} -> .signature${field.slice('.marker'.length)}`,
+            ([field]) => `${field} -> .signature${field.slice('.marker'.length)}`
           )
         : []),
     ];
@@ -657,18 +658,18 @@ function gitIgnores(root: string): (path: string) => boolean {
   const listed = spawnSync(
     'git',
     ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
-    { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 30 },
+    { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 30 }
   );
   if (listed.status !== 0) return () => false;
   const ignored = new Set(
     listed.stdout
       .split('\0')
-      .filter((path) => path !== '')
-      .map((path) => path.replace(/\/$/, '')),
+      .filter(path => path !== '')
+      .map(path => path.replace(/\/$/, ''))
   );
   if (ignored.has('.')) return () => false;
   const bases = [root, realpathSync(root)];
-  return (path) => bases.some((base) => ignored.has(relative(base, path).split(sep).join('/')));
+  return path => bases.some(base => ignored.has(relative(base, path).split(sep).join('/')));
 }
 
 function* files(dir: string, ignored: (path: string) => boolean): Generator<string> {
@@ -721,10 +722,10 @@ export function loadTypeScript(root: string): TypeScript {
   }
   if (withoutCompiler.size > 0)
     throw new ScriptStop(
-      `This script reads code with the TypeScript compiler, and the \`typescript\` package it found, version ${[...withoutCompiler].join(' and ')}, has no compiler: the \`typescript\` package of TypeScript 7 exports only its version. The script needs TypeScript 5 or 6. There are two ways to give it one. The first changes nothing in the project: make an empty folder outside the project, write a \`package.json\` in it that holds \`{"type": "module"}\`, run \`pnpm add typescript@5\` in that folder, copy this script into it, and run the copy with the project folder as its argument: \`node <folder>/${basename(fileURLToPath(import.meta.url))} <project folder>\`. Without that \`package.json\`, Node prints a \`MODULE_TYPELESS_PACKAGE_JSON\` warning, which is harmless. The second installs TypeScript 5 in the project for the run: \`pnpm add -D typescript@5\`, with \`-w\` added at the root of a pnpm workspace. It changes \`package.json\` and the lockfile, so after the run put back the \`typescript\` version you had, with \`pnpm add -D typescript@<your version>\` (with \`-w\` again where you used it), or \`pnpm remove typescript\` if the project had none; do not use \`git checkout\` on those files, which would also undo the other uncommitted changes the upgrade made to them.`,
+      `This script reads code with the TypeScript compiler, and the \`typescript\` package it found, version ${[...withoutCompiler].join(' and ')}, has no compiler: the \`typescript\` package of TypeScript 7 exports only its version. The script needs TypeScript 5 or 6. There are two ways to give it one. The first changes nothing in the project: make an empty folder outside the project, write a \`package.json\` in it that holds \`{"type": "module"}\`, run \`pnpm add typescript@5\` in that folder, copy this script into it, and run the copy with the project folder as its argument: \`node <folder>/${basename(fileURLToPath(import.meta.url))} <project folder>\`. Without that \`package.json\`, Node prints a \`MODULE_TYPELESS_PACKAGE_JSON\` warning, which is harmless. The second installs TypeScript 5 in the project for the run: \`pnpm add -D typescript@5\`, with \`-w\` added at the root of a pnpm workspace. It changes \`package.json\` and the lockfile, so after the run put back the \`typescript\` version you had, with \`pnpm add -D typescript@<your version>\` (with \`-w\` again where you used it), or \`pnpm remove typescript\` if the project had none; do not use \`git checkout\` on those files, which would also undo the other uncommitted changes the upgrade made to them.`
     );
   throw new ScriptStop(
-    'This script reads code that imports a renamed name with TypeScript, and found no `typescript` package in the project or beside the script. Prisma lists `typescript` as an optional peer dependency, so the project may not have it: install it in the project, for example as a development dependency, then run the script again.',
+    'This script reads code that imports a renamed name with TypeScript, and found no `typescript` package in the project or beside the script. Prisma lists `typescript` as an optional peer dependency, so the project may not have it: install it in the project, for example as a development dependency, then run the script again.'
   );
 }
 
@@ -780,20 +781,20 @@ function main(): void {
         'The script changed the files listed above, and none of these:',
         ...changes.slice(written + 1).map(([file]) => `  ${relative(root, file)}`),
         'Fix the cause and run the script again, or restore the changed files from version control.',
-      ].join('\n'),
+      ].join('\n')
     );
     process.exitCode = 1;
     return;
   }
   if (unpublished.length > 0) {
     console.log(
-      'Not renamed: these lines import a name whose new name Prisma 8.0 does not publish. Remove the import and what uses it, as the guide says:',
+      'Not renamed: these lines import a name whose new name Prisma 8.0 does not publish. Remove the import and what uses it, as the guide says:'
     );
     for (const entry of unpublished) console.log(`  ${entry}`);
   }
   if (markdown.length === 0) return;
   console.log(
-    'Not changed: these lines of Markdown name an old flag, error code or JSON field. Markdown can quote what an earlier release printed, so change by hand only the ones that describe this release, with the words around them, such as "marker":',
+    'Not changed: these lines of Markdown name an old flag, error code or JSON field. Markdown can quote what an earlier release printed, so change by hand only the ones that describe this release, with the words around them, such as "marker":'
   );
   for (const entry of markdown) console.log(`  ${entry}`);
 }

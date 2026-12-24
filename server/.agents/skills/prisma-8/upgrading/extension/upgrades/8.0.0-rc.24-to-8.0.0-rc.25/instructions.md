@@ -1,26 +1,26 @@
 ---
-from: "8.0.0-rc.24"
-to: "8.0.0-rc.25"
+from: '8.0.0-rc.24'
+to: '8.0.0-rc.25'
 changes:
   - id: pg-is-a-peer-dependency
     summary: |
       `pg` (`^8.22.0`) and `@types/pg` (`^8.20.0`) are now required peer dependencies of `@prisma/orm-target-postgres`, `@prisma/orm-postgres` and `@prisma/orm-extension-supabase`, not dependencies. An extension package whose tests or tooling load the Postgres driver must declare `pg` and `@types/pg` in its own `devDependencies`, because not every package manager and configuration installs a missing peer. An extension pack that peers the target and never loads the driver itself declares neither; the application supplies them.
     detection:
-      glob: "**/package.json"
+      glob: '**/package.json'
       matches:
         - '"@prisma/orm-(?:postgres|target-postgres|extension-supabase)"\s*:'
   - id: extension-importing-pg-peers-it
     summary: |
       An extension whose own code imports from `pg`, for example to type a `pg.Pool` option, declares `pg` (`^8.22.0`) and `@types/pg` (`^8.20.0`) as peer dependencies, as the Postgres target does, so that it and the application share one copy of the driver and its types.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?:from|import|require)\s*\(?\s*[''"]pg[''"]'
   - id: temporal-polyfill-peer-range-moves-to-1-0-8
     summary: |
       The required peer range of `temporal-polyfill` moves from `^1.0.4` to `^1.0.8` on every database package: `@prisma/orm-postgres`, `@prisma/orm-sqlite`, `@prisma/orm-mysql`, `@prisma/orm-mariadb`, `@prisma/orm-mongo` and their `@prisma/orm-target-*` packages. An extension package that declares `temporal-polyfill` itself, for example in the `devDependencies` its tests install, changes its range to `^1.0.8` and reinstalls, so the lockfile does not keep a version below 1.0.8.
     detection:
-      glob: "**/{package.json,pnpm-workspace.yaml}"
+      glob: '**/{package.json,pnpm-workspace.yaml}'
       matches:
         - '"temporal-polyfill"\s*:\s*"[\^~]?1\.0\.[0-7](?![\d])'
         - '[''"]?temporal-polyfill[''"]?:\s*[''"]?[\^~]?1\.0\.[0-7](?![\d])'
@@ -28,7 +28,7 @@ changes:
     summary: |
       The `@prisma/orm-*` packages now depend on `arktype` `^2.2.9` (up from `^2.2.2`), and `@prisma/orm-target-mongo` on `bson` `^7.3.4` (up from `^7.2.0`). An extension package that declares either itself in a range that allows an older version, or whose lockfile keeps one, can install two copies: its own and the one Prisma 8 uses. With two copies, an `instanceof` check against one copy's class, such as `instanceof type.errors`, does not recognise a value the other copy made and does not narrow its type, and TypeScript reports errors where the two copies' types meet. Move the declared range inside the new one and reinstall, so one copy is installed. The detection matches every declaration of either package, including the catalogs in `pnpm-workspace.yaml` and `.yarnrc.yml` and an `npm:` alias of either; the guide's section says how to tell from the value whether it needs a change, and to check in every case that one copy of each is installed.
     detection:
-      glob: "**/{package.json,pnpm-workspace.yaml,.yarnrc.yml}"
+      glob: '**/{package.json,pnpm-workspace.yaml,.yarnrc.yml}'
       matches:
         - '(?:(?<=\*\*/)|(?<![\w@/.#-]))[''"]?(?:(?:@[\w.-]+/)?[\w-][\w.-]*/)?arktype(?:@[^''"\s:]*)?[''"]?\s*:'
         - '(?:(?<=\*\*/)|(?<![\w@/.#-]))[''"]?(?:(?:@[\w.-]+/)?[\w-][\w.-]*/)?bson(?:@[^''"\s:]*)?[''"]?\s*:'
@@ -37,14 +37,14 @@ changes:
     summary: |
       The config type that `defineConfig` returns is renamed from `PrismaNextConfig` to `PrismaConfig`, in `@prisma/orm-framework/config/config-types`, `@prisma/orm-toolchain/cli/config-types` and every package that re-exports it, including the target facades' `defineConfig` return types. The old name is gone. The detection matches TypeScript sources that name the old type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])PrismaNextConfig(?![\w$])'
   - id: target-package-names-generated-file-modules
     summary: |
       A package that adds a target must name, in the config its `defineConfig` returns, the module generated contract types import from (`contract.typesModule`) and the module migration files import from (`migrations.module`), and must hand the config target and adapter descriptors whose type declarations state its own types module. Without `contract.typesModule`, every command that writes contract types fails with `CONFIG.CONTRACT_TYPES_MODULE_MISSING`: `prisma contract emit`, `prisma migration plan` and `prisma migration new` always, `prisma db init`, `prisma db update` and `prisma db sign` when they advance a ref, and `prisma db migrate` when it advances a ref to a contract that has no snapshot under `migrations/snapshots/`. `prisma migration plan` and `prisma migration new` write that snapshot for every migration they create, so `prisma db migrate` rarely needs the module. Without `migrations.module`, `prisma migration plan` and `prisma migration new` fail with `CONFIG.MIGRATION_MODULE_MISSING`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '@prisma/orm-framework/config/config-types'
         - '@prisma/orm-toolchain/cli/config-types'
@@ -52,7 +52,7 @@ changes:
     summary: |
       An extension that has a contract of its own, emitted with a config it assembles from the framework's `defineConfig`, must name `contract.typesModule` and `migrations.module` in that config. The extension's own commands otherwise fail in the same way as an application's: see `target-package-names-generated-file-modules`.
     detection:
-      glob: "**/prisma.config.{ts,mts,cts}"
+      glob: '**/prisma.config.{ts,mts,cts}'
       matches:
         - '@prisma/orm-framework/config/config-types'
         - '@prisma/orm-toolchain/cli/config-types'
@@ -60,7 +60,7 @@ changes:
     summary: |
       `EmissionSpi.getFamilyImports` takes the types module and returns import requirements, where it took a function that translated module names and returned lines of import text. `ImportSpecifierResolver`, `keepInternalSpecifiers` and `resolveRequirementSpecifiers` are removed from `@prisma/orm-framework/components/emission`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\w$])getFamilyImports\s*\('
         - '(?<![\w$])(ImportSpecifierResolver|keepInternalSpecifiers|resolveRequirementSpecifiers)(?![\w$])'
@@ -68,14 +68,14 @@ changes:
     summary: |
       A migration plan's `renderTypeScript` takes the module the rendered file imports from, as a string, where it took a function that translated module names. The renderer names no module of its own.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\w$])renderTypeScript\s*\(\s*[^)\s]'
   - id: emitter-takes-the-types-module
     summary: |
       In `@prisma/orm-toolchain/emitter`, `generateContractDts` takes the types module as a required fifth argument, `EmitOptions.typesModule` is required and `EmitOptions.resolveImportSpecifier` is removed, and `generateImportLines` is replaced by `typesImportRequirements`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\w$])(generateContractDts|generateImportLines)\s*\('
         - 'resolveImportSpecifier'
@@ -83,14 +83,14 @@ changes:
     summary: |
       `MysqlConfigComponents`, the argument of `createMysqlDefineConfig` from `@prisma/orm-mysql/config`, requires `family`, `typesModule` and `migrationModule`, and its `target` and `adapter` are used as given.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\w$])createMysqlDefineConfig\s*\('
   - id: control-api-takes-types-module
     summary: |
       The control client's `emit` requires `contractConfig.typesModule`, and `renderContractDts` requires `typesModule`: the module the generated contract types import from. The `projectDir` option of the control API's contract emit, `migration new` and `migration plan` operations is removed, and `preflightRefAdvancement` takes the config in its place.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - 'contractConfig\s*:'
         - '(?<![\w$])renderContractDts\s*\('
@@ -99,21 +99,21 @@ changes:
     summary: |
       On every Prisma target and adapter descriptor, the type of a type import's `package` is a template string type such as `` `${string}/codec-types` ``, where it was one string literal. Code that depends on the literal type compares the value instead.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'codecTypes\.import\.package'
   - id: toolchain-publish-surface-entrypoints-removed
     summary: |
       `@prisma/orm-toolchain/publish-surface`, `@prisma/orm-toolchain/publish-surface/import-roots` and `@prisma/orm-toolchain/publish-surface/shells` are removed. Nothing replaces them.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '@prisma/orm-toolchain/publish-surface'
   - id: typescript-contract-from-path-requires-target
     summary: |
       `typescriptContractFromPath` from `@prisma/orm-family-sql/contract-ts/config-types` now takes three arguments: the contract path, the output path (or `undefined`), and an options object that must hold the configured target's pack ref as `target` and that target's `contract-builder` module as `contractBuilderModule`. Calls with one or two arguments, or with only `defaultControlPolicy` and `createNamespace`, no longer compile, and in JavaScript they throw. The detection matches TypeScript and JavaScript files that import it from the SQL family, under any name; the MongoDB family's function of the same name is unchanged.
     detection:
-      glob: "**/*.{ts,mts,cts,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,js,mjs,cjs}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*@(?:prisma/orm-family-sql|internal/sql-contract-ts)/(?:contract-ts/)?config-types)[\s\S]*\btypescriptContractFromPath\b'
   - id: target-package-exports-an-init-contribution
@@ -126,14 +126,14 @@ changes:
     summary: |
       `createMysqlRuntimeDriverDescriptor` and `createMysqlControlDriverDescriptor`, which build the MySQL driver for a target that extends MySQL, take an options object whose `target` is the target's runtime metadata, from which the drivers take their target id and the display name their errors show, and whose `checkViolationErrors` lists the error numbers the database reports a failed CHECK constraint with, as in `createMysqlRuntimeDriverDescriptor({ target: mariadbTargetDescriptorMetaRuntime, checkViolationErrors: [4025] })`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - 'createMysql(?:Runtime|Control)DriverDescriptor\(\s*[''"`]'
   - id: mysql-codec-descriptor-wrap-parameter
     summary: |
       A MySQL or MariaDB codec descriptor now has `wrapParameter(parameter, ref)`, which returns the expression a parameter of its codec is written as, and the codec registry refuses a descriptor without it. A descriptor that extends `MysqlCodecDescriptor` or is made with `mysqlCodec()` inherits it. One that implements `AnyMysqlCodecDescriptor` itself must add it.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bAnyMysqlCodecDescriptor\b'
   - id: adapters-report-include-capabilities
@@ -143,14 +143,14 @@ changes:
     summary: |
       Building a SQL contract fails with `CONTRACT.RELATION_INVALID` when a one-to-one relation, `rel.hasOne(Target, { by: ... })` in TypeScript, names `by` fields of the target model that no primary key, unique constraint or unique index without a `where` covers exactly. Make those fields unique, or make the relation `rel.hasMany`. PSL schemas are not affected: PSL already refused a singular back-relation over a non-unique foreign key. The detection matches TypeScript sources that declare a `hasOne` relation.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])rel\s*\.\s*hasOne\s*\('
   - id: ts-renamed-postgres-json-column-helper
     summary: |
       The PostgreSQL column helper `jsonColumn` is renamed `plainJsonColumn`, after the explicit type it gives (`PlainJson`, a `json` column). The old name is removed. The contract does not change. SQLite's `jsonColumn` has a rename of its own.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?:import|export)[ \t]+(?:type[ \t]+)?\{[^}]*(?<![\w$])jsonColumn(?![\w$])[^}]*\}[ \t]*from[ \t]*[''"](?:@prisma/orm-postgres/adapter/column-types|@prisma/orm-target-postgres/adapter/column-types|@internal/adapter-postgres/column-types)[''"]'
         - 'import[ \t]+(?:type[ \t]+)?\*[ \t]*as[ \t]+([\w$]+)[ \t]+from[ \t]*[''"](?:@prisma/orm-postgres/adapter/column-types|@prisma/orm-target-postgres/adapter/column-types|@internal/adapter-postgres/column-types)[''"][\s\S]*(?<![\w$])\1\s*\.\s*jsonColumn(?![\w$])'
@@ -158,28 +158,28 @@ changes:
     summary: |
       In `postgresExplicitTypes` and `postgresScalarTypes` from the PostgreSQL target, the explicit type of a `json` column is `PlainJson`. `postgresExplicitTypes.Json` is removed, and `postgresScalarTypes.Json` is now a type choice, not a type constructor. Read `PlainJson` where code needs the `json` type constructor.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])postgres(?:Explicit|Scalar)Types(?:\.Json|\[[ \t]*[''"]Json[''"][ \t]*\])(?![\w$])'
   - id: psl-renamed-sql-string
     summary: |
       The SQL family's `sql.String(n)`, a `varchar(n)` column on PostgreSQL, SQLite and MySQL, is renamed `sql.Varchar(n)`. `sql.String` stays for one release line as a deprecated alias that warns with `PSL_DEPRECATED_SCALAR_NAME`. The contract does not change.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\w.])sql\s*\.\s*String\s*\('
   - id: ts-renamed-sql-string
     summary: |
       In a TypeScript contract, `type.sql.String(n)` is renamed `type.sql.Varchar(n)`. `type.sql.String` still compiles as a deprecated alias and gives the same type and contract.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])sql\s*\.\s*String\s*\('
   - id: sqlite-decimal-codec
     summary: |
       On SQLite, `Decimal` is now a convenience type over the explicit type `DecimalString`, with its own codec `sqlite/decimal@1` on the same `text` column. A field written `Decimal` (or `type.Decimal()`) emitted `sqlite/text@1` before. Re-emit the contract and sign the database; no column changes and no data moves. Stored text that is not a decimal now fails to read, so find and fix such rows.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?:^|\n)[ \t]*[A-Za-z_]\w*[ \t]+Decimal(?![\w])'
         - '=[ \t]*Decimal(?![\w])'
@@ -187,14 +187,14 @@ changes:
     summary: |
       In a SQLite TypeScript contract, `type.Decimal()` now emits codec `sqlite/decimal@1` instead of `sqlite/text@1`, and `type.DecimalString()` is the same type. Re-emit the contract and sign the database; no column changes and no data moves.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*[''"](?:@prisma/orm-sqlite|@internal/sqlite)/contract-builder[''"])[\s\S]*\.\s*Decimal\s*\('
   - id: sqlite-bigintnumber-deprecated
     summary: |
       On SQLite, `BigIntNumber` is a deprecated alias of `IntegerNumber` that warns with `PSL_DEPRECATED_SCALAR_NAME`, and a field written with it now emits codec `sqlite/integer@1` instead of `sqlite/bigintnumber@1`. Write `BigInt(as: number)` (or `type.BigInt({ as: 'number' })`), or `IntegerNumber`, which the warning names; both give the same contract. Re-emit the contract and sign the database. No column changes and no data moves.
     detection:
-      glob: "**/*.{prisma,ts,mts,cts,tsx}"
+      glob: '**/*.{prisma,ts,mts,cts,tsx}'
       matches:
         - '(?<![\w.])BigIntNumber(?![\w])'
         - '\.\s*BigIntNumber\s*\('
@@ -202,14 +202,14 @@ changes:
     summary: |
       On SQLite, an `Int` field, and every field whose codec is `sqlite/integer@1` (`IntegerNumber`, `BigInt(as: number)`, the deprecated `BigIntNumber`), now refuses to write a number that is not an integer within ±(2^53 − 1), such as `1.5`, with `RUNTIME.ENCODE_FAILED`, and reading a stored number that is not an integer, such as a `real`, raises `RUNTIME.DECODE_FAILED` naming the table and column. Before, the codec wrote any number as it was and read such a number as it was. A stored integer outside the range, which failed to read in a row with a `RangeError` from `node:sqlite` before, now raises `RUNTIME.DECODE_FAILED` naming the table and column. `sql/int@1` checks a read the same way. Find rows that hold such values and fix them. The detection matches a package that depends on a SQLite package or whose config imports one.
     detection:
-      glob: "**/{package.json,prisma.config.{ts,mts,cts,js,mjs}}"
+      glob: '**/{package.json,prisma.config.{ts,mts,cts,js,mjs}}'
       matches:
         - '[''"](?:@prisma/orm-(?:sqlite|target-sqlite)|@internal/(?:sqlite|target-sqlite|adapter-sqlite))(?:/[\w./-]*)?[''"]'
   - id: ts-renamed-sqlite-column-helpers
     summary: |
       The SQLite column helpers are renamed after the explicit type each gives: `integerColumn` is `integerNumberColumn` (`IntegerNumber`), `bigintColumn` is `integerBigIntColumn` (`IntegerBigInt`) and `jsonColumn` is `plainJsonColumn` (`PlainJson`). The old names are removed. The contract does not change.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?:import|export)[ \t]+(?:type[ \t]+)?\{[^}]*(?<![\w$])(?:integerColumn|bigintColumn|jsonColumn)(?![\w$])[^}]*\}[ \t]*from[ \t]*[''"](?:@prisma/orm-sqlite/adapter/column-types|@prisma/orm-target-sqlite/adapter/column-types|@internal/adapter-sqlite/column-types)[''"]'
         - 'import[ \t]+(?:type[ \t]+)?\*[ \t]*as[ \t]+([\w$]+)[ \t]+from[ \t]*[''"](?:@prisma/orm-sqlite/adapter/column-types|@prisma/orm-target-sqlite/adapter/column-types|@internal/adapter-sqlite/column-types)[''"][\s\S]*(?<![\w$])\1\s*\.\s*(?:integerColumn|bigintColumn|jsonColumn)(?![\w$])'
@@ -217,14 +217,14 @@ changes:
     summary: |
       On MongoDB, the explicit type `Int64` (a BSON long read as a `bigint`) is renamed `Int64BigInt`. `Int64` stays for one release line as a deprecated alias that warns with `PSL_DEPRECATED_SCALAR_NAME`. The contract does not change.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\w.])Int64(?![\w])'
   - id: ts-removed-mongo-int64-helper
     summary: |
       In a MongoDB TypeScript contract, `type.Int64()` is removed. Write `type.BigInt()`, the convenience type, or `type.Int64BigInt()`, the explicit type. Both give the same contract.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.\s*Int64(?![\w])'
         - '\{[^{}]*\bInt64\b[^{}]*\}\s*=\s*\w'
@@ -232,7 +232,7 @@ changes:
     summary: |
       SQL adapters report two new capabilities in the `sql` group, `outerReferencesInDerivedTables` and `jsonAggWithoutTruncation`, which together with `sql.jsonAgg` decide whether the ORM loads includes with the one-query include or with one query per relation. The PostgreSQL and MySQL adapters now also report `sql.jsonAgg`. Run `prisma contract emit` to record them in `contract.json` and `contract.d.ts`. A contract that is not re-emitted keeps working, because the runtime merges the adapter's capabilities over the contract's, and the profile hash does not change, so no database needs signing again. The contract snapshots under `migrations/snapshots/` need no change.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       matches:
         - '(?<![\s\S])(?=[\s\S]*"targetFamily"\s*:\s*"sql")(?![\s\S]*"target"\s*:\s*"mariadb")(?![\s\S]*"jsonAggWithoutTruncation")'
         - '(?<![\s\S])(?=[\s\S]*"target"\s*:\s*"mariadb")(?![\s\S]*"jsonAgg")'
@@ -240,21 +240,21 @@ changes:
     summary: |
       On MySQL and MariaDB, `Int`, `BigInt`, `Float`, `Decimal`, `String`, `Boolean`, `Bytes` and `Json` are now convenience types, and the target has new codecs for them. The emitted `contract.d.ts` gains aggregate result types for the new codecs. Re-emit the contract; its hashes do not change, so the database needs no migration and no new signature. `contract.json` changes only by the capabilities `re-emit-for-include-capabilities` describes.
     detection:
-      glob: "**/prisma.config.{ts,mts,cts,js,mjs}"
+      glob: '**/prisma.config.{ts,mts,cts,js,mjs}'
       matches:
         - '[''"]@prisma/orm-(?:mysql|mariadb)/config[''"]'
   - id: activity-handle-transaction-takes-callback
     summary: |
       An activity handle's `transaction` member, from `startActivityOn` in `@prisma/orm-family-sql/runtime` or from a runtime's `startActivity`, takes a callback: `handle.transaction(fn, options)` runs `fn` in a transaction through `withTransaction` and resolves with its result. It no longer returns a `RuntimeTransaction` for the caller to commit or roll back. The detection matches TypeScript sources that call an optional `transaction` member.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.transaction\?\.\('
   - id: activity-handle-transaction-and-in-transaction-required
     summary: |
       An activity handle, the `ActivityHandle` from `startActivityOn` or `startActivity` in `@prisma/orm-family-sql/runtime`, always has `transaction(fn, options)` and a new `inTransaction()` member. On a handle opened inside a transaction, or on a connection whose transaction is open, `transaction(fn)` runs `fn` in a savepoint, and `transaction(fn, options)` rejects with `RUNTIME.SAVEPOINT_OPTIONS_UNSUPPORTED`. An object built by hand and typed as `ActivityHandle` must have both members, and a wrapper that copies a handle member by member must forward them. The detection matches TypeScript sources that name the type or call an optional `transaction` member.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])ActivityHandle(?![\w$])'
         - '\.transaction\?\.\('
@@ -262,21 +262,21 @@ changes:
     summary: |
       `ActivityRoute.transaction`, from `@prisma/orm-family-sql/runtime`, is always a function; its type no longer includes `undefined`. The detection matches TypeScript sources that name the type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])ActivityRoute(?![\w$])'
   - id: orm-write-inside-transaction-suspends-tx
     summary: |
       An ORM write of more than one statement inside a transaction runs in a savepoint. While it runs, other work sent on the same transaction rejects with `RUNTIME.TRANSACTION_SUSPENDED`. In `Promise.all`, that rejection makes the callback throw while the write still runs, so the transaction rejects with `RUNTIME.TRANSACTION_ROLLBACK_FAILED`, whose `cause` is the `RUNTIME.TRANSACTION_SUSPENDED` error, keeps nothing the transaction wrote, and closes the connection. When such a write fails with an error that ends the whole transaction, such as a deadlock on MySQL or MariaDB, the write itself rejects with `RUNTIME.TRANSACTION_ROLLBACK_FAILED`, whose `cause` is the database's error, and the transaction is closed. On PostgreSQL and SQLite many writes are one statement and open no savepoint; on MySQL and MariaDB every write that returns rows opens one. The detection matches TypeScript sources that call `transaction` and `Promise.all` or `Promise.allSettled`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*\.transaction\s*\()[\s\S]*Promise\.all(?:Settled)?\s*\('
   - id: sql-runtime-base-own-transaction-removed
     summary: |
       `SqlRuntimeBase.ownTransaction` is removed, and `ActivityRoute.transaction` is now `(parent, fn, options) => Promise<R>`: it runs `fn` in a transaction beneath `parent`, usually with `withTransaction(provider, fn, options, parent)`, instead of returning a `RuntimeTransaction`. `withTransaction` takes that optional `parent` and passes it to `provider.connection({ activityParent })`. The detection matches TypeScript sources that call `ownTransaction` or build an `ActivityRoute`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])ownTransaction\s*\('
         - '(?<![\w$])ActivityRoute(?![\w$])'
@@ -284,56 +284,56 @@ changes:
     summary: |
       The ORM client's `RuntimeQueryable` type, from `@prisma/orm-family-sql/orm-client`, no longer has an optional `transaction` member. The ORM runs a write of several statements in a transaction of the call's own activity handle and never calls `transaction` on the queryable it is given. The detection matches TypeScript sources that name the type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])RuntimeQueryable(?![\w$])'
   - id: rollback-after-commit-rejects
     summary: |
       `rollback()` on a runtime transaction or savepoint whose `commit()` the database applied rejects with `RUNTIME.TRANSACTION_CLOSED` and sends nothing; it used to resolve. This includes a `commit()` that rejected because an `activityEnded` hook threw after the `COMMIT`. The detection matches TypeScript sources that call `rollback()`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.rollback\s*\(\s*\)'
   - id: transaction-context-has-transaction
     summary: |
       `TransactionContext`, from `@prisma/orm-family-sql/runtime`, has a required `transaction(fn)` member: it runs `fn` in a savepoint and passes it the savepoint's `TransactionContext`. An object an extension builds by hand and types as `TransactionContext` must have the member. A context type that extends `TransactionContext` has the member too, with a callback that receives the runtime's context, unless the extension declares its own. The detection matches TypeScript sources that name the type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])TransactionContext(?![\w$])'
   - id: transaction-settlement-state-has-closed-and-abandon
     summary: |
       `TransactionSettlementState`, from `@prisma/orm-family-sql/runtime/internal/prepared-query`, has two required members: `closed`, whether the transaction is closed, and `abandon()`, which invalidates the transaction and ends its activity. An object of this type built by hand must have both; code that forwards the member of a transaction it wraps needs no change. The detection matches TypeScript sources that name the type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])TransactionSettlementState(?![\w$])'
   - id: postgres-transaction-context-has-transaction
     summary: |
       `PostgresTransactionContext`, from `@prisma/orm-postgres/runtime`, has a required `transaction(fn)` member: `tx.transaction(fn)` runs `fn` in a savepoint and passes it a context of the same type. A context an extension builds for its own transactions and types as `PostgresTransactionContext` must have the member, or be typed with the runtime's `transaction` in its place. The detection matches TypeScript sources that name the type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])PostgresTransactionContext(?![\w$])'
   - id: supabase-transaction-context-has-transaction
     summary: |
       `SupabaseTransactionContext`, from `@prisma/orm-extension-supabase/runtime`, is `PostgresTransactionContext`, so it has a required `transaction(fn)` member: `tx.transaction(fn)` runs `fn` in a savepoint and passes it a `SupabaseTransactionContext`. A context an extension builds for its own transactions and types as `SupabaseTransactionContext` must have the member. The detection matches TypeScript sources that name the type.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])SupabaseTransactionContext(?![\w$])'
   - id: facade-transaction-contexts-have-transaction
     summary: |
       `MysqlTransactionContext` (`@prisma/orm-mysql/runtime`) and `SqliteTransactionContext` (`@prisma/orm-sqlite/runtime`) declare their own `transaction(fn)` member: `tx.transaction(fn)` runs `fn` in a savepoint and passes it a context of the same type, not the runtime's `TransactionContext`. A context an extension builds for its own transactions and types as one of them must have the member. The detection matches TypeScript sources that name one of the types.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])(?:Mysql|Sqlite)TransactionContext(?![\w$])'
   - id: relation-mutator-writes-parameter
     summary: |
       The boolean type parameter `FilteredWritesDisabled` of `RelationMutator` (its sixth), exported from `@prisma/orm-family-sql/orm-client`, is replaced by `Writes extends 'many' | 'one' | 'none'`, which also decides whether the mutator offers the new `update(data)` and `delete()` members. The type also gains three parameters after `ParentLinkFields`: `NsId`, `ConflictActions` and `DeleteDisabled extends boolean = false`, which makes `delete` unavailable. `VariantRelationMutator` is new in this release and takes the same parameters after `VariantValue`. Code that passes the `Writes` argument replaces `false` with `'many'`, and `true` with `'one'` for a to-one relation in `update()` data or `'none'` in `create()` data. Code that leaves the argument out gets the default `'many'` and is unaffected. The types may be imported under another name; follow the local name.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])(?:Variant)?RelationMutator\s*<'
         - 'import\s+(?:type\s+)?\{[^}]*(?<![\w$])(?:Variant)?RelationMutator(?![\w$])[^}]*\}'
@@ -344,7 +344,7 @@ changes:
     summary: |
       `MongoCollection`, from `@prisma/orm-mongo/orm`, has a `prepared` member (`all()`, `first()`, `firstOrThrow()`), and its `limit` and `offset` take a number or a prepared placeholder. An object you type as `MongoCollection` yourself, such as a test double, needs `prepared`, and its `limit` and `offset` must accept the wider argument.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - ':\s{0,20}MongoCollection<[^<>]{0,200}(?:<[^<>]{0,200}>[^<>]{0,200}){0,4}>\s{0,20}=\s{0,20}\{'
         - '\bimplements\s{1,20}MongoCollection\b'
@@ -352,7 +352,7 @@ changes:
     summary: |
       `MongoPrepareMember` moved and changed meaning. It is no longer exported from `@prisma/orm-mongo/family-runtime`; it is exported from `@prisma/orm-mongo/runtime`, takes the contract as its type argument instead of codec types, and has the client's `prepare` method, which also takes an ORM read and returns `MongoPreparedFrom<Params, Q>`. `MongoRuntime` declares its own `prepare`, which takes plans only.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?:import|export)\s{1,20}(?:type\s{1,20})?\{[^}]{0,300}\bMongoPrepareMember\b[^}]{0,300}\}\s{0,20}from\s{0,20}[''"]@prisma/orm-mongo/family-runtime[''"]'
         - ':\s{0,20}MongoPrepareMember\b(?!\s{0,20}<)'
@@ -360,28 +360,28 @@ changes:
     summary: |
       `MongoWhereFilter`, from `@prisma/orm-mongo/orm`, lets each scalar field's value also be a `MongoPreparedParamRef`, the placeholder a `prepare` callback receives. Code that takes a `MongoWhereFilter` and reads a field's value as the field's type must handle the placeholder first.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bMongoWhereFilter\b'
   - id: compile-mongo-query-has-no-row-type
     summary: |
       `compileMongoQuery`, from `@prisma/orm-mongo/orm`, takes no type argument and returns `MongoQueryPlan<Record<string, unknown>>`. A call that passed a row type, `compileMongoQuery<Row>(...)`, no longer compiles.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bcompileMongoQuery\s{0,20}<'
   - id: runner-records-database-policies
     summary: |
       `MigrationRunnerPerSpaceOptions` (from `@prisma/orm-framework/components/control`) has a new optional field, `databasePolicies`. A target's migration runner that receives it sets `meta.policies` of the space's marker to it in the marker update at the end of the run, inside the run's transaction where the target has one, and leaves the rest of `meta` as it is. A run with no migrations and `databasePolicies` set still writes the marker, and writes no ledger entry. A marker write without `databasePolicies` must leave `meta` unchanged, `initMarker`'s upsert included. The `destination` that `initMarker` and `updateMarker` of `SqlControlAdapter` and `MongoControlAdapter` take is the framework's `MarkerDestination`, which carries the same optional `databasePolicies`; store it with `storedDatabasePolicies` under `DATABASE_POLICIES_META_KEY`. `MigrationRunner.execute` takes a new optional `expectedDatabasePolicies` beside `perSpaceOptions`: the policies the caller checked. Once the runner holds its marker lock, and before it applies the first space, it reads the application space's marker and calls `compareMarkerDatabasePolicies(marker, expectedDatabasePolicies)`. On `moved` it returns `databasePoliciesMovedFailure(expectedDatabasePolicies, comparison.found)` (`MIGRATION.MARKER_CAS_FAILURE` with `meta.reason: 'databasePolicies'`) without running any operation; on `unreadable` it throws `errorMarkerPoliciesCorrupt` (from `@prisma/orm-framework/errors/execution`), whose advice keeps the marker. A SQL target's runner does all of this with one call to `checkDatabasePoliciesHeld(family, driver, expectedDatabasePolicies)` from `@prisma/orm-family-sql/family/control`; a MongoDB runner compares with `compareMarkerDatabasePolicies` before its first space, and after a failed marker write asks `markerSwapFailure(found, expectedStorageHash, checkedPolicies)` from `@prisma/orm-family-mongo/family/control` why it failed. `ControlFamilyInstance.signSpaces` takes the same `expectedDatabasePolicies` beside `spaces` and compares them the same way before it writes any marker, whether or not the application space is among `spaces`; when they no longer hold it returns only a conflict for the application space with `reason: 'databasePolicies'`, `checked` and the `comparison`, and no `contract`. Every other conflict now carries `reason: 'storageHash'`. Likewise, the `MIGRATION.MARKER_CAS_FAILURE` a runner returns when the marker's storage hash moved under it carries `meta.reason: 'storageHash'` beside `space`, `expectedStorageHash`, `foundStorageHash` and `destinationStorageHash`. `MongoControlAdapter.updateMarker` takes an optional fifth argument, and `MarkerOperations.updateMarker` an optional fourth, `checkedPolicies` (`DatabasePolicies`): the policies the run checked. The update then matches only a marker whose `meta.policies` reads as them, however it is stored: no key outside `DATABASE_POLICIES_KEYS` and `DATA_PROTECTION_KEYS`, `change` as a set, each data protection setting by value, and an absent setting only where `checkedPolicies` has its default. `MarkerOperations` also has a required `markerLocation`, the collection that holds the markers, which the runner names in errors. When that update fails, `markerSwapFailure` reports a moved storage hash, moved policies, unreadable policies, or a marker changed and changed back; map them to the storage-hash failure, `databasePoliciesMovedFailure`, `errorMarkerPoliciesCorrupt`, and a `MIGRATION.MARKER_CAS_FAILURE` with `meta.reason: 'markerChanged'`. Do not retry the update. The SQL family's `insertMarker` takes `MarkerInsert`, a `MarkerDestination` without `databasePolicies`. The marker update is written when anything changed or policies are given; a ledger entry is written only when the run applied a migration edge, as before.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?<![\s\S])(?![\s\S]*databasePolicies)(?=[\s\S]*\b(?:SqlControlAdapter|MongoControlAdapter|MigrationRunner)\b)[\s\S]*\b(?:initMarker|updateMarker)\s*[(:]'
   - id: control-family-access-changes-of
     summary: |
       `ControlFamilyInstance` (from `@prisma/orm-framework/components/control`) has a new required method, `accessChangesOf(operations)`. It takes the operations of one recorded migration and returns a `MigrationAccessChange` (`{ operationIndex, subject, widens }`) for each operation that changes who can read or write data, `operationIndex` being its position in `operations`. `db migrate` refuses such a migration on a database whose data protection policy records `access-widening-forbidden`. Recognise an operation from its structure, such as its target details and the id its operation factory builds, never from its label. A family whose operations never change access returns `[]`. `SqlControlTargetDescriptor` (from `@prisma/orm-family-sql/family/control`) has a new required `accessChangesOf` with the same signature, which the SQL family instance calls; a SQL target with no operation that changes access sets `accessChangesOf: () => []`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?<![\s\S])(?![\s\S]*accessChangesOf)(?=[\s\S]*\bControlFamilyInstance\b)[\s\S]*\bstorageNameOf\s*[(:]'
         - '(?<![\s\S])(?![\s\S]*accessChangesOf)(?=[\s\S]*\bSqlControlTargetDescriptor\b)[\s\S]*\bclassifyEntityKind\s*:'
@@ -389,49 +389,49 @@ changes:
     summary: |
       `planMigration(...)` and `resolveRecordedPath(...)` from `@prisma/orm-toolchain/migration-tools/aggregate` take a required `accessChangesOf(operations)` beside `storageNameOf`. The aggregate planner calls it once per recorded migration, with that migration's operations, and lists what it returns in the space's `accessChanges`, at positions in the whole path. Pass the family instance's `accessChangesOf`, or `() => []` in a test.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?<![\s\S])(?![\s\S]*accessChangesOf)(?=[\s\S]*\b(?:planMigration|resolveRecordedPath)\s*\()[\s\S]*\bstorageNameOf\s*:'
   - id: schema-tables-same-name
     summary: |
       In `@prisma/orm-family-sql/family/control`, `SchemaTables` gains a required `sameName(left, right)`: whether the database takes two table or column names for one, the comparison its `tablesNamed` and `columnsNamed` use. A `SchemaTables` or a test double of it adds `sameName`; use the new `exactName` export where names compare exactly.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\w$])SchemaTables(?![\w$])'
   - id: plan-statements-plans-stored-name-renames
     summary: |
       `planStatements` from `@prisma/orm-family-sql/family/control` now plans a table or column rename for a model or field that keeps its name while its stored name changes, with no statement, whenever there is an origin contract. Its result, `PlannedStatements`, gains `alreadyRenamedTables` (tables whose rename the database already has, whose constraint renames a target puts before its creates and after the drops that free their new names) and `storageRenames` (a `StorageRenames`, or `undefined` with no origin contract). `StatementPlanningTarget` no longer extends `TableRenameByHand`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\w$])(?:planStatements|PlannedStatements|StatementPlanningTarget)(?![\w$])'
   - id: subjects-of-calls-storage-renames
     summary: |
       The context that `subjectsOfCalls` from `@prisma/orm-family-sql/family/control` takes gains a required `storageRenames`: the `storageRenames` of `planStatements`' result; `new StorageRenames([], fromContract, contract, exactName)` for a target that plans no renames; or `undefined` with no origin contract.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\w$])subjectsOfCalls(?![\w$])'
   - id: stored-value-keep-data-edit-removed
     summary: |
       `StoredValueSubject.keepDataEdit` and the `keepData` and `swapsValues` fields of `StoredValueRewrite` (from `@prisma/orm-family-sql/family/control`) are gone, so the `dataLoss` entries of `CallSubjects` no longer carry `keepDataEdit`. A stored value whose member keeps its name is now rewritten by the plan, not asked about. Code that read these fields stops reading them.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\w$])(?:keepDataEdit|keepData|swapsValues)(?![\w$])'
   - id: engine-pin-moves-to-0-10-4
     summary: |
       The toolchain now peers `@prisma/cli-engine@0.10.4` (up from 0.10.0). An extension package that depends on `@prisma/cli-engine` for its tests or tooling must move to `0.10.4`. The detection matches every declaration of `@prisma/cli-engine` in a `pnpm-workspace.yaml`, and in a `package.json` that lists an `@prisma/orm-*` package or names the engine in `overrides` or `resolutions`, unless its value is the plain version `0.10.4`, the version the toolchain peers. An exact pin in npm's object form, `{ ".": "0.10.4" }`, is matched too and needs no change.
     detection:
-      glob: "**/{package.json,pnpm-workspace.yaml}"
+      glob: '**/{package.json,pnpm-workspace.yaml}'
       matches:
         - '(?<![\s\S])(?:(?=\s*\{)(?=[\s\S]*(?:"@prisma/orm-[a-z-]+"\s*:|"(?:overrides|resolutions)"\s*:[\s\S]*@prisma/cli-engine(?:@[^"\s]*)?"))|(?!\s*\{))[\s\S]*@prisma/cli-engine(?:@[^''"\s:]*)?[''"]?\s*:(?!\s*[''"]?0\.10\.4[''"]?\s*(?:[,}\r\n#]|$))'
   - id: consent-required-summary-is-one-fixed-sentence
     summary: |
       The first line of `CLI.CONSENT_REQUIRED` is now one fixed sentence. It no longer names the subject of a statement question, and it no longer quotes the question of a consent that `--confirm` answers. Code that matched the old first line must read the error's `code`, `why` and `meta` instead.
     detection:
-      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml}"
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml}'
       matches:
         - 'needs? a statement'
         - '--yes cannot give'
@@ -453,7 +453,6 @@ Make the changes below in any order, with three exceptions:
 1. Add `pg` and `@types/pg` where they are needed, move a declared `temporal-polyfill` to `^1.0.8`, a declared `arktype` to `^2.2.9` and a declared `bson` to `^7.3.4`, and move a declared `@prisma/cli-engine` to `0.10.4`, before you run the package manager's install for the upgrade (`pg-is-a-peer-dependency`, `extension-importing-pg-peers-it`, `temporal-polyfill-peer-range-moves-to-1-0-8`, `arktype-and-bson-ranges-move`, `engine-pin-moves-to-0-10-4`).
 2. Before you run `prisma contract emit` or `prisma migration plan` for any reason in this guide, make the config changes these commands need: name the types module and the migration module (`target-package-names-generated-file-modules`, `extension-config-names-generated-file-modules`, `mysql-config-components-carry-family-and-modules`), and give `typescriptContractFromPath` its target (`typescript-contract-from-path-requires-target`). Without them, emitting fails with `CONFIG.CONTRACT_TYPES_MODULE_MISSING`.
 3. Make the changes to contract sources (`has-one-key-must-be-unique`, the renamed PostgreSQL, SQLite and MongoDB types and column helpers) before you re-emit the contract (`re-emit-for-include-capabilities`, `mysql-reemit-contract`, and the SQLite entries that say to re-emit). One emit then covers all of them.
-
 
 ## Peer dependencies and the config type
 
@@ -482,15 +481,14 @@ In every file the detection matches, rename each import, re-export and type use 
 ```ts
 // Before
 import type { PrismaNextConfig } from '@prisma/orm-toolchain/cli/config-types';
-const config: PrismaNextConfig<'sql', 'postgres'> = defineConfig({ /* ... */ });
+const config: PrismaNextConfig<'sql', 'postgres'> = defineConfig({/* ... */});
 
 // After
 import type { PrismaConfig } from '@prisma/orm-toolchain/cli/config-types';
-const config: PrismaConfig<'sql', 'postgres'> = defineConfig({ /* ... */ });
+const config: PrismaConfig<'sql', 'postgres'> = defineConfig({/* ... */});
 ```
 
 Prisma 8.0 no longer publishes `PrismaConfig` on `@prisma/orm-toolchain/cli/config-types`. Import the same type from `@prisma/orm-framework/config/config-types`.
-
 
 ## A target package names the modules generated files import from
 
@@ -533,7 +531,17 @@ An application on your package can import only from packages it depends on direc
 // src/config.ts
 import { prismaContract } from '@prisma/orm-family-sql/contract-psl/provider';
 import { defineConfig as defineFrameworkConfig } from '@prisma/orm-framework/config/config-types';
-import { adapter, createNamespace, driver, family, migrationModule, pack, target, typesModule } from './components';
+
+import {
+  adapter,
+  createNamespace,
+  driver,
+  family,
+  migrationModule,
+  pack,
+  target,
+  typesModule,
+} from './components';
 
 export function defineConfig(options: { contract: string; output: string }) {
   return defineFrameworkConfig({
@@ -666,7 +674,6 @@ The value is unchanged. Its type is now a template string type, because the modu
 
 Remove every import of `@prisma/orm-toolchain/publish-surface` and its two subpaths. They held the table and the functions that translated module names when files were generated. That translation no longer happens, so there is nothing to call in their place.
 
-
 ## A TypeScript contract must be built for the config's target
 
 ### `typescript-contract-from-path-requires-target`
@@ -689,7 +696,6 @@ typescriptContractFromPath('prisma/contract.ts', 'prisma/contract.json', {
 });
 ```
 
-
 ## `prisma orm init` sets up a project from the target package
 
 ### `target-package-exports-an-init-contribution`
@@ -711,11 +717,11 @@ export default {
   configModule: 'prisma-orm-acmedb/config',
   peerPackages: ['acmedb-driver'],
   authoringModes: ['psl', 'typescript'],
-  starterContract: (mode) => (mode === 'psl' ? starterPsl : starterTs),
-  contractSample: (mode) => (mode === 'psl' ? samplePsl : sampleTs),
+  starterContract: mode => (mode === 'psl' ? starterPsl : starterTs),
+  contractSample: mode => (mode === 'psl' ? samplePsl : sampleTs),
   databaseFile: () => dbFile,
   envExample: () => 'DATABASE_URL="acmedb://localhost:5000/mydb"\n',
-  quickReference: (input) => renderQuickReference(input),
+  quickReference: input => renderQuickReference(input),
 } satisfies InitContribution;
 ```
 
@@ -740,7 +746,6 @@ Check these against your package:
 - **Other required peers.** `init` installs only `peerPackages`. Tell your users in your README about any other peer your package requires.
 - **`--json`.** The result reports your package name as both `target` and `package`.
 - **Prisma 7 schemas.** `init` maps the provider of a Prisma 7 schema to a target package through Prisma's list only. In a project with a Prisma 7 schema, `--target <your package>` sets up a fresh contract and leaves the schema alone, and `--from-prisma7-schema` with `--target <your package>` is refused.
-
 
 ## Targets that extend MySQL
 
@@ -773,7 +778,6 @@ wrapParameter(parameter: AnyParamRef, _ref: CodecRef): AnyExpression {
 
 The MySQL renderer calls it for every parameter of the codec but those of `LIMIT` and `OFFSET`, with the parameter as an expression and the codec reference, which carries the column's type parameters, and writes the expression it returns into the statement. Return an expression around the parameter only when the server must read the value as a particular type, as MySQL's own `mysql/decimal@1` returns `CastExpr.as(parameter, 'DECIMAL(65,30)')` for a column with at most 35 digits before the point, and a cast with fewer digits after the point for a wider column, read from the type parameters of the codec reference. The expression must hold the parameter exactly once, or the renderer refuses the statement with `RUNTIME.CODEC_DESCRIPTOR_INVALID`. Without the method, building the codec registry fails with `RUNTIME.CODEC_DESCRIPTOR_INVALID`. A file that only uses `AnyMysqlCodecDescriptor` as a type, such as the type of a parameter, needs no change.
 
-
 ## SQL adapters report the include capabilities
 
 ### `adapters-report-include-capabilities`
@@ -799,7 +803,6 @@ If your database lacks any of them, leave that key out or set it to `false`. The
 - A paged include (`limit` or `offset`) and a `distinct()` include are numbered with `ROW_NUMBER()`, so the database needs window functions.
 - `prepared.all()`, `prepared.first()` and `prepared.firstOrThrow()` with includes throw `ORM.CAPABILITY_MISSING`, because a prepared read is one statement.
 - A read with includes sends one statement for its rows and one for each included relation, outside a transaction.
-
 
 ## A `hasOne` relation needs a unique key on the target
 
@@ -842,7 +845,6 @@ const Profile = model('Profile', {
 For several fields, add `constraints.unique([fields.a, fields.b])` to the target's `.attributes()`. The contract's storage gains a unique constraint, so plan and apply a migration for it. The migration fails if the table already holds two rows with the same key; remove the duplicates first.
 
 **A parent can have several related rows: use `hasMany`.** Replace `rel.hasOne(Target, { by })` with `rel.hasMany(Target, { by })`. The relation then reads as an array of rows instead of one row or `null`, so update the code that reads or writes it.
-
 
 ## PostgreSQL's `Json` is a convenience type, and `sql.String` is `sql.Varchar`
 
@@ -900,7 +902,6 @@ field.column(type.sql.Varchar(50)); // was type.sql.String(50)
 ```
 
 The contract does not change.
-
 
 ## SQLite scalars get convenience types
 
@@ -1018,11 +1019,11 @@ Set each row it returns to an integer within the range. A fraction inside the ra
 
 The detection matches a file that imports or re-exports `integerColumn`, `bigintColumn` or `jsonColumn` from `@prisma/orm-sqlite/adapter/column-types` or `@prisma/orm-target-sqlite/adapter/column-types`, or imports one of them as a namespace and reads one of those names from it. In that file, rename the import or re-export and every use of the name:
 
-| Old name | New name | Explicit type |
-| --- | --- | --- |
+| Old name        | New name              | Explicit type                             |
+| --------------- | --------------------- | ----------------------------------------- |
 | `integerColumn` | `integerNumberColumn` | `IntegerNumber`, codec `sqlite/integer@1` |
-| `bigintColumn` | `integerBigIntColumn` | `IntegerBigInt`, codec `sqlite/bigint@1` |
-| `jsonColumn` | `plainJsonColumn` | `PlainJson`, codec `sqlite/json@1` |
+| `bigintColumn`  | `integerBigIntColumn` | `IntegerBigInt`, codec `sqlite/bigint@1`  |
+| `jsonColumn`    | `plainJsonColumn`     | `PlainJson`, codec `sqlite/json@1`        |
 
 ```ts
 import { integerNumberColumn, plainJsonColumn } from '@prisma/orm-sqlite/adapter/column-types';
@@ -1032,7 +1033,6 @@ field.column(plainJsonColumn); // was jsonColumn
 ```
 
 Any other form, such as a dynamic import, fails type-checking because the export is gone; rename it where the compiler reports it. `field.column(type.Int())` and `field.column(type.IntegerNumber())` give the same column. A file that imports `jsonColumn` from a PostgreSQL package is covered by `ts-renamed-postgres-json-column-helper`, not this one. `textColumn`, `realColumn` and `blobColumn` keep their names. `decimalStringColumn` is new and gives `DecimalString`, codec `sqlite/decimal@1`, and `integerBooleanColumn` is new and gives `IntegerBoolean`, codec `sqlite/boolean@1`.
-
 
 ## MongoDB scalars get convenience types
 
@@ -1062,7 +1062,6 @@ field.scalar(type.BigInt()); // was type.Int64()
 ```
 
 A helper taken out of `type` by destructuring, such as `const { Int64 } = type`, also matches. Take out `BigInt` or `Int64BigInt` instead and rename its calls. The contract does not change. A file that matches only because a comment mentions `.Int64`, or because it uses another library's `Int64`, such as Apache Arrow's `new arrow.Int64()`, needs no change.
-
 
 ## Re-emit SQL contracts
 
@@ -1098,7 +1097,6 @@ The generated `contract.d.ts` gains entries under `AggregateTypes` for the new c
 
 A SQL contract on MySQL or MariaDB is emitted once for this entry and `re-emit-for-include-capabilities`.
 
-
 ## An activity handle runs `transaction(fn)` through `withTransaction`
 
 ### `activity-handle-transaction-takes-callback`
@@ -1125,8 +1123,8 @@ After:
 
 ```ts
 return handle.inTransaction()
-  ? handle.transaction((tx) => work(tx))
-  : handle.transaction((tx) => work(tx), options);
+  ? handle.transaction(tx => work(tx))
+  : handle.transaction(tx => work(tx), options);
 ```
 
 The member is always there (`activity-handle-transaction-and-in-transaction-required`), so the test for it goes too. On a handle opened inside a transaction the callback runs in a savepoint, and passing options there rejects with `RUNTIME.SAVEPOINT_OPTIONS_UNSUPPORTED`, so pass them only outside a transaction.
@@ -1158,7 +1156,7 @@ A `SqlRuntimeBase` subclass that builds an `ActivityRoute` sets `transaction` to
 Where code runs an ORM write of several statements, such as a create with a nested relation, at the same time as other work on the same transaction, for example in `Promise.all`, await the write before sending the other work:
 
 ```ts
-await tx.orm.public.Post.create({ title, author: (author) => author.create(user) });
+await tx.orm.public.Post.create({ title, author: author => author.create(user) });
 await tx.execute(plan);
 ```
 
@@ -1215,7 +1213,6 @@ Remove any `transaction` member written only so the ORM could open a transaction
 
 Remove a `rollback()` call that runs after `commit()` resolved, such as one in a `finally` block or in a `catch` that also handles a hook error thrown from `commit()`. Where `commit()` can reject, call `rollback()` only when the transaction did not commit, or wrap the work in `withTransaction`, which decides this itself.
 
-
 ## Transaction contexts have `transaction` for nested transactions
 
 `tx.transaction(fn)` inside a transaction now runs `fn` in a savepoint. The entries below say what an extension that builds or types a transaction context itself must add.
@@ -1229,9 +1226,9 @@ const ctx: TransactionContext = {
   get invalidated() {
     return inner.invalidated;
   },
-  query: (plan) => inner.query(plan),
-  execute: (plan) => inner.execute(plan),
-  transaction: (fn) => inner.transaction(fn),
+  query: plan => inner.query(plan),
+  execute: plan => inner.execute(plan),
+  transaction: fn => inner.transaction(fn),
 };
 ```
 
@@ -1248,16 +1245,18 @@ Where an extension builds the context of its own transactions with `withTransact
 To offer nested transactions, add a `transaction` member that calls the runtime context's `transaction` and builds the extension's context for the nested one. Build the context in a function that calls itself for the nested context, so each nested context has the member too:
 
 ```ts
-function buildTransactionContext(txCtx: TransactionContext): PostgresTransactionContext<TContract, TCollections> {
+function buildTransactionContext(
+  txCtx: TransactionContext
+): PostgresTransactionContext<TContract, TCollections> {
   return withTransactionMembers(txCtx, {
     ...members(txCtx),
     transaction: <R>(
-      fn: (tx: PostgresTransactionContext<TContract, TCollections>) => PromiseLike<R>,
-    ) => txCtx.transaction((nested) => fn(buildTransactionContext(nested))),
+      fn: (tx: PostgresTransactionContext<TContract, TCollections>) => PromiseLike<R>
+    ) => txCtx.transaction(nested => fn(buildTransactionContext(nested))),
   });
 }
 
-return withTransaction(runtime, (txCtx) => fn(buildTransactionContext(txCtx)), options);
+return withTransaction(runtime, txCtx => fn(buildTransactionContext(txCtx)), options);
 ```
 
 To keep the extension's context out of nested transactions, type it with the runtime's member, which the object already has through `withTransactionMembers`; the nested callback then receives the runtime's `TransactionContext`:
@@ -1279,20 +1278,21 @@ export type MyTransactionContext<
 Where an extension builds the context of its own transactions with `withTransactionMembers(txCtx, members)` and gives it the type `MysqlTransactionContext` or `SqliteTransactionContext`, add a `transaction` member that calls the runtime context's `transaction` and builds the extension's context for the nested one, as in the example under `postgres-transaction-context-has-transaction`:
 
 ```ts
-function buildTransactionContext(txCtx: TransactionContext): MysqlTransactionContext<TContract, TCollections> {
+function buildTransactionContext(
+  txCtx: TransactionContext
+): MysqlTransactionContext<TContract, TCollections> {
   return withTransactionMembers(txCtx, {
     ...members(txCtx),
     transaction: <R>(
-      fn: (tx: MysqlTransactionContext<TContract, TCollections>) => PromiseLike<R>,
-    ) => txCtx.transaction((nested) => fn(buildTransactionContext(nested))),
+      fn: (tx: MysqlTransactionContext<TContract, TCollections>) => PromiseLike<R>
+    ) => txCtx.transaction(nested => fn(buildTransactionContext(nested))),
   });
 }
 
-return withTransaction(runtime, (txCtx) => fn(buildTransactionContext(txCtx)), options);
+return withTransaction(runtime, txCtx => fn(buildTransactionContext(txCtx)), options);
 ```
 
 Code that only receives `tx` from `db.transaction(...)` needs no change: the callback of `tx.transaction(...)` now receives the same type as `tx`, which has every member the runtime's `TransactionContext` has.
-
 
 ## The relation mutator types take `Writes` and `DeleteDisabled`
 
@@ -1300,11 +1300,11 @@ Code that only receives `tx` from `db.transaction(...)` needs no change: the cal
 
 `RelationMutator<TContract, ModelName, LinkWritesDisabled, BareDisconnectDisabled, DisconnectDisabled, Writes, ParentLinkFields, NsId, ConflictActions, DeleteDisabled>` and `VariantRelationMutator<TContract, ModelName, VariantValue, LinkWritesDisabled, BareDisconnectDisabled, DisconnectDisabled, Writes, ParentLinkFields, NsId, ConflictActions, DeleteDisabled>` are the types of the mutator a relation callback receives. `RelationMutator` used to take a boolean, `FilteredWritesDisabled`, in the place of `Writes`, and had no `NsId`, `ConflictActions` or `DeleteDisabled`; `VariantRelationMutator` is new in this release. Nested `update(data)` and `delete()` of one related row are new, and `Writes` says which row writes the mutator offers:
 
-| `Writes` | Relation | `where()` returns | `updateAll`, `deleteAll` | `update`, `delete` |
-| --- | --- | --- | --- | --- |
-| `'many'` (default) | to-many, including many-to-many | a mutator with `update`, `delete`, `updateAll`, `deleteAll` | available | only after `where()` |
-| `'one'` | to-one, including a relation the record holds the key for | a mutator with `update`, `delete` | not available | available |
-| `'none'` | in `create()` | not available | not available | not available |
+| `Writes`           | Relation                                                  | `where()` returns                                           | `updateAll`, `deleteAll` | `update`, `delete`   |
+| ------------------ | --------------------------------------------------------- | ----------------------------------------------------------- | ------------------------ | -------------------- |
+| `'many'` (default) | to-many, including many-to-many                           | a mutator with `update`, `delete`, `updateAll`, `deleteAll` | available                | only after `where()` |
+| `'one'`            | to-one, including a relation the record holds the key for | a mutator with `update`, `delete`                           | not available            | available            |
+| `'none'`           | in `create()`                                             | not available                                               | not available            | not available        |
 
 An unavailable member takes a `never` parameter, so a call is a type error.
 
@@ -1335,26 +1335,25 @@ For each such call, keep one of the two. To point the record at another row, set
 // before
 await db.orm.public.Post.where({ id: 10 }).update({
   authorId: 2,
-  author: (author) => author.connect({ id: 2 }),
+  author: author => author.connect({ id: 2 }),
 });
 
 // after
 await db.orm.public.Post.where({ id: 10 }).update({
-  author: (author) => author.connect({ id: 2 }),
+  author: author => author.connect({ id: 2 }),
 });
 ```
 
 The relation callback's `update` and `delete` are new in this release. To use one of them on the row the record points at and also point the record at another row, make two calls: first the callback, then the foreign key. Run them in one transaction, so that both changes apply or neither does. Where the foreign key is required, the callback's `delete` is refused: set the foreign key first, then delete the old row through its own collection.
 
 ```ts
-await db.transaction(async (tx) => {
+await db.transaction(async tx => {
   await tx.orm.public.Post.where({ id: 10 }).update({
-    author: (author) => author.update({ name: 'Ada' }),
+    author: author => author.update({ name: 'Ada' }),
   });
   await tx.orm.public.Post.where({ id: 10 }).update({ authorId: 2 });
 });
 ```
-
 
 ## MongoDB prepared ORM reads
 
@@ -1365,12 +1364,18 @@ Give a hand-written `MongoCollection` a `prepared` member, and widen `limit` and
 ```ts
 const users: MongoCollection<Contract, 'User'> = {
   // ...
-  limit: (n) => users,
-  offset: (n) => users,
+  limit: n => users,
+  offset: n => users,
   prepared: {
-    all: () => { throw new Error('not used in this test'); },
-    first: () => { throw new Error('not used in this test'); },
-    firstOrThrow: () => { throw new Error('not used in this test'); },
+    all: () => {
+      throw new Error('not used in this test');
+    },
+    first: () => {
+      throw new Error('not used in this test');
+    },
+    firstOrThrow: () => {
+      throw new Error('not used in this test');
+    },
   },
 };
 ```
@@ -1404,7 +1409,6 @@ A placeholder's value is known only when a prepared statement runs.
 
 Drop the type argument from `compileMongoQuery(...)`. Where you need a row type, type the rows where you read them.
 
-
 ## Migration runners record the database's policies, and families name the operations that change access
 
 A database now records its policies in its marker: whether `db update` may move it, and its data protection settings. `db migrate` refuses a recorded migration that changes who can read or write data on a database whose data protection policy forbids it. A target's migration runner and control adapter write and check the policies, and a family names the operations that change access.
@@ -1422,7 +1426,10 @@ const destination = {
 };
 
 const nothingToRecord =
-  isSelfEdge && operationsExecuted === 0 && invariantsAlreadyHeld && options.databasePolicies === undefined;
+  isSelfEdge &&
+  operationsExecuted === 0 &&
+  invariantsAlreadyHeld &&
+  options.databasePolicies === undefined;
 ```
 
 In the control adapter, write `meta.policies` when `destination.databasePolicies` is set, and never reset `meta` otherwise: an upsert that used to set `meta` to `{}` on conflict leaves `meta` alone unless it records policies.
@@ -1485,18 +1492,17 @@ Prisma 8.0 no longer publishes `planMigration` or `resolveRecordedPath`: plannin
 
 ```ts
 // Before
-planMigration({ ...inputs, storageNameOf: (operation) => family.storageNameOf(operation) });
+planMigration({ ...inputs, storageNameOf: operation => family.storageNameOf(operation) });
 
 // After
 planMigration({
   ...inputs,
-  storageNameOf: (operation) => family.storageNameOf(operation),
-  accessChangesOf: (operations) => family.accessChangesOf(operations),
+  storageNameOf: operation => family.storageNameOf(operation),
+  accessChangesOf: operations => family.accessChangesOf(operations),
 });
 ```
 
 In a test, `accessChangesOf: () => []` lists none.
-
 
 ## A changed stored name is a rename in the SQL family's planning
 
@@ -1508,7 +1514,7 @@ Before:
 
 ```ts
 const tables: SchemaTables = {
-  hasNamespace: (namespaceId) => namespaceId === UNBOUND_NAMESPACE_ID,
+  hasNamespace: namespaceId => namespaceId === UNBOUND_NAMESPACE_ID,
   hasTable: (namespaceId, table) => schema.hasTable(namespaceId, table),
   // ...
 };
@@ -1521,7 +1527,7 @@ import { exactName } from '@prisma/orm-family-sql/family/control';
 
 const tables: SchemaTables = {
   sameName: exactName,
-  hasNamespace: (namespaceId) => namespaceId === UNBOUND_NAMESPACE_ID,
+  hasNamespace: namespaceId => namespaceId === UNBOUND_NAMESPACE_ID,
   hasTable: (namespaceId, table) => schema.hasTable(namespaceId, table),
   // ...
 };
@@ -1575,7 +1581,6 @@ The advice on keeping the rows of a dropped table now comes from `storageRenames
 ### `stored-value-keep-data-edit-removed`
 
 Remove reads of `keepDataEdit`, `keepData` and `swapsValues`. `keepRowsEdit` is unchanged and still gives the edit that keeps the rows a removal would lose.
-
 
 ## The CLI engine is 0.10.4, and its consent error has one fixed first line
 

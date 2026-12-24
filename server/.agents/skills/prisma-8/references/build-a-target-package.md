@@ -6,13 +6,13 @@ This reference is for the author of a package that adds a database target to Pri
 
 ## What the package exports
 
-| Entrypoint | Holds | Needed for |
-| --- | --- | --- |
-| `/config` | `defineConfig`, which names the two modules below | every command |
-| `/contract-types` | the types a generated `contract.d.ts` imports | `prisma contract emit` |
-| `/migration` | the migration base class, the command-line entry and your operation helpers | `prisma migration plan` |
-| `/init` | the init contribution | `prisma orm init` |
-| `/runtime` | your client factory | the application's `db.ts` |
+| Entrypoint        | Holds                                                                       | Needed for                |
+| ----------------- | --------------------------------------------------------------------------- | ------------------------- |
+| `/config`         | `defineConfig`, which names the two modules below                           | every command             |
+| `/contract-types` | the types a generated `contract.d.ts` imports                               | `prisma contract emit`    |
+| `/migration`      | the migration base class, the command-line entry and your operation helpers | `prisma migration plan`   |
+| `/init`           | the init contribution                                                       | `prisma orm init`         |
+| `/runtime`        | your client factory                                                         | the application's `db.ts` |
 
 `/contract-builder` (the TypeScript contract builder bound to your target) and `/control` (a client for scripts) are conventions Prisma's packages follow. The Postgres package is the reference for all of these: `packages/3-targets/postgres/` in the prisma/orm repository, whose `9-facade` folder is the package applications install.
 
@@ -23,6 +23,7 @@ An application can import only from packages it depends on directly, which is yo
 ```ts
 // src/config.ts
 import { defineConfig as defineFrameworkConfig } from '@prisma/orm-framework/config/config-types';
+
 import { adapter, driver, family, migrationModule, target, typesModule } from './components';
 
 export function defineConfig(options: AcmeConfigOptions) {
@@ -55,7 +56,7 @@ A config that names neither module stops with `CONFIG.CONTRACT_TYPES_MODULE_MISS
 
 ## `prisma orm init` writes the project from your package
 
-`init` checks that your package lists the `prisma-orm-extension` keyword (see *Package rules*), installs it, loads the default export of its `/init` entrypoint, and writes the project from it:
+`init` checks that your package lists the `prisma-orm-extension` keyword (see _Package rules_), installs it, loads the default export of its `/init` entrypoint, and writes the project from it:
 
 ```ts
 // src/init.ts
@@ -66,30 +67,30 @@ export default {
   configModule: 'prisma-orm-acmedb/config',
   peerPackages: ['acmedb-driver'],
   authoringModes: ['psl', 'typescript'],
-  starterContract: (mode) => (mode === 'psl' ? starterPsl : starterTs),
-  contractSample: (mode) => (mode === 'psl' ? samplePsl : sampleTs),
+  starterContract: mode => (mode === 'psl' ? starterPsl : starterTs),
+  contractSample: mode => (mode === 'psl' ? samplePsl : sampleTs),
   databaseFile: () => dbFile,
   envExample: () => 'DATABASE_URL="acmedb://user:password@localhost:5000/mydb"\n',
-  quickReference: (input) => renderQuickReference(input),
+  quickReference: input => renderQuickReference(input),
   serverRequirement: { minVersion: ACMEDB_MIN_SERVER_VERSION, checkCommand: 'SELECT version()' },
   probe: (databaseUrl, signal) => probeAcmeDb(databaseUrl, signal),
 } satisfies InitContribution;
 ```
 
-| Member | What `init` does with it |
-| --- | --- |
-| `label` | Shows it as the target's name |
-| `configModule` | Writes `prisma.config.ts` importing `defineConfig` from it |
-| `peerPackages` | Installs these driver packages into the application, after the questions |
-| `authoringModes` | Offers these ways to write the contract; a mode you do not list is refused |
-| `starterContract(mode)`, `contractSample(mode)` | Writes the starter contract, and shows the sample in the quick reference |
-| `databaseFile()` | Writes `db.ts`, beside the emitted `contract.json` and `contract.d.ts` |
-| `envExample()` | Writes `.env.example`, and `.env` when the user asks for one |
-| `quickReference(input)` | Writes the getting-started document |
-| `readme(input)` | Optional. Writes a README in a project that already has `src/index.ts` |
-| `serverRequirement` | Optional. States the minimum server version in the quick reference |
-| `probe(databaseUrl, signal)` | Optional. Runs for `--probe-db` |
-| `prisma7QuickReference(input)` | Optional. Required when your `configModule` exports `prisma7Schema` |
+| Member                                          | What `init` does with it                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------- |
+| `label`                                         | Shows it as the target's name                                              |
+| `configModule`                                  | Writes `prisma.config.ts` importing `defineConfig` from it                 |
+| `peerPackages`                                  | Installs these driver packages into the application, after the questions   |
+| `authoringModes`                                | Offers these ways to write the contract; a mode you do not list is refused |
+| `starterContract(mode)`, `contractSample(mode)` | Writes the starter contract, and shows the sample in the quick reference   |
+| `databaseFile()`                                | Writes `db.ts`, beside the emitted `contract.json` and `contract.d.ts`     |
+| `envExample()`                                  | Writes `.env.example`, and `.env` when the user asks for one               |
+| `quickReference(input)`                         | Writes the getting-started document                                        |
+| `readme(input)`                                 | Optional. Writes a README in a project that already has `src/index.ts`     |
+| `serverRequirement`                             | Optional. States the minimum server version in the quick reference         |
+| `probe(databaseUrl, signal)`                    | Optional. Runs for `--probe-db`                                            |
+| `prisma7QuickReference(input)`                  | Optional. Required when your `configModule` exports `prisma7Schema`        |
 
 A user names your package in `--target` by its package name, such as `--target prisma-orm-acmedb`. Short names such as `postgres` exist only for the packages in the CLI's list of targets Prisma vouches for; today that is Postgres and MongoDB. With `--skip-install`, your package must already be installed in the project: `init` loads your `/init` entrypoint before it writes anything, and reads the `prisma-orm-extension` keyword from the installed copy.
 
@@ -127,7 +128,9 @@ const acmeContractStore: SqlContractStore<'acmedb'> = {
 export const acmeAdapterDescriptor: SqlControlAdapterDescriptor<'acmedb'> = {
   // ...
   contractStore: acmeContractStore,
-  create(stack) { /* ... */ },
+  create(stack) {
+    /* ... */
+  },
 };
 ```
 
@@ -144,7 +147,7 @@ export const acmeAdapterDescriptor: SqlControlAdapterDescriptor<'acmedb'> = {
 
 - Name the package `prisma-orm-<name>`, under your scope if you have one, and add the keyword `prisma-orm-extension` to its `package.json`. The keyword is required: `prisma orm init --target` reads it before installing your package and refuses a package without it. `init` checks the copy it is about to load: the registry's `latest` version when it will install your package, and the installed `package.json` when it will not: under `--skip-install`, or when the project already declares your package and has it on disk. It asks the registry without credentials, so a user of a package on a registry that needs them, or on a scope's own registry, installs the package first and then runs `init`.
 - List every Prisma package that your code or its type declarations use as a peer dependency, and again as a development dependency, so that your own build and tests install them. That means `@prisma/orm-framework`, your family's package, and `@prisma/orm-toolchain`, whose `InitContribution` type your `/init` entrypoint uses. None of them is an ordinary dependency: an ordinary dependency at a different version from the application's gives the application a second copy.
-  - **Which version or range to list.** A caret on each GA package of ours, such as `^8.1.0`, and a tilde on one below GA, such as `~8.1.0-preview.0`. Number your own package by the first Prisma release it works with. [`upgrade-extension.md`](upgrade-extension.md#from-release-80-number-your-package-and-declare-ranges) § *From release 8.0* has the full rules.
+  - **Which version or range to list.** A caret on each GA package of ours, such as `^8.1.0`, and a tilde on one below GA, such as `~8.1.0-preview.0`. Number your own package by the first Prisma release it works with. [`upgrade-extension.md`](upgrade-extension.md#from-release-80-number-your-package-and-declare-ranges) § _From release 8.0_ has the full rules.
   - **List everything an application must install as a required peer dependency.** `prisma orm init` reads your package's `peerDependencies` and adds every required one to the application, at the version or range you give. That covers the `@prisma/orm-*` packages you list, and every other package that your `peerDependenciesMeta` does not mark optional, including your driver. You do not have to list the peer dependencies of the `@prisma/orm-*` packages yourself: `init` reads those from the packages.
   - **Your driver is installed once.** `peerPackages` in your init contribution still names your driver, and `init` installs that too. A driver that is also a required peer dependency is not installed twice.
 - Import or name no module beginning `@internal/`. Those are Prisma's private workspace names.

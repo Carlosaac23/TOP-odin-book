@@ -16,10 +16,11 @@
 // when TypeScript is not installed or an argument is wrong. It skips node_modules, dist, build and every directory whose
 // name starts with a dot, such as .git, .agents or .claude, and links that lead nowhere.
 
+import type * as TS from 'typescript';
+
 import { readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative, resolve } from 'node:path';
-import type * as TS from 'typescript';
 
 const SOURCE_FILE = /\.(?:ts|tsx|mts|cts)$/;
 const TEST_FILE = /\.(?:test|spec)(?:-d)?\.[cm]?tsx?$/;
@@ -114,13 +115,13 @@ function topLevelNames(ts: typeof TS, sourceFile: TS.SourceFile) {
 
 function bindingIdentifiers(ts: typeof TS, name: TS.BindingName): TS.Identifier[] {
   if (ts.isIdentifier(name)) return [name];
-  return name.elements.flatMap((element) =>
-    ts.isOmittedExpression(element) ? [] : bindingIdentifiers(ts, element.name),
+  return name.elements.flatMap(element =>
+    ts.isOmittedExpression(element) ? [] : bindingIdentifiers(ts, element.name)
   );
 }
 
 function bindingNames(ts: typeof TS, name: TS.BindingName): string[] {
-  return bindingIdentifiers(ts, name).map((identifier) => identifier.text);
+  return bindingIdentifiers(ts, name).map(identifier => identifier.text);
 }
 
 function bindingsOf(ts: typeof TS, root: TS.Node, wanted: string): TS.Node[] {
@@ -136,7 +137,7 @@ function bindingsOf(ts: typeof TS, root: TS.Node, wanted: string): TS.Node[] {
 
 function ownBindingOf(ts: typeof TS, node: TS.Node, wanted: string): TS.Node | undefined {
   if (ts.isVariableDeclaration(node) || ts.isParameter(node)) {
-    return bindingIdentifiers(ts, node.name).find((name) => name.text === wanted);
+    return bindingIdentifiers(ts, node.name).find(name => name.text === wanted);
   }
   if (
     (ts.isFunctionDeclaration(node) ||
@@ -188,26 +189,26 @@ function destructuredContractEdit(
   ts: typeof TS,
   sourceFile: TS.SourceFile,
   call: TS.CallExpression,
-  exported: boolean,
+  exported: boolean
 ): { readonly binding: TS.Node; readonly edit: Edit } | undefined {
   const declaration = call.parent;
   if (!ts.isVariableDeclaration(declaration) || declaration.initializer !== call) return undefined;
   const pattern = declaration.name;
   if (!ts.isObjectBindingPattern(pattern)) return undefined;
-  if (pattern.elements.some((element) => element.dotDotDotToken !== undefined)) return undefined;
+  if (pattern.elements.some(element => element.dotDotDotToken !== undefined)) return undefined;
   const index = pattern.elements.findIndex(
-    (element) =>
+    element =>
       element.propertyName === undefined &&
       element.initializer === undefined &&
       ts.isIdentifier(element.name) &&
-      element.name.text === 'contract',
+      element.name.text === 'contract'
   );
   const element = pattern.elements[index];
   if (element === undefined) return undefined;
   const statement = declaration.parent.parent;
   const isExported =
     ts.isVariableStatement(statement) &&
-    (ts.getModifiers(statement)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ?? false);
+    (ts.getModifiers(statement)?.some(m => m.kind === ts.SyntaxKind.ExportKeyword) ?? false);
   if (isExported && !exported) return undefined;
   if (pattern.elements.length === 1) {
     if (
@@ -258,14 +259,14 @@ function contractJsonProperty(ts: typeof TS, object: TS.ObjectLiteralExpression)
     (property): property is TS.ShorthandPropertyAssignment | TS.PropertyAssignment =>
       (ts.isShorthandPropertyAssignment(property) || ts.isPropertyAssignment(property)) &&
       (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
-      property.name.text === 'contractJson',
+      property.name.text === 'contractJson'
   );
 }
 
 function movedCalls(
   ts: typeof TS,
   sourceFile: TS.SourceFile,
-  factories: ReadonlyMap<string, string>,
+  factories: ReadonlyMap<string, string>
 ): MovedCall[] {
   const source = sourceFile.text;
   const calls: MovedCall[] = [];
@@ -295,7 +296,7 @@ function movedCalls(
           typeArguments:
             typeArguments === undefined
               ? ''
-              : `<${typeArguments.map((type) => type.getText(sourceFile)).join(', ')}>`,
+              : `<${typeArguments.map(type => type.getText(sourceFile)).join(', ')}>`,
           json: ts.isPropertyAssignment(property)
             ? property.initializer.getText(sourceFile)
             : 'contractJson',
@@ -317,13 +318,13 @@ function importEdit(
   sourceFile: TS.SourceFile,
   imports: readonly TS.ImportDeclaration[],
   staticEntry: string,
-  style: { readonly quote: string; readonly semicolon: string; readonly eol: string },
+  style: { readonly quote: string; readonly semicolon: string; readonly eol: string }
 ): Edit | { readonly after: string } {
   const existing = imports.find(
-    (statement) =>
+    statement =>
       specifierOf(ts, statement) === staticEntry &&
       statement.importClause !== undefined &&
-      !statement.importClause.isTypeOnly,
+      !statement.importClause.isTypeOnly
   );
   const clause = existing?.importClause;
   const bindings = clause?.namedBindings;
@@ -342,9 +343,9 @@ function importEdit(
   }
   const line = `import { contractFromJson } from ${style.quote}${staticEntry}${style.quote}${style.semicolon}`;
   const before = imports.find(
-    (statement) =>
+    statement =>
       statement.importClause !== undefined &&
-      compareSpecifiers(specifierOf(ts, statement), staticEntry) > 0,
+      compareSpecifiers(specifierOf(ts, statement), staticEntry) > 0
   );
   if (before === undefined) return { after: `${style.eol}${line}` };
   const at = before.getStart(sourceFile);
@@ -357,7 +358,7 @@ export function moveFile(ts: typeof TS, fileName: string, source: string): Outco
     source,
     ts.ScriptTarget.Latest,
     true,
-    fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
   );
   const imports = sourceFile.statements.filter(ts.isImportDeclaration);
   const calls = movedCalls(ts, sourceFile, factoriesOf(ts, imports));
@@ -372,10 +373,10 @@ export function moveFile(ts: typeof TS, fileName: string, source: string): Outco
   }
   if (
     calls.some(
-      (call) =>
+      call =>
         call.json !== first.json ||
         call.typeArguments !== first.typeArguments ||
-        call.staticEntry !== first.staticEntry,
+        call.staticEntry !== first.staticEntry
     )
   ) {
     return {
@@ -386,9 +387,9 @@ export function moveFile(ts: typeof TS, fileName: string, source: string): Outco
   const names = topLevelNames(ts, sourceFile);
   const topLevelStatement = topLevelStatementOf(ts, first.node);
   const inner = first.jsonNames.find(
-    (name) =>
+    name =>
       topLevelStatement !== undefined &&
-      bindingsOf(ts, topLevelStatement, name).some((found) => !isTopLevelVariable(ts, found)),
+      bindingsOf(ts, topLevelStatement, name).some(found => !isTopLevelVariable(ts, found))
   );
   if (inner !== undefined) {
     return {
@@ -398,10 +399,10 @@ export function moveFile(ts: typeof TS, fileName: string, source: string): Outco
   }
   const exported = !hasDefaultExport(ts, sourceFile);
   const destructured = calls
-    .map((call) => destructuredContractEdit(ts, sourceFile, call.node, exported))
-    .filter((found) => found !== undefined);
+    .map(call => destructuredContractEdit(ts, sourceFile, call.node, exported))
+    .filter(found => found !== undefined);
   const binding = bindingsOf(ts, sourceFile, 'contract').find(
-    (found) => !destructured.some((entry) => entry.binding === found),
+    found => !destructured.some(entry => entry.binding === found)
   );
   if (binding !== undefined) {
     const line = sourceFile.getLineAndCharacterOfPosition(binding.getStart(sourceFile)).line + 1;
@@ -412,7 +413,7 @@ export function moveFile(ts: typeof TS, fileName: string, source: string): Outco
         : `it already has a binding named contract (line ${line}); rename that binding and run the script again`,
     };
   }
-  const local = first.jsonNames.find((name) => names.declared.has(name));
+  const local = first.jsonNames.find(name => names.declared.has(name));
   if (local !== undefined) {
     return {
       kind: 'refused',
@@ -432,8 +433,8 @@ export function moveFile(ts: typeof TS, fileName: string, source: string): Outco
     eol: source.includes('\r\n') ? '\r\n' : '\n',
   };
   const edits: Edit[] = [
-    ...calls.flatMap((call) => call.edits),
-    ...destructured.map((entry) => entry.edit),
+    ...calls.flatMap(call => call.edits),
+    ...destructured.map(entry => entry.edit),
   ];
   const staticImport = importEdit(ts, sourceFile, imports, first.staticEntry, style);
   const importedAfter = 'after' in staticImport ? staticImport.after : '';
@@ -457,20 +458,19 @@ export function moveFile(ts: typeof TS, fileName: string, source: string): Outco
 
 function hasDefaultExport(ts: typeof TS, sourceFile: TS.SourceFile): boolean {
   return sourceFile.statements.some(
-    (statement) =>
+    statement =>
       (ts.isExportAssignment(statement) && !statement.isExportEquals) ||
       (ts.isExportDeclaration(statement) &&
         statement.exportClause !== undefined &&
         ts.isNamedExports(statement.exportClause) &&
-        statement.exportClause.elements.some((element) => element.name.text === 'default')) ||
+        statement.exportClause.elements.some(element => element.name.text === 'default')) ||
       (ts.canHaveModifiers(statement) &&
-        (ts.getModifiers(statement)?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword) ??
-          false)),
+        (ts.getModifiers(statement)?.some(m => m.kind === ts.SyntaxKind.DefaultKeyword) ?? false))
   );
 }
 
 function isTestPath(path: string): boolean {
-  return TEST_FILE.test(path) || path.split(/[\\/]/).some((part) => TEST_DIRECTORIES.has(part));
+  return TEST_FILE.test(path) || path.split(/[\\/]/).some(part => TEST_DIRECTORIES.has(part));
 }
 
 function isDirectory(path: string): boolean {
@@ -561,7 +561,7 @@ function main(): number {
   const ts = loadTypeScript(root, typescript);
   if (ts === undefined) {
     process.stderr.write(
-      `TypeScript is not installed in ${root}. Install it (for example pnpm add -D typescript) and run the script again, or move each client by hand as the guide describes. No file was changed.\n`,
+      `TypeScript is not installed in ${root}. Install it (for example pnpm add -D typescript) and run the script again, or move each client by hand as the guide describes. No file was changed.\n`
     );
     return 1;
   }
@@ -584,7 +584,7 @@ function main(): number {
       process.stdout.write(
         outcome.exported
           ? `${name}: moved to contractFromJson\n`
-          : `${name}: moved to contractFromJson; contract is not exported, because the module has a default export (a Worker treats every named export of its entry module as an entrypoint); a module that needs the value gets it from a separate module\n`,
+          : `${name}: moved to contractFromJson; contract is not exported, because the module has a default export (a Worker treats every named export of its entry module as an entrypoint); a module that needs the value gets it from a separate module\n`
       );
     } else if (outcome.kind === 'refused') {
       refused++;

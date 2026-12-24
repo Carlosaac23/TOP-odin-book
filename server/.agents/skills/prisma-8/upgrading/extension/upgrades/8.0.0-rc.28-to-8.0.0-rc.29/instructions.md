@@ -1,12 +1,12 @@
 ---
-from: "8.0.0-rc.28"
-to: "8.0.0-rc.29"
+from: '8.0.0-rc.28'
+to: '8.0.0-rc.29'
 changes:
   - id: engine-pin-moves-to-0-12-2
     summary: |
       The toolchain now peers `@prisma/cli-engine@0.12.2` (up from 0.10.4 in the last release, or 0.11.0, 0.12.0 or 0.12.1 in a development build). An extension package that uses `@prisma/cli-engine` together with the ORM toolchain, for its tests or tooling, must move to `0.12.2`; a pin no package uses with the toolchain can stay, as listed below.
     detection:
-      glob: "**/{package.json,pnpm-workspace.yaml}"
+      glob: '**/{package.json,pnpm-workspace.yaml}'
       matches:
         - '(?<![\s\S])(?:(?=\s*\{)(?=[\s\S]*(?:"@prisma/orm-[a-z-]+"\s*:|"(?:overrides|resolutions)"\s*:\s*\{(?:[^{}]|\{[^{}]*\})*?(?:\{[^{}]*?)?@prisma/cli-engine(?:@[^"\s]*)?"\s*:))|(?!\s*\{))[\s\S]*@prisma/cli-engine(?:@[^''"\s:]*)?[''"]?\s*:(?!\s*[''"]?0\.12\.2[''"]?\s*(?:[,}\r\n#]|$))'
   - id: other-sql-oldest-supported-version-enforced
@@ -16,7 +16,7 @@ changes:
     summary: |
       A published package that is not a database's facade no longer passes on names another published package owns. 102 re-exports leave `@prisma/orm-family-mongo`, `@prisma/orm-family-sql`, `@prisma/orm-target-mongo`, `@prisma/orm-target-mysql`, `@prisma/orm-target-postgres`, `@prisma/orm-target-sqlite`, `@prisma/orm-toolchain`; each name stays published by the package that declares it, with the same declaration, so change the import's path, and add the owning package to the extension's peer dependencies if it does not list it yet. One name also changes: `Log`, which the SQL family's `runtime` re-exported, is `RuntimeLog` in `@prisma/orm-framework/components/runtime`. `unknownTypeChoiceArgumentMessage` is no longer published. The facades forward some of these paths whole, so their paths lose the same names. A few re-exports stay, each for a stated reason, among them the generic `defineConfig` and `ContractConfig` on `@prisma/orm-toolchain/cli/config-types`. No path is removed.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:RelationNamesOf|ShapeSpec)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-family-mongo/contract['\"`]"
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:isEnumTypeHandle|ContractConfig|EnumTypeHandle|BoundEnumType|bindEnumType|CodecTypeMap|EnumMember|enumType|member)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-family-mongo/contract-ts['\"`]"
@@ -84,7 +84,7 @@ changes:
     summary: |
       `@prisma/orm-family-sql/contract`, `@prisma/orm-family-sql/contract/types` and `@prisma/orm-family-mongo/contract` no longer re-export `Scalars` and `Shape`, and neither do the facade paths that forward them (`family-contract/types`, `family-contract` and `contract-types`). Import them from `@prisma/orm-framework/components/runtime`, which declares them; the types do not change.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:Shape|Scalars)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-(?:postgres|sqlite|mysql|mariadb)/family-contract/types['\"`]"
         - "import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?\\*\\s*as\\s+([\\w$]+)\\s+from\\s*['\"`]@prisma/orm-(?:postgres|sqlite|mysql|mariadb)/family-contract/types['\"`][\\s\\S]*?(?:(?<![\\w$])\\1\\s*\\.\\s*(?:Shape|Scalars)(?![\\w$])|(?<![\\w$])\\1\\s*\\[\\s*['\"`](?:Shape|Scalars)['\"`]\\s*\\]|\\{[^}]*(?<![\\w$])(?:Shape|Scalars)(?![\\w$])[^}]*\\}\\s*=\\s*\\1(?![\\w$]))"
@@ -110,7 +110,7 @@ changes:
     summary: |
       `@prisma/orm-framework` no longer publishes 135 names on 23 of its paths: the ones nothing outside the framework imported. 30 of them stay published on another path of `@prisma/orm-framework` with the same declaration, such as `PslExtensionBlock`, which `components/authoring` no longer exports and `components/psl-ast` still does; import those from that path. The others are no longer published anywhere. The package-level paths `@prisma/orm-framework/components`, `/contract`, `/config` and `/errors` lose the same names as the paths they combine, and each facade's `components/runtime` path loses `ActivityStateStore`, `createStateStore`, `RUNTIME_ABORTED`, `runtimeAborted`. No path is removed, and nothing else changes.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:assertRuntimeContractRequirementsSatisfied|assertResolvableTypeConstructorTemplates|extractParameterizedOutputTypeImports|CONTRACT_CODEC_DESCRIPTOR_MISSING|extractQueryOperationTypeImports|assembleControlMutationDefaults|assertNoAuthoringFieldNamespace|AUTHORING_TYPE_DESCRIPTOR_KINDS|resolveAuthoringTemplateValue|timestampNowControlDescriptor|enforceHelperCodecInvariants|assembleAuthoringDataTypes|HelperCodecInvariantInput|instantiateExecutionStack|readWrittenValueIntoCodec|resolvePslBacktickEscapes|typeChoiceCombinationText|AuthoringDescriptorKinds|domainElementCoordinates|mergeAuthoringNamespaces|TAGGED_LITERAL_MAX_BYTES|buildExtensionLoadOrder|extractCodecTypeImports|PslDefaultFunctionValue|classifyEnumMemberType|duplicateStoredMembers|ExecutionStackInstance|IntrospectSchemaResult|PslDefaultLiteralValue|BUILTIN_PSL_KIND_KEYS|flatPslCompositeTypes|PslReferentialAction|AggregateInputMatch|extractComponentIds|promoteBuiltinKinds|PslUniqueConstraint|ActivityStateStore|EmitContractResult|PslIndexConstraint|isAuthoringArgRef|storedNumeralText|createStateStore|StoredEnumMember|PslDefaultValue|RUNTIME_ABORTED|AdapterPackRef|runtimeAborted|DriverPackRef|entryForPlain|isNumeralText|MismatchCause|SchemaDiff|knownTags)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-framework/components['\"`]"
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:assertResolvableTypeConstructorTemplates|assertNoAuthoringFieldNamespace|AUTHORING_TYPE_DESCRIPTOR_KINDS|resolveAuthoringTemplateValue|PslExtensionBlockPrintEntry|assembleAuthoringDataTypes|readWrittenValueIntoCodec|typeChoiceCombinationText|AuthoringDescriptorKinds|mergeAuthoringNamespaces|classifyEnumMemberType|duplicateStoredMembers|isAuthoringArgRef|PslExtensionBlock|StoredEnumMember|entryForPlain|knownTags)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-framework/components/authoring['\"`]"
@@ -172,7 +172,7 @@ changes:
     summary: |
       `@prisma/orm-toolchain` no longer publishes 207 names on 13 of its paths: the ones nothing outside the toolchain imported. 2 of them stay published on another path with the same declaration; import those from that path. The others are no longer published anywhere. The facades forward `migration-tools/aggregate`, `hash`, `io` and `spaces` whole, so those facade paths lose the same names. No path is removed.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:LoadTsContractOptions|LoadOrmConfigOptions|loadContractFromTs|loadOrmConfig)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-toolchain/cli['\"`]"
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:ContractSourceContext|PrismaConfig)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-toolchain/cli/config-types['\"`]"
@@ -214,7 +214,7 @@ changes:
     summary: |
       `@prisma/orm-family-sql` no longer publishes 237 names on 41 of its paths: the ones nothing outside the SQL family imported. 17 of them stay published on another path, of `@prisma/orm-family-sql` or of `@prisma/orm-framework`, with the same declaration; import those from that path. The others are no longer published anywhere. The package-level paths `@prisma/orm-family-sql/contract` and `@prisma/orm-family-sql/relational-core` lose the same names as the paths they combine, and the PostgreSQL, MySQL, MariaDB and SQLite facades lose the names of the family paths they forward: `builder/runtime`, `builder/types`, `family-runtime`, `family/control`, `orm-client` and `relational-core/ast`. `builder/types` now also publishes `BuiltinFunctions` and `FunctionsContext`, which the published `Functions` type names. No path is removed.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:createFieldProxy|ExpressionImpl)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-family-sql/builder/runtime['\"`]"
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:TableNamesAcrossNamespaces|TableInAnyNamespace|IndexReference|UnboundTables)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-family-sql/builder/types['\"`]"
@@ -315,7 +315,7 @@ changes:
     summary: |
       `@prisma/orm-target-postgres` no longer publishes 102 names on 17 of its paths: the ones nothing outside the PostgreSQL target imported. 6 of them stay published on another path with the same declaration; import those from that path. The others are no longer published anywhere. `@prisma/orm-postgres` forwards some of these paths, so its `target/codec-ids` and `target/runtime` lose the same names. No path is removed.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:postgresRawCodecInferer|createPostgresAdapter)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-target-postgres/adapter/adapter['\"`]"
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:createPostgresCodecRegistryWithBuiltins|createPostgresBuiltinCodecLookup|PostgresControlAdapter|quoteIdentifier|escapeLiteral|qualifyName)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-target-postgres/adapter/control['\"`]"
@@ -359,7 +359,7 @@ changes:
     summary: |
       Six protected members of `SqlRuntimeBase` from `@prisma/orm-family-sql/runtime` take the Early Access prefix, because only the Supabase extension's runtime uses them: `acquireRawConnection`, `queryAgainstQueryable`, `executeStatisticsAgainstQueryable`, `runPreparedQueryAgainstQueryable`, `runPreparedExecuteAgainstQueryable` and `planContentHashFor` are now `ea_acquireRawConnection` and so on. `queryableRoute`, which no subclass used, is private.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - "(?<![\\w$])(?:runPreparedExecuteAgainstQueryable|executeStatisticsAgainstQueryable|runPreparedQueryAgainstQueryable|queryAgainstQueryable|acquireRawConnection|planContentHashFor|queryableRoute)\\s*[<(]"
         - "(?:import\\s+(?:type\\s+)?(?:[\\w$]+\\s*,\\s*)?|export\\s+(?:type\\s+)?)\\{[^}]*(?<![\\w$])(?:ExecutionContext)(?![\\w$])[^}]*\\}\\s*from\\s*['\"`]@prisma/orm-family-sql/relational-core/query-lane-context['\"`]"
@@ -368,7 +368,7 @@ changes:
     summary: |
       The late-binding namespace, whose database or schema comes from the connection, has the id `unbound` in every file Prisma writes; until now `contract.json`, `contract.d.ts` and a migration's operations called it `__unbound__`. If your extension's contract has the namespace, for example because it declares a PostgreSQL database extension that the connection's search path finds, its storage hash changes, and so do its snapshots, its migrations and its head ref. Upgrade the extension's Prisma dependencies, run the colocated script on the extension's package, rename `__unbound__` in its code and PSL, emit its contract again, and publish a new version for this Prisma release.
     detection:
-      glob: "**/*.{json,ts,mts,cts,tsx,js,mjs,cjs,prisma}"
+      glob: '**/*.{json,ts,mts,cts,tsx,js,mjs,cjs,prisma}'
       matches:
         - '__unbound__'
     script: ./scripts/unbound-namespace-id/unbound-namespace-id.ts
@@ -376,7 +376,7 @@ changes:
     summary: |
       One constant, `UNBOUND_NAMESPACE_ID`, holds the late-binding namespace's id on both the storage and the domain plane, and it moved to `@prisma/orm-framework/contract`. `UNBOUND_DOMAIN_NAMESPACE_ID`, which held the same id for the domain plane, is removed, and `@prisma/orm-framework/components/ir` and `@prisma/orm-framework/components` no longer export `UNBOUND_NAMESPACE_ID`. Import `UNBOUND_NAMESPACE_ID` from `@prisma/orm-framework/contract` instead of from either of those entry points, and use it in place of `UNBOUND_DOMAIN_NAMESPACE_ID`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\bUNBOUND_DOMAIN_NAMESPACE_ID\b'
         - "(?:import|export)\\s*(type\\s*)?\\{[^}]*\\bUNBOUND_NAMESPACE_ID\\b[^}]*\\}\\s*from\\s*['\"]@prisma/orm-framework/components(/ir)?['\"]"
@@ -384,21 +384,21 @@ changes:
     summary: |
       `UNBOUND_PSL_NAMESPACE_NAME` is removed from `@prisma/orm-framework/components/psl-ast` and `@prisma/orm-framework/components`. PSL writes the late-binding namespace under its id, so use `UNBOUND_NAMESPACE_ID` from `@prisma/orm-framework/contract`, whose value is `'unbound'`, and drop any mapping between the two names.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\bUNBOUND_PSL_NAMESPACE_NAME\b'
   - id: prisma-contract-space-behind
     summary: |
       The error code `CONTRACT.PRISMA_SPACE_BEHIND` is renamed `CONTRACT.PRISMA_CONTRACT_SPACE_BEHIND`, and its `meta` no longer has `situation`: it has only `spaceId`. Extensions and agent guidance that match on the old code, or on `meta.situation` (`releaseCandidateSchema`, `missingRow`, `olderContract`), match on the new code alone. `errorPrismaSpaceBehind` from `@prisma/orm-framework/errors` is renamed `errorPrismaContractSpaceBehind` and no longer takes `situation`.
     detection:
-      glob: "**/*"
+      glob: '**/*'
       matches:
         - '(?<![\w$])(?:PRISMA_SPACE_BEHIND|errorPrismaSpaceBehind|releaseCandidateSchema)(?![\w$])'
   - id: prisma-contract-space-names
     summary: |
       Names that said "Prisma space" now say "Prisma contract space". From `@prisma/orm-framework`: `PRISMA_SPACE_ID` is `PRISMA_CONTRACT_SPACE_ID` (still `'_prisma'`) and `isPrismaSpace` is `isPrismaContractSpace`. From `@prisma/orm-toolchain`'s control client: `bringPrismaSpaceUpToDate` is `bringPrismaContractSpaceUpToDate`, `PrismaSpaceListener` is `PrismaContractSpaceListener`, `onPrismaSpaceApplied` is `onPrismaContractSpaceApplied`, and the `prismaSpace` option of `executeDbVerify` is `prismaContractSpace`, though `executeDbVerify` is no longer published. On MongoDB, `ContractSignatureOperations` from `@prisma/orm-family-mongo` is `PrismaCollectionOperations`, `MongoRunnerDependencies.signatureOps` is `prismaCollectionOps`, `MongoMigrationPlanner.plan`, from `@prisma/orm-target-mongo/target/control`, has a new required option, `spaceId`, and from `@prisma/orm-family-sql`, the signature read's kind `'earlier-release'` is `'earlier-contract'`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\w$])(?:PRISMA_SPACE_ID|isPrismaSpace|bringPrismaSpaceUpToDate|PrismaSpaceListener|onPrismaSpaceApplied|ContractSignatureOperations|signatureOps)(?![\w$])'
         - '(?<![\w$])prismaSpace\s*:'
@@ -408,78 +408,78 @@ changes:
     summary: |
       On MySQL and MariaDB, Prisma's own tables `_prisma_marker` and `_prisma_ledger` are replaced by `prisma_signatures`, `prisma_config` and `prisma_ledger`. Extension code and tests that name the old tables in SQL must name the new ones: `prisma_signatures` for which contract a space is at (`signed_at` in place of `updated_at`), `prisma_config` for the policies, `prisma_ledger` for the ledger.
     detection:
-      glob: "**/*"
+      glob: '**/*'
       matches:
         - '\b_prisma_(?:marker|ledger)\b'
   - id: mysql-prisma-tables-api-breaks
     summary: |
       `@prisma/orm-target-mysql` no longer exports `MARKER_TABLE_NAME`, `LEDGER_TABLE_NAME` or `CONTROL_TABLE_NAMES` (and the `./target/control-tables` entry is gone), nor `buildControlTableBootstrapQueries` or `buildSignBootstrapQueries`. The table names are `PRISMA_TABLE_NAMES` and `isReservedTableName` from `./target/contract-free`. The MySQL migration runner, and a direct sign of a MySQL or MariaDB database, refuse with `MIGRATION.PRISMA_TABLES_MISSING` until Prisma's own tables exist; they no longer create them.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       contains:
-        - "MARKER_TABLE_NAME"
-        - "LEDGER_TABLE_NAME"
-        - "CONTROL_TABLE_NAMES"
-        - "target/control-tables"
-        - "buildControlTableBootstrapQueries"
-        - "buildSignBootstrapQueries"
+        - 'MARKER_TABLE_NAME'
+        - 'LEDGER_TABLE_NAME'
+        - 'CONTROL_TABLE_NAMES'
+        - 'target/control-tables'
+        - 'buildControlTableBootstrapQueries'
+        - 'buildSignBootstrapQueries'
   - id: sql-control-adapter-creates-no-tables
     summary: |
       `SqlControlAdapter` from `@prisma/orm-family-sql/family/control-adapter` no longer has `bootstrapControlTableQueries` or `bootstrapSignQueries`, and `SqlControlFamilyInstance` no longer has `bootstrapControlTableQueries`: every SQL target's own tables are created by its `_prisma` contract space, and `signSpaces` creates no table. `SqliteControlAdapter` loses the two methods too. `@prisma/orm-target-sqlite` no longer exports `PRISMA_TABLES_MISSING_WHY` or `prismaTablesMissingSummary`; `@prisma/orm-family-sql/family/control` exports `prismaTablesMissingWhy`, `prismaTablesMissingSummary`, `errorPrismaTablesMissing` and `errorPrismaTablesAtEarlierContract`, which each target calls with its `PRISMA_TABLES_LOCATIONS`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       contains:
-        - "bootstrapControlTableQueries"
-        - "bootstrapSignQueries"
-        - "PRISMA_TABLES_MISSING_WHY"
-        - "prismaTablesMissingSummary"
+        - 'bootstrapControlTableQueries'
+        - 'bootstrapSignQueries'
+        - 'PRISMA_TABLES_MISSING_WHY'
+        - 'prismaTablesMissingSummary'
   - id: mongo-prisma-collections-renamed
     summary: |
       On MongoDB, Prisma's own collection `_prisma_migrations` is replaced by `prisma_signatures`, `prisma_config` and `prisma_ledger`. Extension code and tests that read `_prisma_migrations` read the new collections: `prisma_signatures` for which contract a space is at (`_id` is the space), `prisma_config` for the policies (one document, `_id: 1`, field `policies`), `prisma_ledger` for the ledger (no `type` or `edgeId`).
     detection:
-      glob: "**/package.json"
+      glob: '**/package.json'
       matches:
         - '"@prisma/orm-(?:mongo|family-mongo|target-mongo|adapter-mongo)"'
   - id: mongo-prisma-collections-api-breaks
     summary: |
       In `@prisma/orm-family-mongo`, `MongoControlAdapter` and `PrismaCollectionOperations` gain `missingPrismaCollections` and `recordDatabasePolicies`; `updateSignature` no longer takes the checked policies; `initSignature` takes no policies and returns whether it wrote the signature; `writeLedgerEntry` is `writeLedgerEntries`, which takes a run's entries, without `edgeId`, and the storage hash the run started from. `ContractSignatureSwapFailure` loses the kinds `policiesMoved` and `policiesUnreadable`, and `signatureSwapFailure` its third parameter. `MongoControlAdapter.updateSignature` takes the hashes it compares as one object, and `FilterEvaluator` follows a path through an array into its elements, as MongoDB does. The MongoDB migration runner, and a direct sign of a MongoDB database, refuse with `MIGRATION.PRISMA_TABLES_MISSING` until Prisma's own collections exist.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       contains:
-        - "PrismaCollectionOperations"
-        - "MongoControlAdapter"
-        - "signatureSwapFailure"
-        - "ContractSignatureSwapFailure"
-        - "policiesMoved"
-        - "policiesUnreadable"
-        - "updateSignature"
-        - "FilterEvaluator"
+        - 'PrismaCollectionOperations'
+        - 'MongoControlAdapter'
+        - 'signatureSwapFailure'
+        - 'ContractSignatureSwapFailure'
+        - 'policiesMoved'
+        - 'policiesUnreadable'
+        - 'updateSignature'
+        - 'FilterEvaluator'
   - id: contract-signature-fields-removed
     summary: |
       `ContractSignatureRecord`, from `@prisma/orm-framework/contract` and `@prisma/orm-framework/contract/types`, loses `contractJson`, `canonicalVersion`, `appTag` and `meta`; it has only `storageHash`, `profileHash`, `updatedAt` and `invariants`. No target fills the four fields any more. `DATABASE_POLICIES_META_KEY` is removed from `@prisma/orm-framework/components` and `@prisma/orm-framework/components/control`. `parseContractSignatureRow` from `@prisma/orm-family-sql/family/verify` no longer reads the columns `contract_json`, `canonical_version`, `app_tag` and `meta`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
       matches:
         - '\b(ContractSignatureRecord|DATABASE_POLICIES_META_KEY|parseContractSignatureRow|readSignature|readAllSignatures)\b'
   - id: sql-ledger-write-takes-no-contract
     summary: |
       `SqlControlAdapter.writeLedgerEntry`, from `@prisma/orm-family-sql/family/control-adapter`, no longer receives `destinationContractJson`. A SQL target that stores each migration's contract in the database declares `contractStore` on its control adapter descriptor, with `storeContract` and `readContract`; the family stores the contract through it before the ledger row.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
       matches:
         - '\b(writeLedgerEntry|destinationContractJson)\b'
   - id: control-client-read-contract
     summary: |
       `ControlClient`, from `@prisma/orm-toolchain/cli/control-api`, has a new required method `readContract(storageHash)`, and `bringPrismaContractSpaceUpToDate` takes an optional `{ ledgerContracts }`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
       matches:
         - '\bControlClient\b'
   - id: error-meta-one-name-per-concept
     summary: |
       Wherever an error code is raised, its `meta` now names each thing the same way, as the commands' results do: a contract space is `spaceId`, a ref is `ref: { name }` (or `{ name, hash }`), a database signature is `signature: { storageHash, profileHash? }`, a migration is `dirName`, and a contract hash on its own is `storageHash`. Some sites of a code still add fields or carry another documented payload. Code that reads the `meta` of these errors must read the new names.
     detection:
-      glob: "**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml}"
+      glob: '**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx,snap,json,sh,bash,yml,yaml}'
       matches:
         - 'SIGNATURE_READ_FAILED|SIGNATURE_ROW_CORRUPT|CONCURRENT_CHANGE|CONTRACT_SPACE_VIOLATION|INVALID_OPERATION_ENTRY|PRINT_UNSUPPORTED|INSTALLED_SPACE_UNREACHABLE|SIGNATURE_ORIGIN_MISMATCH|INVALID_REF_NAME|UNKNOWN_REF\b|NO_INVARIANT_PATH|UNKNOWN_INVARIANT|REF_NOT_RESOLVABLE|BUNDLE_NOT_FOUND_FOR_GRAPH_NODE|REF_NOT_WRITTEN|REF_TARGET_EMPTY|HASH_NOT_IN_GRAPH|REF_SET_BUNDLE_NOT_FOUND|REF_SET_EMPTY_SENTINEL|SAME_SOURCE_AND_TARGET|DATA_PROTECTION_FORBIDS|(?<!CONTRACT_)SNAPSHOT_MISSING|STATEMENT_ORIGIN_UNKNOWN'
         - '\bmeta\??\.(?:space|refName|signatureHash|resolvedHash|signatureStorageHash|signatureProfileHash|explicitLabel|identifier|viaRef|migration|hash|name)\b'
@@ -492,7 +492,7 @@ changes:
     summary: |
       A MySQL, MariaDB or SQLite contract now lists every capability it requires, and the list is required. A contract an extension ships or builds in its tests writes it in `defineContract`: `defineContract({ requiredCapabilities: [...mysql8_4, ...mysqlDriver] }, ...)`, with MariaDB's `mariadb10_11` and `mariadbDriver` or SQLite's `sqlite3_38` and `sqliteDriver`. A Prisma schema lists them in a `capabilities` block, such as `capabilities { +mysql8_4 +mysqlDriver }`, or, until Prisma 9.0, in its config entry `{ path, requiredCapabilities: [...] }`, not in both; `prismaContract(path, options)` takes `requiredCapabilities` in its options. Then run `prisma contract emit` and sign each existing test database again with `prisma db sign --no-advance-ref`.
     detection:
-      glob: "**/*.{ts,mts,cts,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,js,mjs,cjs}'
       matches:
         - '@prisma/orm-(?:mysql|mariadb|sqlite)/(?:config|contract-builder)[''"]'
         - '\bprismaContract\s*\('
@@ -500,7 +500,7 @@ changes:
     summary: |
       No component adds what it provides to a contract's required capabilities any more. `ComponentMetadata` has no `capabilities` member, so control descriptors, pack descriptors and runtime target descriptors that declare one no longer type-check; runtime adapter and runtime driver descriptors keep it, for the client's connection check. `ControlStack` and `ContractSourceContext` have no `capabilities` member: a contract source takes its list from its own options and writes it to the contract's `requiredCapabilities`. `CapabilityContributor` and `unionCapabilityKeys` are removed, and `ContractInput.adapter` holds only `types`. A third-party target exports a table of what each version provides, and its facade a list per version and the driver's list, as the built-in targets do.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\b(?:CapabilityContributor|unionCapabilityKeys)\b'
         - '\b(?:controlStack|stack|context|sourceContext|contractSourceContext)\.capabilities\b'
@@ -510,14 +510,14 @@ changes:
     summary: |
       `mysqlAdapterCapabilities`, `mariadbAdapterCapabilities` and `sqliteAdapterCapabilities` are removed. Replace a spread of one with the database version's list and the driver's, such as `[...mysql8_4, ...mysqlDriver]`. The MySQL, MariaDB and SQLite adapters declare no capabilities; each driver declares `conn.interactiveTransactions`.
     detection:
-      glob: "**/*.{ts,mts,cts,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,js,mjs,cjs}'
       matches:
         - '\b(?:mysql|mariadb|sqlite)AdapterCapabilities\b'
   - id: other-sql-capability-keys-removed
     summary: |
       MySQL, MariaDB and SQLite contracts no longer list `db.limit`, `db.orderBy`, `db.foreignKeys` or `db.enums`. Nothing read them as capabilities. Remove any code that reads or writes them.
     detection:
-      glob: "**/*.{ts,mts,cts,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,js,mjs,cjs}'
       matches:
         - '[''"]db\.(?:limit|orderBy|foreignKeys|enums)[''"]'
   - id: extension-create-binder-capability-mixins
@@ -535,14 +535,14 @@ changes:
       });
       ```
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\bcreateBinder\b[^;]*(?:from\s*|require\(\s*|import\(\s*)[''"`](?:@prisma/orm-framework|@internal)/psl-parser[''"`]|(?:from\s*|require\(\s*|import\(\s*)[''"`](?:@prisma/orm-framework|@internal)/psl-parser[''"`][\s\S]*\bcreateBinder\b'
   - id: extension-binder-capability-members
     summary: |
       `Binder` from `@prisma/orm-framework/psl-parser` requires two members: `capabilityMixins`, the capability mixins it was built with, and `suppliedMixinOf(node)`, the supplied mixin an inclusion's name resolves to, or `undefined`. A binder from `createBinder` has both. Code that implements `Binder` itself, such as a test double, adds them: `capabilityMixins: []` and `suppliedMixinOf: () => undefined` for one that binds no `capabilities` block. Check each object in the file that is typed, declared or checked as a `Binder` (`implements Binder`, `: Binder =`, `satisfies Binder`, or under a renamed import); one that already has both, or a file that only reads a `Binder`, needs no change. After the change, fix every type error the compiler reports that names `capabilityMixins` or `suppliedMixinOf`, including in files that reach `Binder` through the project's own re-exports.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bBinder\b[^;]*(?:from\s*|require\(\s*|import\(\s*)[''"`](?:@prisma/orm-framework|@internal)/psl-parser[''"`]|(?:from\s*|require\(\s*|import\(\s*)[''"`](?:@prisma/orm-framework|@internal)/psl-parser[''"`][\s\S]*\bBinder\b'
   - id: extension-mysql-components-capability-mixins
@@ -562,42 +562,42 @@ changes:
       export const defineConfig = createMysqlDefineConfig({ ...components, capabilityMixins });
       ```
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\bcreateMysqlDefineConfig\b[^;]*(?:from\s*|require\(\s*|import\(\s*)[''"`](?:@prisma/orm-mysql|@internal/mysql)/config[''"`]|(?:from\s*|require\(\s*|import\(\s*)[''"`](?:@prisma/orm-mysql|@internal/mysql)/config[''"`][\s\S]*\bcreateMysqlDefineConfig\b'
   - id: psl-decimal-reads-a-bignumber
     summary: |
       On PostgreSQL, MySQL, MariaDB and MongoDB, a `Decimal` field without `as` in a contract the extension defines now reads and writes a `BigNumber` from `bignumber.js` where it read and wrote decimal text. To keep reading text, write `Decimal(as: string)`, keeping the other arguments. SQLite is not affected.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?:\n[ \t]*|\{[ \t]*)[A-Za-z_]\w*[ \t]+(?:=[ \t]*)?Decimal(?![\w$])(?![ \t]*\{)(?!\([^)]*(?<![\w$])as[ \t]*:)'
   - id: ts-decimal-reads-a-bignumber
     summary: |
       In a TypeScript contract the extension defines on PostgreSQL, MySQL, MariaDB or MongoDB, `type.Decimal(...)` now reads and writes a `BigNumber`. To keep reading decimal text, call `type.Decimal({ as: 'string', ... })` with the other options.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])type\.Decimal\((?![^)]*(?<![\w$])as[ \t]*:)'
   - id: contract-types-list-the-bignumber-aggregates
     summary: |
       The `contract.d.ts` that `prisma contract emit` writes for a PostgreSQL, MySQL or MariaDB contract now lists the aggregate results of the new `BigNumber` codecs, whether or not the contract has a `Decimal` field. Re-emit each contract the extension ships or tests with; `contract.json` and its hashes do not change unless a field is a `Decimal` without `as`.
     detection:
-      glob: "**/contract.d.ts"
+      glob: '**/contract.d.ts'
       matches:
         - "(?<![\\s\\S])(?![\\s\\S]*-bignumber@1')[\\s\\S]*readonly '(?:pg/numeric|mysql/decimal)@1'"
   - id: type-text-names-its-schema
     summary: |
       On PostgreSQL, a data type's text that names a schema, such as `pdb.vector({length})`, now claims a column of the type in that schema. Before, the schema was always removed from the reported type, so such a data type also had to claim the text without the schema, which collides with another extension's type of the same name.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,mjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,mjs}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*\bsqlDataType\b)[\s\S]*\btext:\s*["''`][a-z0-9_]+\.[a-z0-9_]'
   - id: index-column-shape
     summary: |
       An element of an index's `columns` is `string | { name, direction?, nulls? }` where it was `string`. This applies to `Index` and `IndexInput` from `@prisma/orm-family-sql/contract/types`, to `SqlIndexIR` from `@prisma/orm-family-sql/schema-ir/types`, and to the `columns` of an index in the definition tree of `@prisma/orm-family-sql/contract-ts/contract-builder`. Code that reads an index's columns as strings has to read each column's name with `indexColumnName` from `@prisma/orm-family-sql/schema-ir/naming`. A column object always carries `direction`, `nulls` or both.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
       matches:
         - '\bindexes\b[\s\S]{0,400}?\.columns\b'
         - '\b(?:SqlIndexIR|IndexElements|IndexInput|SqlIndexElements)\b'
@@ -626,7 +626,7 @@ changes:
 
       - A misspelled policy, such as `control: 'extrenal'`, no longer fails to compile. It is refused, naming the value, when the contract is validated: by `contract emit`, by any command that reads the contract, and when the client loads it.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '\bControlPolicy\b'
         - '\b(?:controlPolicy|defaultControlPolicy)\b'
@@ -635,14 +635,14 @@ changes:
     summary: |
       The SQLite and MySQL targets now declare query operation types, so a contract emitted for them imports the target's `QueryOperationTypes` from the module its config names in `contract.typesModule`. A database package built on `@prisma/orm-target-sqlite`, `@prisma/orm-target-mysql` or `@prisma/orm-target-mariadb` must export those types from its types module, or the contracts emitted against it do not compile.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '(?<![\s\S])(?![\s\S]*operation-types)(?=[\s\S]*(?:sqlite|mysql|mariadb))[\s\S]*export\s+type\s+\*\s+from\s+[\x27"](?:@prisma/orm-family-sql/contract/types|@internal/sql-contract/types)[\x27"]'
   - id: query-operations-by-codec
     summary: |
       The query operation registry keeps each operation by its name and the codec it applies to. `OperationRegistry.register(name, descriptor, contributedBy)` takes the id of the package that provides the operation, and `settle(codecs)` replaces `entries()`, returning `SettledOperations` with `byCodecId` and `byName`. `ExecutionContext.queryOperations` is a `SqlQueryOperations` (those settled operations, plus `fnsFallback`). An emitted `contract.d.ts` joins the packages' query operations with `|`. New refusals with `CONTRACT.PACK_CONTRIBUTION_INVALID`: an operation named like a built-in function, field method or 8.0 target aggregate, an extension's operation named like a query operation a SQL target has in 8.0 (`ilike`, `fullTextMatches`, `fullTextRank`, `fullTextHeadline` and the `tsquery` parsers), an extension aggregate named like a query operation, a name every object has, two operations `fns` has no codec to choose between, two packages' operations with one name for one codec (including a target's operation attached by a trait the extension's codec carries), and two packages' aggregate overloads of one operation for one codec.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?<![\w$])(?:createOperationRegistry|createSqlOperationRegistry)\s*[<(]'
         - '\.queryOperations\.(?:entries|register)\('
@@ -651,35 +651,35 @@ changes:
     summary: |
       An expression type written by hand with `many: true` and no `elementNullable` now reads as a list whose elements may be `null`: a query's result gives `(T | null)[]` where it gave `T[]`. Add `elementNullable: false` when the elements are never `null`, or write the type as `ListScopeField` from `@prisma/orm-family-sql/relational-core`, which requires it. Types the library builds already carry `elementNullable`. The detection matches `many: true` in a type, so it also matches types that already set `elementNullable`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - 'many\s*:\s*true'
   - id: drop-deno-shebang
     summary: |
       Prisma 8 no longer supports Deno. `shebangLineFor` from `@prisma/orm-toolchain/migration-tools` now throws `MIGRATION.SCAFFOLD_RUNTIME_UNKNOWN` for `'deno'`, and `detectScaffoldRuntime()` returns `'node'` under Deno. Pass `'node'` or `'bun'`, or the value `detectScaffoldRuntime()` returns.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,mjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,mjs}'
       matches:
         - 'shebangLineFor\(\s*[''"`]deno[''"`]'
   - id: extension-migrations-ship-end-contracts
     summary: |
       An extension's contract space can give each migration the contract it ends at, as `endContractJson`; `prisma contract emit` then writes it into the project, so a project that stores contracts in the database stores one for every migration of the extension. Without it, a project with `db.ledgerContracts: true` is refused on a path through the extension's earlier migrations.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
       matches:
         - '\bcontractSpaceFromJson\b'
   - id: postgres-postcheck-create-index-ordering
     summary: |
       On PostgreSQL, the check that runs after `createIndex` also checks the sort direction and the nulls placement of each column of the index. An `ops.json` written before this change keeps its old check, which compares only the names of the columns, so the runner can find it already true for an index of the same name and columns with another ordering, and then skip the operation. Run `migration.ts` again for each migration that is not applied yet.
     detection:
-      glob: "**/ops.json"
+      glob: '**/ops.json'
       matches:
         - '"description": "create index \\"(?:[^"\\]|\\.)*?\\"",(?:(?!"postcheck")[\s\S])*?"postcheck": \[\s*\{\s*"description": "verify index \\"(?:[^"\\]|\\.)*?\\" exists on \\"(?:[^"\\]|\\.)*?\\" with the planned definition",\s*"sql": "(?!(?:[^"\\]|\\.)*indoption)(?:[^"\\]|\\.)*key_attribute'
   - id: orm-update-first-delete-first
     summary: |
       The ORM write that changes the first matching row is `updateFirst()`, and the one that removes it is `deleteFirst()`. They were `update()` and `delete()`. This applies to `Collection` and `RelationMutator` of the SQL ORM client (`@prisma/orm-family-sql/orm-client`) and to `MongoCollection` of the MongoDB ORM (`@prisma/orm-family-mongo/orm`). The old names are gone. The value each of `RelationMutator`'s two methods returns has `kind: 'updateFirst'` or `kind: 'deleteFirst'`, and `orm()` refuses a contributed aggregate operation with one of the two new names. The SQL query builder's `update()` and `delete()` keep their names. The detection matches `.update(` and `.delete(` calls, with or without space before the `(` and also in the optional form `.update?.(`, and `['update']` and `['delete']` lookups, so it also matches code that needs no change.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
+      glob: '**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'
       matches:
         - '\.(?:update|delete)\s*(?:\?\.\s*)?\('
         - '\[\s*[''"`](?:update|delete)[''"`]\s*\]'
@@ -687,14 +687,14 @@ changes:
     summary: |
       `updateFirst` on an ORM collection has a second type parameter, so a call with one explicit type argument, such as `updateFirst<typeof posts>(...)`, no longer compiles. Remove the type argument.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\.update(?:First)?<'
   - id: orm-update-first-parameter-field
     summary: |
       A type that reads a field from the first parameter of `updateFirst`, such as `Parameters<typeof collection.updateFirst>[0]['comments']`, no longer compiles. Write `MutationUpdateInput<Contract, 'Post'>['comments']`. For a scalar field, write `ScalarUpdateInput<Contract, 'Post'>['title']`, which has the type the parameter's field had; `MutationUpdateInput<Contract, 'Post'>['title']` now also includes `Expression`. In code generic over the model, read a relation callback's mutator with `... extends (mutator: infer P) => unknown ? P : never` instead of `Parameters<NonNullable<MutationUpdateInput<C, M>[R]>>`.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - 'Parameters<[^>]*update[^>]*>\[0\]\['
         - 'Parameters<NonNullable<MutationUpdateInput<'
@@ -702,7 +702,7 @@ changes:
     summary: |
       On a model without relations, a function passed to `updateFirst` compiled as the object form and the call changed nothing; it is now the callback form, and the values it returns are written. An object held in a variable with no field of the model and a key that is not a field compiled and failed with `ORM.FIELD_UNKNOWN`; it no longer compiles. Do not edit such a call: report it to the user, say what it did before and what it does now, and ask.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\.update(?:First)?\(\s*(?:async\s+)?(?:\([^()]*\)|[\w$]+)\s*=>(?!\s*\[)'
         - '\.update(?:First)?\(\s*(?:async\s+)?function\b'
@@ -714,14 +714,14 @@ changes:
     summary: |
       A scalar field of `MutationUpdateInput`, such as `MutationUpdateInput<Contract, 'Post'>['title']`, now also has the type `Expression`, so code that reads it as a plain value, or passes a `MutationUpdateInput` value as the `update` part of `upsert`, no longer compiles. Use `ScalarUpdateInput<Contract, 'Post'>`, which has the plain field types.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - 'MutationUpdateInput<'
   - id: relation-update-callback
     summary: |
       A relation's nested `updateFirst` and `updateAll` take a callback that returns the values to set. `updateFirst` is the name `orm-update-first-delete-first` gives `update`, so the code may still say `update`. `updateFirst` on a relation the record holds the key for, such as `Post.author`, and `updateFirst` and `updateAll` on a many-to-many relation used to accept any function and update nothing; such a function is now the callback, so its result is checked and written. Remove a call whose function does not return an object, such as `author.updateFirst(() => 1)`, which no longer compiles. Do not edit a call whose function returns an object other than `{}`, which now writes where it wrote nothing: report it to the user and ask. A scalar field read from the `data` member of an `updateFirst` or `updateAll` descriptor also has the type `Expression`: report code that reads it as a plain value to the user.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\.update(?:First|All)?\(\s*(?:async\s+)?(?:function\b|(?:<[^>]*>\s*)?\([^)]*\)\s*(?::[^=]*)?=>|[\w$]+\s*=>)'
         - '\.update(?:First|All)?\(\s*[\w$.]+\s*\)'
@@ -729,14 +729,14 @@ changes:
     summary: |
       A comparison on a field of the ORM's model accessor, such as `p.views.gt(100)`, returns an expression of the contract's boolean codec, not a syntax-tree node; a node method or member read on it no longer compiles.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\.(?:eq|neq|gt|gte|lt|lte|like|in|notIn|isNull|isNotNull)\([^()]*\)\s*\.(?:not\(|kind\b|left\b|right\b|op\b|expr\b|accept\(|rewrite\()'
   - id: and-or-not-return-conditions
     summary: |
       `and`, `or` and `not` from `@prisma/orm-family-sql/orm-client` return an expression when every operand is typed as an expression, and a node or an expression when the operands are a spread or typed `Condition<Contract>`; `AndExpr`, `OrExpr` and node methods or members on such a result no longer compile.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\b(?:and|or|not)\((?:[^()]|\([^()]*\))*\)\s*\.(?:not\(|exprs\b|kind\b|expr\b)'
         - '\b(?:AndExpr|OrExpr)\b'
@@ -745,7 +745,7 @@ changes:
     summary: |
       `Condition` and `WhereCallbackResult` from `@prisma/orm-family-sql/orm-client` take the contract, as `Condition<Contract>`; a use without a type argument no longer compiles.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '(?<!\b(?:import|export)\s+(?:type\s+)?\{[^}]*)\b(?:Condition|WhereCallbackResult)\b(?!\s*<)'
   - id: where-takes-only-boolean-conditions
@@ -755,7 +755,7 @@ changes:
     summary: |
       `fns.and` and `fns.or` count a field comparison among their operands with the comparison's own nullability, so their result may be typed not nullable.
     detection:
-      glob: "**/*.{ts,tsx,mts,cts}"
+      glob: '**/*.{ts,tsx,mts,cts}'
       matches:
         - '\bfns\.(?:and|or)\('
 ---
@@ -793,23 +793,23 @@ The rule for all changes in this section: a name that moved keeps its declaratio
 
 Only a database facade now re-exports another package's names. Moves (`Log` is renamed `RuntimeLog`):
 
-| Names | From | To |
-| --- | --- | --- |
-| `RelationNamesOf`, `ShapeSpec` | `@prisma/orm-family-mongo/contract`, `@prisma/orm-family-sql/contract`, `@prisma/orm-family-sql/contract/types` | `@prisma/orm-framework/components/runtime` |
-| `bindEnumType`, `BoundEnumType`, `CodecInput`, `CodecTypeMap`, `EnumMember`, `enumType`, `EnumTypeHandle`, `isEnumTypeHandle`, `member` | `@prisma/orm-family-mongo/contract-ts`, `@prisma/orm-family-mongo/contract-ts/contract-builder`, `@prisma/orm-family-sql/contract-ts/contract-builder` | `@prisma/orm-framework/contract-authoring` |
-| `ContractConfig` | `@prisma/orm-family-mongo/contract-ts`, `@prisma/orm-family-mongo/contract-ts/config-types`, `@prisma/orm-family-sql/contract-ts/config-types` | `@prisma/orm-framework/config/config-types` |
-| `PrismaConfig` | `@prisma/orm-toolchain/config-loader` | `@prisma/orm-framework/config/config-types` |
-| `SimplifyDeep` | `@prisma/orm-family-mongo/orm` | `@prisma/orm-framework/utils/simplify-deep` |
-| `RuntimeTargetInstance` | `@prisma/orm-family-mongo/runtime` | `@prisma/orm-framework/components/execution` |
-| `MigrationOperationClass`, `MigrationOperationPolicy`, `MigrationPlan`, `MigrationPlannerConflict`, `MigrationPlanOperation`, `TargetMigrationsCapability` | `@prisma/orm-family-sql/family/control` | `@prisma/orm-framework/components/control` |
-| `ControlStack`, `MigrationOperationSubject`, `MigrationPlanSubjects`, `MigrationSubject`, `ResolvedMigrationStatement`, `VerifyDatabaseResult`, `VerifyDatabaseSchemaResult` | `@prisma/orm-toolchain/cli/control-api` | `@prisma/orm-framework/components/control` |
-| `ContractSpaceHeadRef`, `MigrationPackage` | `@prisma/orm-toolchain/migration-tools`, `/migration-tools/spaces`, `/migration-tools/package` | `@prisma/orm-framework/components/control` |
-| `CodecCallContext`, `CodecDescriptor`, `CodecRef`, `CodecTrait` | `@prisma/orm-family-sql/relational-core`, `@prisma/orm-family-sql/relational-core/ast` | `@prisma/orm-framework/components/codec` |
-| `Activity`, `ActivityEndedResult`, `ActivityFinalizedResult`, `ActivityInterceptResult`, `ActivityParent`, `ClientActivity`, `ClientActivityEnd`, `ClientActivityKind`, `ClientActivityResult`, `ExecuteInterceptResult`, `Log` (as `RuntimeLog`), `QueryInterceptResult`, `RuntimeMode`, `StartActivity` | `@prisma/orm-family-sql/runtime` | `@prisma/orm-framework/components/runtime` |
-| `MongoControlDriverInstance` | `@prisma/orm-target-mongo/adapter/control` | `@prisma/orm-family-mongo/lowering` |
-| `BsonInputValue`, `BsonScalar`, `BsonValue` | `@prisma/orm-target-mongo/target`, `@prisma/orm-target-mongo/target/codec-types` | `@prisma/orm-family-mongo/value` |
-| `SQL_CHAR_CODEC_ID`, `SQL_RAW_CODEC_ID`, `SQL_VARCHAR_CODEC_ID` (and on SQLite `SQL_FLOAT_CODEC_ID`, `SQL_INT_CODEC_ID`) | `/target` and `/target/codec-ids` of `@prisma/orm-target-mysql`, `@prisma/orm-target-sqlite`; `@prisma/orm-target-postgres/target/codec-ids` | `@prisma/orm-family-sql/relational-core/ast` |
-| `suppressIdleConnectionErrors` | `@prisma/orm-target-postgres/driver`, `@prisma/orm-target-postgres/driver/runtime` | `@prisma/orm-framework/utils/suppress-idle-connection-errors` |
+| Names                                                                                                                                                                                                                                                                                                     | From                                                                                                                                                   | To                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `RelationNamesOf`, `ShapeSpec`                                                                                                                                                                                                                                                                            | `@prisma/orm-family-mongo/contract`, `@prisma/orm-family-sql/contract`, `@prisma/orm-family-sql/contract/types`                                        | `@prisma/orm-framework/components/runtime`                    |
+| `bindEnumType`, `BoundEnumType`, `CodecInput`, `CodecTypeMap`, `EnumMember`, `enumType`, `EnumTypeHandle`, `isEnumTypeHandle`, `member`                                                                                                                                                                   | `@prisma/orm-family-mongo/contract-ts`, `@prisma/orm-family-mongo/contract-ts/contract-builder`, `@prisma/orm-family-sql/contract-ts/contract-builder` | `@prisma/orm-framework/contract-authoring`                    |
+| `ContractConfig`                                                                                                                                                                                                                                                                                          | `@prisma/orm-family-mongo/contract-ts`, `@prisma/orm-family-mongo/contract-ts/config-types`, `@prisma/orm-family-sql/contract-ts/config-types`         | `@prisma/orm-framework/config/config-types`                   |
+| `PrismaConfig`                                                                                                                                                                                                                                                                                            | `@prisma/orm-toolchain/config-loader`                                                                                                                  | `@prisma/orm-framework/config/config-types`                   |
+| `SimplifyDeep`                                                                                                                                                                                                                                                                                            | `@prisma/orm-family-mongo/orm`                                                                                                                         | `@prisma/orm-framework/utils/simplify-deep`                   |
+| `RuntimeTargetInstance`                                                                                                                                                                                                                                                                                   | `@prisma/orm-family-mongo/runtime`                                                                                                                     | `@prisma/orm-framework/components/execution`                  |
+| `MigrationOperationClass`, `MigrationOperationPolicy`, `MigrationPlan`, `MigrationPlannerConflict`, `MigrationPlanOperation`, `TargetMigrationsCapability`                                                                                                                                                | `@prisma/orm-family-sql/family/control`                                                                                                                | `@prisma/orm-framework/components/control`                    |
+| `ControlStack`, `MigrationOperationSubject`, `MigrationPlanSubjects`, `MigrationSubject`, `ResolvedMigrationStatement`, `VerifyDatabaseResult`, `VerifyDatabaseSchemaResult`                                                                                                                              | `@prisma/orm-toolchain/cli/control-api`                                                                                                                | `@prisma/orm-framework/components/control`                    |
+| `ContractSpaceHeadRef`, `MigrationPackage`                                                                                                                                                                                                                                                                | `@prisma/orm-toolchain/migration-tools`, `/migration-tools/spaces`, `/migration-tools/package`                                                         | `@prisma/orm-framework/components/control`                    |
+| `CodecCallContext`, `CodecDescriptor`, `CodecRef`, `CodecTrait`                                                                                                                                                                                                                                           | `@prisma/orm-family-sql/relational-core`, `@prisma/orm-family-sql/relational-core/ast`                                                                 | `@prisma/orm-framework/components/codec`                      |
+| `Activity`, `ActivityEndedResult`, `ActivityFinalizedResult`, `ActivityInterceptResult`, `ActivityParent`, `ClientActivity`, `ClientActivityEnd`, `ClientActivityKind`, `ClientActivityResult`, `ExecuteInterceptResult`, `Log` (as `RuntimeLog`), `QueryInterceptResult`, `RuntimeMode`, `StartActivity` | `@prisma/orm-family-sql/runtime`                                                                                                                       | `@prisma/orm-framework/components/runtime`                    |
+| `MongoControlDriverInstance`                                                                                                                                                                                                                                                                              | `@prisma/orm-target-mongo/adapter/control`                                                                                                             | `@prisma/orm-family-mongo/lowering`                           |
+| `BsonInputValue`, `BsonScalar`, `BsonValue`                                                                                                                                                                                                                                                               | `@prisma/orm-target-mongo/target`, `@prisma/orm-target-mongo/target/codec-types`                                                                       | `@prisma/orm-family-mongo/value`                              |
+| `SQL_CHAR_CODEC_ID`, `SQL_RAW_CODEC_ID`, `SQL_VARCHAR_CODEC_ID` (and on SQLite `SQL_FLOAT_CODEC_ID`, `SQL_INT_CODEC_ID`)                                                                                                                                                                                  | `/target` and `/target/codec-ids` of `@prisma/orm-target-mysql`, `@prisma/orm-target-sqlite`; `@prisma/orm-target-postgres/target/codec-ids`           | `@prisma/orm-family-sql/relational-core/ast`                  |
+| `suppressIdleConnectionErrors`                                                                                                                                                                                                                                                                            | `@prisma/orm-target-postgres/driver`, `@prisma/orm-target-postgres/driver/runtime`                                                                     | `@prisma/orm-framework/utils/suppress-idle-connection-errors` |
 
 `unknownTypeChoiceArgumentMessage` (`@prisma/orm-framework/components/authoring`) is no longer published.
 
@@ -828,35 +828,35 @@ Also fix `import('<old path>').Shape<…>`, and add `export type { Scalars, Shap
 
 Moves:
 
-| Names | From | To |
-| --- | --- | --- |
-| `flatPslModels`, `namespacePslExtensionBlocks`, and the `Psl*` AST types (`PslAttribute*`, `PslCompositeType`, `PslDiagnosticCode`, `PslDocumentAst`, `PslExtensionBlock*`, `PslField*`, `PslModel*`, `PslNamedTypeDeclaration`, `PslNamespace`, `PslTypeConstructorCall`, `PslTypesBlock`) | `@prisma/orm-framework/psl-parser` | `@prisma/orm-framework/components/psl-ast` |
-| `PslExtensionBlock`, `PslExtensionBlockPrintEntry` | `@prisma/orm-framework/components/authoring` | `@prisma/orm-framework/components/psl-ast` |
-| `AuthoringPslBlockDescriptorNamespace`, `ParsedPslExtensionBlock`, `PslExtensionBlockParsedAttribute` | `@prisma/orm-framework/components/psl-ast` | `@prisma/orm-framework/components/authoring` |
-| `resolveTemplateTagEscapes` | `@prisma/orm-framework/components/control` | `@prisma/orm-framework/components/authoring` |
-| `isRuntimeError` | `@prisma/orm-framework/components/components` | `@prisma/orm-framework/components/runtime` |
-| `soleDomainNamespaceId` | `@prisma/orm-framework/contract/default-namespace` | `@prisma/orm-framework/contract/types` |
+| Names                                                                                                                                                                                                                                                                                       | From                                               | To                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------- |
+| `flatPslModels`, `namespacePslExtensionBlocks`, and the `Psl*` AST types (`PslAttribute*`, `PslCompositeType`, `PslDiagnosticCode`, `PslDocumentAst`, `PslExtensionBlock*`, `PslField*`, `PslModel*`, `PslNamedTypeDeclaration`, `PslNamespace`, `PslTypeConstructorCall`, `PslTypesBlock`) | `@prisma/orm-framework/psl-parser`                 | `@prisma/orm-framework/components/psl-ast`   |
+| `PslExtensionBlock`, `PslExtensionBlockPrintEntry`                                                                                                                                                                                                                                          | `@prisma/orm-framework/components/authoring`       | `@prisma/orm-framework/components/psl-ast`   |
+| `AuthoringPslBlockDescriptorNamespace`, `ParsedPslExtensionBlock`, `PslExtensionBlockParsedAttribute`                                                                                                                                                                                       | `@prisma/orm-framework/components/psl-ast`         | `@prisma/orm-framework/components/authoring` |
+| `resolveTemplateTagEscapes`                                                                                                                                                                                                                                                                 | `@prisma/orm-framework/components/control`         | `@prisma/orm-framework/components/authoring` |
+| `isRuntimeError`                                                                                                                                                                                                                                                                            | `@prisma/orm-framework/components/components`      | `@prisma/orm-framework/components/runtime`   |
+| `soleDomainNamespaceId`                                                                                                                                                                                                                                                                     | `@prisma/orm-framework/contract/default-namespace` | `@prisma/orm-framework/contract/types`       |
 
 No longer published, with a replacement:
 
-| Removed | Instead |
-| --- | --- |
-| `assembleAuthoringDataTypes` | `assembleDataTypeSupport(components, dataTypeOfCodec).support.entries` (`components/authoring`) |
-| `enforceHelperCodecInvariants`, `HelperCodecInvariantInput` | Delete the call; `createControlStack` runs the checks. |
-| `entryForPlain`, `knownTags` | `readWrittenValue` (`components/authoring`) |
-| `readWrittenValueIntoCodec` | `readEnumBlockMembers` / `applyDiscriminatorRule` (`components/authoring`); for one value: `readWrittenValue`, `castTypedValue`, then the codec's `dataType.valueFrom`, `fromDataTypeValue`, `dataType.toContract` |
-| `buildEnumsMapForNamespace` | `buildNamespacedEnums` (`contract/enum-accessor`) on a domain holding only that namespace |
-| `EnumValues` | `NamespacedEnums<Contract>['ns']['Role']['values'][number]` |
-| `canonicalizeContract` | `JSON.stringify(canonicalizeContractToObject(contract, { serializeContract, normalizeStorage }), null, 2)` (`contract/hashing`) |
-| `computeExecutionHash` | `buildExecutionSection` (`contract/hashing`) |
-| `SchemaDiff` | A `SchemaDiffIssue[]` |
-| `timestampNowControlDescriptor` | `{ id: TIMESTAMP_NOW_GENERATOR_ID }` (`components/authoring`) |
-| `isNumeralText`, `storedNumeralText` | `createNumberClassifier({ integers: [], largerWhole: numeral, fraction: numeral })` (`components/codec`), with `numeral = { type: dataTypeId('my-extension/numeral'), form: 'text' }`; a numeral is text it returns a value for |
-| `interpretArgs`, `ArgBindingSpec` | `interpretAttribute` (`@prisma/orm-framework/psl-parser`), or a `funcCall` argument type |
-| `interpretExtensionBlock`, `interpretExtensionBlockAttributes` and their input types | `interpretExtensionBlocks` (`@prisma/orm-framework/psl-parser`), which leaves out any block that has a diagnostic, with all its attributes; to keep the valid attributes, `interpretAttribute` per attribute |
-| `readWrittenScalar`, `WrittenScalarResult` | The `writtenScalar` argument type; outside an attribute, the syntax classes of `psl-parser/syntax` |
-| `InspectableArgType` | `ArgType<unknown, Ctx>` |
-| `ArgTypeKind`, `PslDefaultValue`, `PslDefaultFunctionValue`, `PslDefaultLiteralValue` | Switch on `kind` without the type. |
+| Removed                                                                               | Instead                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `assembleAuthoringDataTypes`                                                          | `assembleDataTypeSupport(components, dataTypeOfCodec).support.entries` (`components/authoring`)                                                                                                                                 |
+| `enforceHelperCodecInvariants`, `HelperCodecInvariantInput`                           | Delete the call; `createControlStack` runs the checks.                                                                                                                                                                          |
+| `entryForPlain`, `knownTags`                                                          | `readWrittenValue` (`components/authoring`)                                                                                                                                                                                     |
+| `readWrittenValueIntoCodec`                                                           | `readEnumBlockMembers` / `applyDiscriminatorRule` (`components/authoring`); for one value: `readWrittenValue`, `castTypedValue`, then the codec's `dataType.valueFrom`, `fromDataTypeValue`, `dataType.toContract`              |
+| `buildEnumsMapForNamespace`                                                           | `buildNamespacedEnums` (`contract/enum-accessor`) on a domain holding only that namespace                                                                                                                                       |
+| `EnumValues`                                                                          | `NamespacedEnums<Contract>['ns']['Role']['values'][number]`                                                                                                                                                                     |
+| `canonicalizeContract`                                                                | `JSON.stringify(canonicalizeContractToObject(contract, { serializeContract, normalizeStorage }), null, 2)` (`contract/hashing`)                                                                                                 |
+| `computeExecutionHash`                                                                | `buildExecutionSection` (`contract/hashing`)                                                                                                                                                                                    |
+| `SchemaDiff`                                                                          | A `SchemaDiffIssue[]`                                                                                                                                                                                                           |
+| `timestampNowControlDescriptor`                                                       | `{ id: TIMESTAMP_NOW_GENERATOR_ID }` (`components/authoring`)                                                                                                                                                                   |
+| `isNumeralText`, `storedNumeralText`                                                  | `createNumberClassifier({ integers: [], largerWhole: numeral, fraction: numeral })` (`components/codec`), with `numeral = { type: dataTypeId('my-extension/numeral'), form: 'text' }`; a numeral is text it returns a value for |
+| `interpretArgs`, `ArgBindingSpec`                                                     | `interpretAttribute` (`@prisma/orm-framework/psl-parser`), or a `funcCall` argument type                                                                                                                                        |
+| `interpretExtensionBlock`, `interpretExtensionBlockAttributes` and their input types  | `interpretExtensionBlocks` (`@prisma/orm-framework/psl-parser`), which leaves out any block that has a diagnostic, with all its attributes; to keep the valid attributes, `interpretAttribute` per attribute                    |
+| `readWrittenScalar`, `WrittenScalarResult`                                            | The `writtenScalar` argument type; outside an attribute, the syntax classes of `psl-parser/syntax`                                                                                                                              |
+| `InspectableArgType`                                                                  | `ArgType<unknown, Ctx>`                                                                                                                                                                                                         |
+| `ArgTypeKind`, `PslDefaultValue`, `PslDefaultFunctionValue`, `PslDefaultLiteralValue` | Switch on `kind` without the type.                                                                                                                                                                                              |
 
 All other names `@prisma/orm-framework` stopped publishing have no replacement; the type check reports each one. Each facade's `components/runtime` also loses `ActivityStateStore`, `createStateStore`, `RUNTIME_ABORTED` and `runtimeAborted`.
 
@@ -876,27 +876,27 @@ Facade paths `migration-tools/aggregate`, `hash`, `io` and `spaces` lose the sam
 
 Moves:
 
-| Names | From | To |
-| --- | --- | --- |
-| `IndexReference` | `@prisma/orm-family-sql/builder/types` | `@prisma/orm-family-sql/relational-core/index-reference` |
-| `ExecutionContext` | `@prisma/orm-family-sql/relational-core/query-lane-context` | `@prisma/orm-family-sql/runtime` |
-| `ClientActivityEnded`, `StatementActivity`, `StatementEnded`, `TransactionActivity`, `TransactionEnded` | `@prisma/orm-family-sql/runtime` | `@prisma/orm-framework/components/runtime` |
-| `ContractSignatureReadResult` | `@prisma/orm-family-sql/runtime` | `@prisma/orm-family-sql/relational-core/ast` |
-| `BoundEnumType` | `@prisma/orm-family-sql/contract-ts/contract-builder` | `@prisma/orm-framework/contract-authoring` |
-| `assembleAuthoringContributions`, `MigrationPlanner`, `MigrationPlannerResult` | `@prisma/orm-family-sql/family/control` | `@prisma/orm-framework/components/control` |
-| `resolveDomainModel`, `ResolvedDomainModel` | `@prisma/orm-family-sql/family/runtime` | `@prisma/orm-framework/contract/types` |
-| `resolveStorageTable`, `ResolvedStorageTable` | `@prisma/orm-family-sql/family/runtime` | `@prisma/orm-family-sql/contract/resolve-storage-table` |
-| `UNBOUND_DOMAIN_NAMESPACE_ID` | `@prisma/orm-family-sql/family/runtime` | `UNBOUND_NAMESPACE_ID`, `@prisma/orm-framework/contract` |
+| Names                                                                                                   | From                                                        | To                                                       |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- |
+| `IndexReference`                                                                                        | `@prisma/orm-family-sql/builder/types`                      | `@prisma/orm-family-sql/relational-core/index-reference` |
+| `ExecutionContext`                                                                                      | `@prisma/orm-family-sql/relational-core/query-lane-context` | `@prisma/orm-family-sql/runtime`                         |
+| `ClientActivityEnded`, `StatementActivity`, `StatementEnded`, `TransactionActivity`, `TransactionEnded` | `@prisma/orm-family-sql/runtime`                            | `@prisma/orm-framework/components/runtime`               |
+| `ContractSignatureReadResult`                                                                           | `@prisma/orm-family-sql/runtime`                            | `@prisma/orm-family-sql/relational-core/ast`             |
+| `BoundEnumType`                                                                                         | `@prisma/orm-family-sql/contract-ts/contract-builder`       | `@prisma/orm-framework/contract-authoring`               |
+| `assembleAuthoringContributions`, `MigrationPlanner`, `MigrationPlannerResult`                          | `@prisma/orm-family-sql/family/control`                     | `@prisma/orm-framework/components/control`               |
+| `resolveDomainModel`, `ResolvedDomainModel`                                                             | `@prisma/orm-family-sql/family/runtime`                     | `@prisma/orm-framework/contract/types`                   |
+| `resolveStorageTable`, `ResolvedStorageTable`                                                           | `@prisma/orm-family-sql/family/runtime`                     | `@prisma/orm-family-sql/contract/resolve-storage-table`  |
+| `UNBOUND_DOMAIN_NAMESPACE_ID`                                                                           | `@prisma/orm-family-sql/family/runtime`                     | `UNBOUND_NAMESPACE_ID`, `@prisma/orm-framework/contract` |
 
 No longer published, with a replacement:
 
-| Removed | Instead |
-| --- | --- |
+| Removed                                                                      | Instead                                                                                                                                         |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `defineContract`, `buildContractDefinition` (`contract-ts/contract-builder`) | The facade's `defineContract`; a target of your own builds one on `buildBoundContract` (`@prisma/orm-family-sql/contract-ts/contract-builder`). |
-| `ContractSignatureRow` | Pass the row to `parseContractSignatureRow` (`family/verify`), which takes `unknown`. |
-| `SqlControlAdapterDescriptor` from `family/control-adapter` | `SqlControlAdapterDescriptor` from `@prisma/orm-family-sql/family/control`. |
-| `isSqlExpression`, `readSqlExpression` | `requireSqlExpression(value, what)` (`contract/sql-expression`), which throws `CONTRACT.ARGUMENT_INVALID`. |
-| `ExpressionImpl` | Published builders such as `buildOperation` (`relational-core/expression`), typed `Expression`. |
+| `ContractSignatureRow`                                                       | Pass the row to `parseContractSignatureRow` (`family/verify`), which takes `unknown`.                                                           |
+| `SqlControlAdapterDescriptor` from `family/control-adapter`                  | `SqlControlAdapterDescriptor` from `@prisma/orm-family-sql/family/control`.                                                                     |
+| `isSqlExpression`, `readSqlExpression`                                       | `requireSqlExpression(value, what)` (`contract/sql-expression`), which throws `CONTRACT.ARGUMENT_INVALID`.                                      |
+| `ExpressionImpl`                                                             | Published builders such as `buildOperation` (`relational-core/expression`), typed `Expression`.                                                 |
 
 The other unpublished names (such as `createSqlOperationRegistry`, `reservedQueryOperationNames`, `ScalarListExpression`, the `sql*Column`/`sql*Encode`/`sql*Decode` helpers of `relational-core/ast`, and most `family/control` planner helpers) have no replacement. `builder/types` now also publishes `BuiltinFunctions` and `FunctionsContext`.
 
@@ -906,12 +906,12 @@ Moves: `SQL_FLOAT_CODEC_ID`, `SQL_INT_CODEC_ID`, `SQL_TEXT_CODEC_ID` from `targe
 
 No longer published, with a replacement:
 
-| Removed | Instead |
-| --- | --- |
-| `createPostgresAdapter`, `postgresRawCodecInferer` | The default export of `@prisma/orm-target-postgres/adapter/runtime`. |
-| `escapeLiteral`, `quoteIdentifier`, `qualifyName`, `inlineLiteral` | Quote in your own code: identifiers in `"` with `"` doubled, literals in `'` with `'` doubled; refuse NUL bytes. |
-| `pg*Column` helpers of `target/codecs` | The column of `@prisma/orm-target-postgres/adapter/column-types` with the same codec: `bitColumn`, `boolColumn`, `float4Column`, `float8Column`, `int2Column`, `int4Column`, `int8BigIntColumn` (for `pgInt8Column`), `intervalPartsColumn` (`pgIntervalColumn`), `intervalStringColumn`, `jsonbColumn`, `plainJsonColumn` (`pgJsonColumn`), `numericBigNumberColumn`, `numericStringColumn` (`pgNumericColumn`), `textColumn`, `timestampJsDateColumn`, `timestamptzJsDateColumn`, `timetzColumn`, `varbitColumn`. For the rest (char, float, inet, int8number, int, money, oid, unboundedint, uuid, varchar), and for numeric, bit or varbit without precision or length, write a descriptor: `field.column({ codecId: 'pg/uuid@1' } as const)`, with `typeParams` where needed. |
-| Stored-text helpers of `target/data-types` | The data type itself, such as `pgDate`. |
+| Removed                                                            | Instead                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createPostgresAdapter`, `postgresRawCodecInferer`                 | The default export of `@prisma/orm-target-postgres/adapter/runtime`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `escapeLiteral`, `quoteIdentifier`, `qualifyName`, `inlineLiteral` | Quote in your own code: identifiers in `"` with `"` doubled, literals in `'` with `'` doubled; refuse NUL bytes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `pg*Column` helpers of `target/codecs`                             | The column of `@prisma/orm-target-postgres/adapter/column-types` with the same codec: `bitColumn`, `boolColumn`, `float4Column`, `float8Column`, `int2Column`, `int4Column`, `int8BigIntColumn` (for `pgInt8Column`), `intervalPartsColumn` (`pgIntervalColumn`), `intervalStringColumn`, `jsonbColumn`, `plainJsonColumn` (`pgJsonColumn`), `numericBigNumberColumn`, `numericStringColumn` (`pgNumericColumn`), `textColumn`, `timestampJsDateColumn`, `timestamptzJsDateColumn`, `timetzColumn`, `varbitColumn`. For the rest (char, float, inet, int8number, int, money, oid, unboundedint, uuid, varchar), and for numeric, bit or varbit without precision or length, write a descriptor: `field.column({ codecId: 'pg/uuid@1' } as const)`, with `typeParams` where needed. |
+| Stored-text helpers of `target/data-types`                         | The data type itself, such as `pgDate`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 Everything else the PostgreSQL target stopped publishing has no replacement.
 
@@ -933,6 +933,7 @@ The namespace id `__unbound__` is `unbound` in every file Prisma writes, so a co
    ```
 
    It renames the id and rewrites every hash in the contract, `contract.d.ts`, snapshots, migrations, `migration.ts` files and refs. A second run changes nothing. Exit 1 means either a check failed (no file changed; follow the printed problems) or some files could not be rewritten (they are listed; restore a missing snapshot from git and run again). In a test or example project inside the package, it removes a copy of an extension's migration under `migrations/<extension>/` that names a contract it has no snapshot of; `prisma contract emit` writes it again.
+
 3. Rename `__unbound__` in code to `UNBOUND_NAMESPACE_ID` (`@prisma/orm-framework/contract`) or `'unbound'`, and in PSL write `namespace unbound { … }` and `unbound.Name`. PSL now reads `__unbound__` as an ordinary namespace.
 4. Emit the contract, run the tests, and publish a release with no other storage change: applications rewrite their copy of your migrations by the same rule, and it matches yours only if the rename is all that changed.
 
@@ -962,14 +963,14 @@ if (error.code === 'CONTRACT.PRISMA_CONTRACT_SPACE_BEHIND') await bringUpToDate(
 
 ## `prisma-contract-space-names`
 
-| Before | After | From |
-| --- | --- | --- |
-| `PRISMA_SPACE_ID`, `isPrismaSpace` | `PRISMA_CONTRACT_SPACE_ID`, `isPrismaContractSpace` | `@prisma/orm-framework/components/control` |
-| `bringPrismaSpaceUpToDate()` | `bringPrismaContractSpaceUpToDate()` | the control client |
-| `onPrismaSpaceApplied` | `onPrismaContractSpaceApplied` | option of `dbInit`, `dbUpdate`, `dbSign`, `migrate` |
-| `ContractSignatureOperations` | `PrismaCollectionOperations` | `@prisma/orm-family-mongo/family/control-adapter` |
-| `MongoRunnerDependencies.signatureOps` | `prismaCollectionOps` | the same |
-| `'earlier-release'` (`ContractSignatureReadResult` kind) | `'earlier-contract'` | `@prisma/orm-family-sql/relational-core/ast` |
+| Before                                                   | After                                               | From                                                |
+| -------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------- |
+| `PRISMA_SPACE_ID`, `isPrismaSpace`                       | `PRISMA_CONTRACT_SPACE_ID`, `isPrismaContractSpace` | `@prisma/orm-framework/components/control`          |
+| `bringPrismaSpaceUpToDate()`                             | `bringPrismaContractSpaceUpToDate()`                | the control client                                  |
+| `onPrismaSpaceApplied`                                   | `onPrismaContractSpaceApplied`                      | option of `dbInit`, `dbUpdate`, `dbSign`, `migrate` |
+| `ContractSignatureOperations`                            | `PrismaCollectionOperations`                        | `@prisma/orm-family-mongo/family/control-adapter`   |
+| `MongoRunnerDependencies.signatureOps`                   | `prismaCollectionOps`                               | the same                                            |
+| `'earlier-release'` (`ContractSignatureReadResult` kind) | `'earlier-contract'`                                | `@prisma/orm-family-sql/relational-core/ast`        |
 
 `executeDbVerify`, whose `prismaSpace` option became `prismaContractSpace`, is no longer published; use the control client's `dbVerify`. `MongoMigrationPlanner.plan` (`@prisma/orm-target-mongo/target/control`) requires `spaceId`; pass `'app'` for the application's space.
 
@@ -1034,23 +1035,23 @@ A `ControlClient` test double adds `readContract: async () => ({ kind: 'unsuppor
 
 Rename `meta` keys where code reads or raises these codes (by property, bracket or destructuring); leave other codes' keys alone:
 
-| Code | Before → after |
-| --- | --- |
-| `CONTRACT.SIGNATURE_READ_FAILED`, `MIGRATION.CONCURRENT_CHANGE`, `MIGRATION.CONTRACT_SPACE_VIOLATION`, `CONTRACT.PRINT_UNSUPPORTED` | `space` → `spaceId` |
-| `CONTRACT.SIGNATURE_ROW_CORRUPT` | `space` → `spaceId`; MySQL's `detail` is gone |
-| `MIGRATION.INVALID_OPERATION_ENTRY` | `migration`, `space` → `dirName`, `spaceId` |
-| `MIGRATION.INSTALLED_SPACE_UNREACHABLE` | `signatureHash` → `signature.storageHash` |
-| `MIGRATION.SIGNATURE_ORIGIN_MISMATCH` | `signatureStorageHash`, `signatureProfileHash` → `signature.storageHash`, `signature.profileHash` |
-| `MIGRATION.INVALID_REF_NAME`, `UNKNOWN_REF`, `NO_INVARIANT_PATH`, `UNKNOWN_INVARIANT` | `refName` → `ref.name` |
-| `MIGRATION.REF_NOT_RESOLVABLE` | `refName`, `identifier` → `ref.name` |
-| `MIGRATION.BUNDLE_NOT_FOUND_FOR_GRAPH_NODE` | `hash`, `explicitLabel` → `storageHash`, `ref.name` |
-| `MIGRATION.REF_NOT_WRITTEN` | `name`, `hash` → `ref.name`, `ref.hash` |
-| `MIGRATION.REF_TARGET_EMPTY` | `name` → `ref.name` |
-| `MIGRATION.HASH_NOT_IN_GRAPH` | `resolvedHash` or `hash` → `storageHash` |
-| `MIGRATION.REF_SET_BUNDLE_NOT_FOUND`, `REF_SET_EMPTY_SENTINEL`, `SAME_SOURCE_AND_TARGET` | `hash` → `storageHash` |
-| `MIGRATION.DATA_PROTECTION_FORBIDS` | `operations[].migration` → `operations[].dirName` |
-| `MIGRATION.SNAPSHOT_MISSING` | `identifier`, `viaRef` → `ref.name` or `storageHash` |
-| `MIGRATION.STATEMENT_ORIGIN_UNKNOWN` | `hash` (`null` when unsigned) → `storageHash` (absent when unsigned) |
+| Code                                                                                                                                | Before → after                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `CONTRACT.SIGNATURE_READ_FAILED`, `MIGRATION.CONCURRENT_CHANGE`, `MIGRATION.CONTRACT_SPACE_VIOLATION`, `CONTRACT.PRINT_UNSUPPORTED` | `space` → `spaceId`                                                                               |
+| `CONTRACT.SIGNATURE_ROW_CORRUPT`                                                                                                    | `space` → `spaceId`; MySQL's `detail` is gone                                                     |
+| `MIGRATION.INVALID_OPERATION_ENTRY`                                                                                                 | `migration`, `space` → `dirName`, `spaceId`                                                       |
+| `MIGRATION.INSTALLED_SPACE_UNREACHABLE`                                                                                             | `signatureHash` → `signature.storageHash`                                                         |
+| `MIGRATION.SIGNATURE_ORIGIN_MISMATCH`                                                                                               | `signatureStorageHash`, `signatureProfileHash` → `signature.storageHash`, `signature.profileHash` |
+| `MIGRATION.INVALID_REF_NAME`, `UNKNOWN_REF`, `NO_INVARIANT_PATH`, `UNKNOWN_INVARIANT`                                               | `refName` → `ref.name`                                                                            |
+| `MIGRATION.REF_NOT_RESOLVABLE`                                                                                                      | `refName`, `identifier` → `ref.name`                                                              |
+| `MIGRATION.BUNDLE_NOT_FOUND_FOR_GRAPH_NODE`                                                                                         | `hash`, `explicitLabel` → `storageHash`, `ref.name`                                               |
+| `MIGRATION.REF_NOT_WRITTEN`                                                                                                         | `name`, `hash` → `ref.name`, `ref.hash`                                                           |
+| `MIGRATION.REF_TARGET_EMPTY`                                                                                                        | `name` → `ref.name`                                                                               |
+| `MIGRATION.HASH_NOT_IN_GRAPH`                                                                                                       | `resolvedHash` or `hash` → `storageHash`                                                          |
+| `MIGRATION.REF_SET_BUNDLE_NOT_FOUND`, `REF_SET_EMPTY_SENTINEL`, `SAME_SOURCE_AND_TARGET`                                            | `hash` → `storageHash`                                                                            |
+| `MIGRATION.DATA_PROTECTION_FORBIDS`                                                                                                 | `operations[].migration` → `operations[].dirName`                                                 |
+| `MIGRATION.SNAPSHOT_MISSING`                                                                                                        | `identifier`, `viaRef` → `ref.name` or `storageHash`                                              |
+| `MIGRATION.STATEMENT_ORIGIN_UNKNOWN`                                                                                                | `hash` (`null` when unsigned) → `storageHash` (absent when unsigned)                              |
 
 # Contracts list the capabilities they require
 
@@ -1064,7 +1065,10 @@ On `@prisma/orm-mysql`, `@prisma/orm-mariadb` and `@prisma/orm-sqlite`, each con
 Where to write it:
 
 ```ts
-defineContract({ requiredCapabilities: [...sqlite3_38, ...sqliteDriver] }, ({ field, model, type }) => ({ /* ... */ }));
+defineContract(
+  { requiredCapabilities: [...sqlite3_38, ...sqliteDriver] },
+  ({ field, model, type }) => ({/* ... */})
+);
 ```
 
 ```prisma
@@ -1076,14 +1080,14 @@ capabilities {
 
 A Prisma schema may instead list it in the config entry, `contract: { path, requiredCapabilities: [...] }`, until Prisma 9.0, but not in both places. `prismaContract(path, { requiredCapabilities })` takes it in its options; to use a block with it, also pass `capabilityMixins` from the facade's `/config`.
 
-| Key | Provided on | Needed when the extension's own SQL uses |
-| --- | --- | --- |
-| `db.defaultInInsert` | MySQL, MariaDB | `DEFAULT` in a multi-row `INSERT` |
-| `db.jsonAgg` | MySQL, MariaDB, SQLite | `JSON_ARRAYAGG` / `json_group_array` |
-| `db.outerReferencesInDerivedTables` | MySQL, SQLite | a `FROM` subquery referring to the outer query |
-| `db.jsonAggWithoutTruncation` | MySQL, SQLite | a JSON aggregate that must fail rather than truncate |
-| `db.returning` | SQLite | `RETURNING` |
-| `db.insertOnConflictSkip`, `db.insertOnConflictTarget`, `db.insertOnConflictWithoutTarget` | SQLite | `ON CONFLICT DO NOTHING`, `ON CONFLICT (columns)`, `ON CONFLICT` |
+| Key                                                                                        | Provided on            | Needed when the extension's own SQL uses                         |
+| ------------------------------------------------------------------------------------------ | ---------------------- | ---------------------------------------------------------------- |
+| `db.defaultInInsert`                                                                       | MySQL, MariaDB         | `DEFAULT` in a multi-row `INSERT`                                |
+| `db.jsonAgg`                                                                               | MySQL, MariaDB, SQLite | `JSON_ARRAYAGG` / `json_group_array`                             |
+| `db.outerReferencesInDerivedTables`                                                        | MySQL, SQLite          | a `FROM` subquery referring to the outer query                   |
+| `db.jsonAggWithoutTruncation`                                                              | MySQL, SQLite          | a JSON aggregate that must fail rather than truncate             |
+| `db.returning`                                                                             | SQLite                 | `RETURNING`                                                      |
+| `db.insertOnConflictSkip`, `db.insertOnConflictTarget`, `db.insertOnConflictWithoutTarget` | SQLite                 | `ON CONFLICT DO NOTHING`, `ON CONFLICT (columns)`, `ON CONFLICT` |
 
 Then run `prisma contract emit` with the CLI (not the Vite plugin) and commit what it writes, including the current snapshot; on `MIGRATION.CONTRACT_SNAPSHOT_PROFILE_NOT_UPDATED`, restore that snapshot from git, run the `extension-unbound-namespace-id` script again, then emit again. Re-sign each existing test database with `prisma db sign --no-advance-ref`. Raise the extension's `@prisma/orm-*` peer dependencies to this release.
 
@@ -1126,7 +1130,11 @@ Pass `capabilityMixins` (each a `CapabilityMixin`, `{ name, keys, description }`
 ```ts
 export const capabilityMixins: readonly CapabilityMixin[] = [
   { name: 'acme2_0', keys: acme2_0, description: 'The capabilities Acme DB 2.0 provides' },
-  { name: 'acmeDriver', keys: acmeDriver, description: 'The capabilities of the Acme DB driver connection' },
+  {
+    name: 'acmeDriver',
+    keys: acmeDriver,
+    description: 'The capabilities of the Acme DB driver connection',
+  },
 ];
 export const defineConfig = createMysqlDefineConfig({ ...components, capabilityMixins });
 ```
@@ -1179,12 +1187,12 @@ Then emit its contracts and publish. PostgreSQL needs nothing.
 
 ## `query-operations-by-codec`
 
-| Before | After |
-| --- | --- |
-| `registry.register(name, descriptor)` | `registry.register(name, descriptor, contributedBy)` (`OperationRegistry`, `@prisma/orm-framework/operations`) |
-| `registry.entries()` | `registry.settle(codecs)` → `{ byCodecId, byName }` |
-| `context.queryOperations.entries()[name]` | `context.queryOperations.byName.get(name)` or `.byCodecId.get(codecId)?.get(name)` |
-| `QueryOperationTypes = A & B` in `contract.d.ts` | `A \| B`: emit again |
+| Before                                           | After                                                                                                          |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `registry.register(name, descriptor)`            | `registry.register(name, descriptor, contributedBy)` (`OperationRegistry`, `@prisma/orm-framework/operations`) |
+| `registry.entries()`                             | `registry.settle(codecs)` → `{ byCodecId, byName }`                                                            |
+| `context.queryOperations.entries()[name]`        | `context.queryOperations.byName.get(name)` or `.byCodecId.get(codecId)?.get(name)`                             |
+| `QueryOperationTypes = A & B` in `contract.d.ts` | `A \| B`: emit again                                                                                           |
 
 A type reading query operations by key uses `QueryOperationNames`, `QueryOperationsNamed` and `QueryOperationOverloads` (`@prisma/orm-family-sql/contract/types`). If start-up or emit refuses an operation with `CONTRACT.PACK_CONTRIBUTION_INVALID` (a built-in or target name such as `eq`, `ilike`, `count`; a name like `then` or `constructor`; or a clash with another package for one codec), rename it with a prefix of the extension's own.
 

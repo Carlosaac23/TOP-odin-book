@@ -29,7 +29,7 @@ const OTHER_DATE_CALL = /(?<![\w$])[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*
 
 function filesUnder(path: string): string[] {
   if (!statSync(path).isDirectory()) return [path];
-  return readdirSync(path, { withFileTypes: true }).flatMap((entry) => {
+  return readdirSync(path, { withFileTypes: true }).flatMap(entry => {
     if (entry.isDirectory()) {
       return SKIPPED_DIRECTORIES.has(entry.name) ? [] : filesUnder(join(path, entry.name));
     }
@@ -39,7 +39,7 @@ function filesUnder(path: string): string[] {
 
 /** Whether a file is `path`, or one a glob `path` names, as the CLI expands a `contract` glob: `*` and `?` within a folder, `**` across folders, `{a,b}` for either. */
 function pathMatcher(path: string): (file: string) => boolean {
-  if (!/[*?{]/.test(path)) return (file) => file === path;
+  if (!/[*?{]/.test(path)) return file => file === path;
   const glob = path.split(sep).join('/');
   let source = '';
   for (let index = 0; index < glob.length; index += 1) {
@@ -58,7 +58,7 @@ function pathMatcher(path: string): (file: string) => boolean {
     else source += char.replace(/[.+^$()|[\]\\]/g, '\\$&');
   }
   const pattern = new RegExp(`^${source}$`);
-  return (file) => pattern.test(file.split(sep).join('/'));
+  return file => pattern.test(file.split(sep).join('/'));
 }
 
 interface Config {
@@ -99,10 +99,10 @@ function isInside(file: string, dir: string): boolean {
 /** The folder of the MongoDB config whose schema `file` is part of, or `undefined` when it is no MongoDB schema. A schema's files share it, so a model one file declares is seen from every other. */
 function mongoSchemaOf(file: string, configs: ReturnType<typeof readConfigs>): string | undefined {
   if (configs.prisma6.has(file)) return undefined;
-  const namedBy = configs.named.find((entry) => entry.matches(file));
+  const namedBy = configs.named.find(entry => entry.matches(file));
   if (namedBy !== undefined) return namedBy.dir;
   const nearest = configs.configs
-    .filter((config) => isInside(file, config.dir))
+    .filter(config => isInside(file, config.dir))
     .sort((a, b) => b.dir.length - a.dir.length)[0];
   return nearest?.mongo === true ? nearest.dir : undefined;
 }
@@ -116,7 +116,7 @@ interface DateDeclaration {
 /** The first declaration of `Date` in each MongoDB schema, by its config's folder, read from every schema file under `root`. */
 function dateDeclarations(
   schemaFiles: readonly string[],
-  configs: ReturnType<typeof readConfigs>,
+  configs: ReturnType<typeof readConfigs>
 ): ReadonlyMap<string, DateDeclaration> {
   const declarations = new Map<string, DateDeclaration>();
   for (const file of schemaFiles) {
@@ -174,7 +174,7 @@ function rewriteContract(text: string): Rewrite {
   const receivers = new Set(['type', ...[...text.matchAll(TYPE_ALIASES)].map(([, name]) => name)]);
   const call = new RegExp(
     `(?<![\\w$])((?:${[...receivers].join('|').replaceAll('$', '\\$')})\\s*\\.\\s*)Date(\\s*\\()`,
-    'g',
+    'g'
   );
   let count = 0;
   const rewritten = text.replace(call, (_whole, before: string, after: string) => {
@@ -182,8 +182,8 @@ function rewriteContract(text: string): Rewrite {
     return `${before}DateTime${after}`;
   });
   const left = [...rewritten.matchAll(OTHER_DATE_CALL)].map(
-    (match) =>
-      `line ${lineOf(rewritten, match.index)}: ${match[0].trim()}): the script cannot tell this is the type of a MongoDB contract builder; if it is, write DateTime`,
+    match =>
+      `line ${lineOf(rewritten, match.index)}: ${match[0].trim()}): the script cannot tell this is the type of a MongoDB contract builder; if it is, write DateTime`
   );
   return { text: rewritten, count, left };
 }
@@ -191,11 +191,11 @@ function rewriteContract(text: string): Rewrite {
 const root = process.cwd();
 const configs = readConfigs(root);
 const isSchemaFile = (file: string) =>
-  file.endsWith('.prisma') || configs.named.some((entry) => entry.matches(file));
+  file.endsWith('.prisma') || configs.named.some(entry => entry.matches(file));
 const declarations = dateDeclarations(filesUnder(root).filter(isSchemaFile), configs);
 const paths = process.argv.slice(2);
-const files = (paths.length === 0 ? [root] : paths.map((path) => resolve(root, path))).flatMap(
-  filesUnder,
+const files = (paths.length === 0 ? [root] : paths.map(path => resolve(root, path))).flatMap(
+  filesUnder
 );
 
 let changed = 0;

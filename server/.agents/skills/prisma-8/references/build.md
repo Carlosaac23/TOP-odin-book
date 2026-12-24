@@ -1,9 +1,8 @@
-
 # Prisma 8 — Build-System Integration
 
 > **Edit your data contract. Prisma handles the rest.**
 
-This skill covers Prisma 8's build-tool plugins — the dev-server / build-system integrations that re-emit contract artifacts automatically as the user edits the contract source. Today that's the Vite plugin for Vite 7 and Vite 8, `prismaVitePlugin`, which the database package exports from its `vite-plugin-contract-emit` entry (`@prisma/orm-postgres/vite-plugin-contract-emit`, `@prisma/orm-sqlite/vite-plugin-contract-emit`, `@prisma/orm-mongo/vite-plugin-contract-emit`, and the same for MySQL and MariaDB). Next.js, Webpack, esbuild, Rollup, and Turbopack plugins are documented under *What Prisma 8 doesn't do yet* with the workaround.
+This skill covers Prisma 8's build-tool plugins — the dev-server / build-system integrations that re-emit contract artifacts automatically as the user edits the contract source. Today that's the Vite plugin for Vite 7 and Vite 8, `prismaVitePlugin`, which the database package exports from its `vite-plugin-contract-emit` entry (`@prisma/orm-postgres/vite-plugin-contract-emit`, `@prisma/orm-sqlite/vite-plugin-contract-emit`, `@prisma/orm-mongo/vite-plugin-contract-emit`, and the same for MySQL and MariaDB). Next.js, Webpack, esbuild, Rollup, and Turbopack plugins are documented under _What Prisma 8 doesn't do yet_ with the workaround.
 
 **If the project is using Vite and consuming the contract, use the plugin.** There's no good reason not to — manual `prisma contract emit` during dev is friction the plugin eliminates. The agent should proactively offer the plugin whenever it sees a `vite.config.ts` in the project; the user doesn't need to ask.
 
@@ -11,8 +10,8 @@ This skill covers Prisma 8's build-tool plugins — the dev-server / build-syste
 
 - The project is using Vite (the agent sees a `vite.config.ts` or `@vitejs/*` deps) and the contract is being consumed at runtime — proactively offer the plugin.
 - User asks how to wire Prisma 8 into their Vite project.
-- User asks about Next.js integration, Webpack integration, or any other bundler — the answer is *"not yet, here's the workaround"* and the skill walks them through it.
-- User mentions: *vite plugin, vite-plugin, vite.config.ts, prismaVitePlugin, contract emit on save, HMR, hot reload contract, dev server, vite 7, vite 8*.
+- User asks about Next.js integration, Webpack integration, or any other bundler — the answer is _"not yet, here's the workaround"_ and the skill walks them through it.
+- User mentions: _vite plugin, vite-plugin, vite.config.ts, prismaVitePlugin, contract emit on save, HMR, hot reload contract, dev server, vite 7, vite 8_.
 - User mentions Next.js / Webpack / esbuild / Rollup / Turbopack in the context of Prisma 8 integration — the gap-listing path fires.
 
 ## When Not to Use
@@ -22,9 +21,9 @@ This skill covers Prisma 8's build-tool plugins — the dev-server / build-syste
 
 ## Key Concepts
 
-- **The plugin's job is `contract emit`, on a schedule the bundler knows about.** It is *not* a runtime concern — at runtime, the application reads `contract.json` / `contract.d.ts` the same way whether the plugin emitted them or a script did. The plugin saves you the manual command during development.
+- **The plugin's job is `contract emit`, on a schedule the bundler knows about.** It is _not_ a runtime concern — at runtime, the application reads `contract.json` / `contract.d.ts` the same way whether the plugin emitted them or a script did. The plugin saves you the manual command during development.
 - **Vite 7 and Vite 8 only.** Peer range `^7.0.0 || ^8.0.0`. Vite 6 is not on the support matrix.
-- **Emission goes through the CLI's own publish path.** The Vite plugin and `prisma contract emit` share one internal publish step, which renames `contract.d.ts` before `contract.json` and queues writes per output; Prisma does not publish it. Never re-implement emission by writing the artefacts yourself; run `prisma contract emit` instead (see *What Prisma 8 doesn't do yet*).
+- **Emission goes through the CLI's own publish path.** The Vite plugin and `prisma contract emit` share one internal publish step, which renames `contract.d.ts` before `contract.json` and queues writes per output; Prisma does not publish it. Never re-implement emission by writing the artefacts yourself; run `prisma contract emit` instead (see _What Prisma 8 doesn't do yet_).
 - **No build-time / production emission.** The Vite plugin runs in `vite dev` only. For `vite build` / production, run `prisma contract emit` from a `prebuild` script.
 
 ## Workflow — Vite (the supported path)
@@ -36,9 +35,9 @@ The plugin ships inside the database package the project already depends on (`@p
 ### 2. Wire `vite.config.ts`
 
 ```typescript
+import { prismaVitePlugin } from '@prisma/orm-postgres/vite-plugin-contract-emit';
 // vite.config.ts
 import { defineConfig } from 'vite';
-import { prismaVitePlugin } from '@prisma/orm-postgres/vite-plugin-contract-emit';
 
 export default defineConfig({
   plugins: [prismaVitePlugin('prisma.config.ts')],
@@ -68,7 +67,7 @@ Set `logLevel: 'debug'` only while troubleshooting; default `'info'` in committe
 4. Within ~150ms (the debounce), watch for a re-emit log line.
 5. Type-check your application code that uses the new field — should pass without restarting the dev server.
 
-If the plugin warns about *config-only watching*, see [Common Pitfalls](#common-pitfalls).
+If the plugin warns about _config-only watching_, see [Common Pitfalls](#common-pitfalls).
 
 ### 5. CI / production builds
 
@@ -91,14 +90,11 @@ The plugin does **not** run during `vite build`. For CI and production deploys, 
 The Vite plugin is compatible with `@react-router/dev/vite`. Both plugins are listed in `vite.config.ts`; there's no ordering constraint between them today, and the Prisma 8 plugin's re-emit fires alongside React Router's own SSR re-load.
 
 ```typescript
-import { reactRouter } from '@react-router/dev/vite';
 import { prismaVitePlugin } from '@prisma/orm-postgres/vite-plugin-contract-emit';
+import { reactRouter } from '@react-router/dev/vite';
 
 export default defineConfig({
-  plugins: [
-    reactRouter(),
-    prismaVitePlugin('prisma.config.ts'),
-  ],
+  plugins: [reactRouter(), prismaVitePlugin('prisma.config.ts')],
 });
 ```
 
@@ -108,7 +104,7 @@ See [`examples/react-router-demo`](https://github.com/prisma/prisma/tree/main/ex
 
 1. **Pointing the plugin at `schema.psl` instead of `prisma.config.ts`.** The argument is the config path. The plugin reads the config to find the contract source.
 2. **Vite 6 or earlier.** Not supported. Upgrade Vite to 7 or 8.
-3. **The plugin warns: *"watching only the config; loader resolved inputs unavailable."*** The plugin couldn't resolve `contract.source.inputs` from the loader. The fallback watches only `prisma.config.ts` itself, so contract edits won't re-emit. Causes: the config file throws during loading; the contract source path resolves outside the Vite root. Fix the config error first, then check that the contract source path in the config is relative to (or inside) the Vite root.
+3. **The plugin warns: _"watching only the config; loader resolved inputs unavailable."_** The plugin couldn't resolve `contract.source.inputs` from the loader. The fallback watches only `prisma.config.ts` itself, so contract edits won't re-emit. Causes: the config file throws during loading; the contract source path resolves outside the Vite root. Fix the config error first, then check that the contract source path in the config is relative to (or inside) the Vite root.
 4. **Expecting `vite build` to re-emit.** It doesn't. Add a `prebuild` script.
 5. **Emit errors during dev**: the plugin surfaces them via Vite's error overlay. Read the overlay; the underlying cause is a contract authoring problem — chain to `references/debug.md` for resolution (PSL syntax, missing namespace, conflicting extensions).
 6. **Re-installing dependencies without the plugin's peer-range move.** When a Prisma 8 release changes the plugin's peer range, you must re-run `pnpm install` so the lockfile picks up the new range. A stale lockfile keeps the old plugin and produces confusing version mismatch warnings.
@@ -122,7 +118,7 @@ See [`examples/react-router-demo`](https://github.com/prisma/prisma/tree/main/ex
 
 ## Reference Files
 
-- The plugin's own README: <https://github.com/prisma/prisma/blob/main/packages/1-framework/3-tooling/vite-plugin-contract-emit/README.md> — support matrix, full API surface, architecture diagram, the *canonical publish path* warning for custom plugin authors.
+- The plugin's own README: <https://github.com/prisma/prisma/blob/main/packages/1-framework/3-tooling/vite-plugin-contract-emit/README.md> — support matrix, full API surface, architecture diagram, the _canonical publish path_ warning for custom plugin authors.
 - ADR 008 (Dev Auto-Emit, CI Explicit Emit) — the rationale for splitting dev-time auto-emit from the explicit CI / build step.
 - ADR 032 (Dev Auto-Emit Integration) — the plugin's integration contract with the CLI control API.
 
@@ -134,5 +130,5 @@ See [`examples/react-router-demo`](https://github.com/prisma/prisma/tree/main/ex
 - [ ] Editing the contract source triggers a re-emit log line.
 - [ ] `prebuild` script (or equivalent) runs `prisma contract emit` for CI / production builds.
 - [ ] No `vite build` expectation that the plugin will run.
-- [ ] For non-Vite bundlers: surfaced the *What Prisma 8 doesn't do yet* entry and routed the user to `references/feedback.md` if they want first-party support.
+- [ ] For non-Vite bundlers: surfaced the _What Prisma 8 doesn't do yet_ entry and routed the user to `references/feedback.md` if they want first-party support.
 - [ ] Did NOT confabulate a Next.js plugin package or any other bundler-specific plugin that doesn't exist.

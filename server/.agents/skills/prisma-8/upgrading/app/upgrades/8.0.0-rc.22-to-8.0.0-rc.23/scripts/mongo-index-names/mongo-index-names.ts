@@ -51,7 +51,7 @@ function isUnnamedIndex(value: unknown): value is JsonObject {
 
 function defaultName(keys: unknown): string {
   return (Array.isArray(keys) ? keys : [])
-    .map((key) => (isObject(key) ? `${String(key['field'])}_${String(key['direction'])}` : ''))
+    .map(key => (isObject(key) ? `${String(key['field'])}_${String(key['direction'])}` : ''))
     .join('_');
 }
 
@@ -72,7 +72,7 @@ function canonicalJson(value: unknown): string {
   if (!isObject(value)) return JSON.stringify(value);
   const entries = Object.keys(value)
     .sort()
-    .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`);
+    .map(key => `${JSON.stringify(key)}:${canonicalJson(value[key])}`);
   return `{${entries.join(',')}}`;
 }
 
@@ -80,7 +80,7 @@ function canonicalJson(value: unknown): string {
 function indexesOf(
   value: unknown,
   found: { readonly collection: string; readonly index: JsonObject }[],
-  collection = '',
+  collection = ''
 ): void {
   if (Array.isArray(value)) {
     for (const item of value) indexesOf(item, found, collection);
@@ -119,8 +119,7 @@ type NameFor = (collection: string, index: JsonObject) => string;
 
 /** The value with each unnamed index named, and the names given, in the order the JSON lists the indexes. */
 function nameIndexes(value: unknown, names: string[], nameFor: NameFor, collection = ''): unknown {
-  if (Array.isArray(value))
-    return value.map((item) => nameIndexes(item, names, nameFor, collection));
+  if (Array.isArray(value)) return value.map(item => nameIndexes(item, names, nameFor, collection));
   if (!isObject(value)) return value;
   if (isUnnamedIndex(value)) {
     const name = nameFor(collection, value);
@@ -135,10 +134,10 @@ function nameIndexes(value: unknown, names: string[], nameFor: NameFor, collecti
             Object.entries(item).map(([name, entry]) => [
               name,
               nameIndexes(entry, names, nameFor, name),
-            ]),
+            ])
           )
         : nameIndexes(item, names, nameFor, collection),
-    ]),
+    ])
   );
 }
 
@@ -154,7 +153,7 @@ function sortKeys(value: unknown): unknown {
   return Object.fromEntries(
     Object.keys(value)
       .sort()
-      .map((key) => [key, sortKeys(value[key])]),
+      .map(key => [key, sortKeys(value[key])])
   );
 }
 
@@ -184,7 +183,7 @@ function nameIndexTypes(declarations: string, names: readonly string[]): string 
     } else {
       const indent = declarations.slice(
         declarations.lastIndexOf('\n', match.index) + 1,
-        match.index,
+        match.index
       );
       rewritten += `${declarations.slice(from, kindEnd)}\n${indent}${name};`;
     }
@@ -213,7 +212,7 @@ function migrationsParentOf(snapshotPath: string): string {
 function keysText(index: JsonObject): string {
   const keys = Array.isArray(index['keys']) ? index['keys'] : [];
   return keys
-    .map((key) => (isObject(key) ? `${String(key['field'])}: ${String(key['direction'])}` : ''))
+    .map(key => (isObject(key) ? `${String(key['field'])}: ${String(key['direction'])}` : ''))
     .join(', ');
 }
 
@@ -240,12 +239,12 @@ function main(): number {
     }
   }
   const emittedContracts = contracts.filter(
-    ({ path, contract }) => !isSnapshot(path) && !hasUnnamedIndex(contract),
+    ({ path, contract }) => !isSnapshot(path) && !hasUnnamedIndex(contract)
   );
 
   /** The names the emitted contracts of the nearest folder up from `start` that holds any give their indexes, going no higher than the first folder with a `package.json`. */
   const projectNames = (
-    start: string,
+    start: string
   ): { readonly folder: string; readonly names: EmittedNames } => {
     for (let folder = start; ; folder = dirname(folder)) {
       const inFolder = emittedContracts.filter(({ path }) => path.startsWith(`${folder}${sep}`));
@@ -261,8 +260,8 @@ function main(): number {
   const changed: string[] = [];
   const notes: string[] = [];
   const warnings: string[] = links.map(
-    (link) =>
-      `${relative(root, link)}: is a symbolic link, so the script did not read it; if it holds migration snapshots, run the script on the folder it points to.`,
+    link =>
+      `${relative(root, link)}: is a symbolic link, so the script did not read it; if it holds migration snapshots, run the script on the folder it points to.`
   );
   for (const { path, original, contract } of contracts) {
     const project = projectNames(isSnapshot(path) ? migrationsParentOf(path) : dirname(path));
@@ -275,7 +274,7 @@ function main(): number {
       notes.push(
         emitted.length === 0
           ? `${where} is in no emitted contract under ${relative(root, project.folder) || '.'}; named ${fallback} after its keys.`
-          : `${where} is named ${emitted.join(' and ')} by the emitted contracts under ${relative(root, project.folder) || '.'}; named ${fallback} after its keys.`,
+          : `${where} is named ${emitted.join(' and ')} by the emitted contracts under ${relative(root, project.folder) || '.'}; named ${fallback} after its keys.`
       );
       return fallback;
     };
@@ -295,7 +294,7 @@ function main(): number {
     const namedDeclarations = nameIndexTypes(declarations, names);
     if (namedDeclarations === undefined) {
       warnings.push(
-        `${relative(root, declarationsPath)}: could not match its index types with ${relative(root, path)}. Add readonly name: '<name>' to each index type by hand.`,
+        `${relative(root, declarationsPath)}: could not match its index types with ${relative(root, path)}. Add readonly name: '<name>' to each index type by hand.`
       );
       continue;
     }
@@ -309,7 +308,7 @@ function main(): number {
   console.log(
     changed.length === 0
       ? 'Nothing to change.'
-      : `Rewrote ${changed.length} file${changed.length === 1 ? '' : 's'}.`,
+      : `Rewrote ${changed.length} file${changed.length === 1 ? '' : 's'}.`
   );
   return warnings.length === 0 ? 0 : 1;
 }

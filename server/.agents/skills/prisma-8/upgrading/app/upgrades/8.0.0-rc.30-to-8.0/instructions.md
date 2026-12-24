@@ -1,12 +1,12 @@
 ---
-from: "8.0.0-rc.30"
-to: "8.0"
+from: '8.0.0-rc.30'
+to: '8.0'
 changes:
   - id: entries-get-their-release-8-0-ranges
     summary: |
       Prisma packages no longer share one exact version. A package that is Generally Available (GA) is `8.0.1`, and one at Early Access is `8.0.1-ea.0`. Every Prisma entry in `package.json` changes: to a caret beside `@prisma/orm-postgres`, to a tilde beside a database package at Early Access, and to an exact version in an application that uses Prisma Composer. `prisma` moves with them. An ordinary update does not make this change.
     detection:
-      glob: "**/{package.json,pnpm-workspace.yaml,.yarnrc.yml}"
+      glob: '**/{package.json,pnpm-workspace.yaml,.yarnrc.yml}'
       matches:
         - '@prisma/orm-[a-z0-9-]+["'']?\s*:\s*["'']?[~^=]?8\.0\.0-rc\.\d+'
         - '(?:^|[\s{,"''])prisma["'']?\s*:\s*["'']?[~^=]?8\.0\.0-rc\.\d+'
@@ -14,7 +14,7 @@ changes:
     summary: |
       A command that names a release candidate, such as `npx prisma@8.0.0-rc.46 db migrate` in a CI workflow, a script or a Dockerfile, runs a toolchain other than the application's, and stops with `CLI.SECOND_PACKAGE_COPY`. Run the `prisma` installed in the project instead.
     detection:
-      glob: "{**/{package.json,Dockerfile*,*.yml,*.yaml,*.sh,Makefile},.github/workflows/*.{yml,yaml},.gitlab-ci.yml,.circleci/*.{yml,yaml},.buildkite/*.{yml,yaml}}"
+      glob: '{**/{package.json,Dockerfile*,*.yml,*.yaml,*.sh,Makefile},.github/workflows/*.{yml,yaml},.gitlab-ci.yml,.circleci/*.{yml,yaml},.buildkite/*.{yml,yaml}}'
       matches:
         - '(?:^|[\s"''/])prisma@[~^]?8\.0\.0-rc\.\d+'
         - '@prisma/orm-[a-z0-9-]+@[~^]?8\.0\.0-rc\.\d+'
@@ -22,7 +22,7 @@ changes:
     summary: |
       The Supabase extension writes its version into `contract.json` and `contract.d.ts`. The next `prisma contract emit` changes that version to `8.0.1`. No hash changes, so there is nothing to migrate or sign.
     detection:
-      glob: "**/package.json"
+      glob: '**/package.json'
       matches:
         - '"@prisma/orm-extension-supabase"'
 ---

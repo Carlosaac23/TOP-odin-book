@@ -1,76 +1,76 @@
 ---
-from: "8.0.0-rc.22"
-to: "8.0.0-rc.23"
+from: '8.0.0-rc.22'
+to: '8.0.0-rc.23'
 changes:
   - id: temporal-polyfill-is-a-peer-dependency-of-mysql
     summary: |
       `temporal-polyfill` is now a required peer dependency of `@prisma/orm-target-mysql` and `@prisma/orm-mysql`. The target's control entry imports it. An extension pack that peers the target does not declare it; the application supplies it. npm, pnpm and bun install it automatically. An extension package that installs with Yarn and loads the target's control entry in its tests or tooling must add `temporal-polyfill` (`^1.0.4`) to its `devDependencies`.
     detection:
-      glob: "**/yarn.lock"
+      glob: '**/yarn.lock'
       contains:
-        - "@prisma/orm-mysql@"
-        - "@prisma/orm-target-mysql@"
+        - '@prisma/orm-mysql@'
+        - '@prisma/orm-target-mysql@'
       anyMatch: true
   - id: mysql-create-namespace-moved-to-target-types
     summary: |
       `mysqlCreateNamespace` and `MysqlDatabase` moved from the MySQL target's `/target/control` entry to its `/target/types` entry, as PostgreSQL's and SQLite's are in theirs. The control entry loads `temporal-polyfill`, so code that is not control-plane code no longer has to load it to name a namespace. An import of either from `/target/control` fails to compile.
     detection:
-      glob: "**/*.ts"
+      glob: '**/*.ts'
       contains:
-        - "mysqlCreateNamespace"
-        - "MysqlDatabase"
+        - 'mysqlCreateNamespace'
+        - 'MysqlDatabase'
       anyMatch: true
   - id: temporal-polyfill-is-a-peer-dependency-of-sqlite
     summary: |
       `temporal-polyfill` is now a required peer dependency of `@prisma/orm-target-sqlite` and `@prisma/orm-sqlite`. The target's control entry imports it. An extension pack that peers the target does not declare it; the application supplies it. npm, pnpm and bun install it automatically. An extension package that installs with Yarn and loads the target's control entry in its tests or tooling must add `temporal-polyfill` (`^1.0.4`) to its `devDependencies`.
     detection:
-      glob: "**/yarn.lock"
+      glob: '**/yarn.lock'
       contains:
-        - "@prisma/orm-sqlite@"
-        - "@prisma/orm-target-sqlite@"
+        - '@prisma/orm-sqlite@'
+        - '@prisma/orm-target-sqlite@'
       anyMatch: true
   - id: sqlite-create-namespace-moved-to-target-types
     summary: |
       `sqliteCreateNamespace` and `SqliteUnboundDatabase` moved from the SQLite target's `/target/control` entry to its `/target/types` entry, as PostgreSQL's `postgresCreateNamespace` is in its `/target/types`. The control entry loads `temporal-polyfill`, so code that is not control-plane code no longer has to load it to name a namespace. An import of either from `/target/control` fails to compile.
     detection:
-      glob: "**/*.ts"
+      glob: '**/*.ts'
       contains:
-        - "sqliteCreateNamespace"
-        - "SqliteUnboundDatabase"
+        - 'sqliteCreateNamespace'
+        - 'SqliteUnboundDatabase'
       anyMatch: true
   - id: psl-renamed-postgres-scalar-types
     summary: |
       In a Prisma 8 schema on PostgreSQL, `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarChar` and `VarBit` are deprecated and report `PSL_DEPRECATED_SCALAR_NAME` as a warning. Write the convenience call that gives the same type instead: `Int(storage: int2)`, `BigInt(as: number)`, `Decimal(precision: p, scale: s)`, `BigInt(storage: numeric)`, `Float(storage: float4)` and `String(storage: varchar, length: n)`; `VarBit` has no convenience type and becomes `Varbit`. The contract does not change. A Prisma 7 schema, which has a `datasource` block, is not affected.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\s\S])(?![\s\S]*(?<![\w$])datasource[ \t]+\w+[ \t]*\{)[\s\S]*\n[ \t]+[A-Za-z_]\w*[ \t]+(?:=[ \t]*)?(?:SmallInt|BigIntNumber|Numeric|UnboundedInt|Real|VarChar|VarBit)(?![\w$])'
   - id: ts-renamed-postgres-scalar-helpers
     summary: |
       In a TypeScript contract on PostgreSQL, `type.SmallInt()`, `type.BigIntNumber()`, `type.Numeric(...)`, `type.UnboundedInt()`, `type.Real()`, `type.VarChar(...)` and `type.VarBit(...)` are deprecated. They still compile and give no warning, and they are removed together with the deprecated schema names. Call the convenience helper that gives the same type instead, such as `type.String({ storage: 'varchar', length: 64 })` for `type.VarChar(64)`, or `type.Varbit(n)` for `type.VarBit(n)`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])type\.(?:SmallInt|BigIntNumber|Numeric|UnboundedInt|Real|VarChar|VarBit)\('
   - id: ts-renamed-postgres-column-helpers
     summary: |
       The PostgreSQL column helpers `int8Column` and `numericColumn` are renamed to `int8BigIntColumn` and `numericStringColumn`, after the explicit types they give (`Int8BigInt` and `NumericString`). The old names are removed. The contract does not change.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - 'import[ \t]+(?:type[ \t]+)?\{[^}]*(?<![\w$])(?:int8Column|numericColumn)(?![\w$])[^}]*\}[ \t]*from[ \t]*[''"](?:@prisma/orm-postgres/adapter/column-types|@internal/adapter-postgres/column-types)[''"]'
   - id: ts-renamed-postgres-type-groupings
     summary: |
       `@prisma/orm-target-postgres/target/control` exports `postgresExplicitTypes`, every explicit PostgreSQL type, and `postgresScalarTypes`, which holds the explicit types, the convenience types such as `Int` and `String`, and the deprecated aliases. They replace `postgresScalarAuthoringTypes`, `postgresNativeAuthoringTypes` and `postgresScalarAndNativeTypeConstructors`, which are removed.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])(?:postgresScalarAuthoringTypes|postgresNativeAuthoringTypes|postgresScalarAndNativeTypeConstructors)(?![\w$])'
   - id: pack-declares-extension-unbound
     summary: |
       A pack that declares a Postgres extension must declare it in the unbound namespace, and no two packs may declare the same extension. A composed pack that declares an extension in a named namespace, such as `public`, is refused when a command loads the configuration, with `CONTRACT.PACK_CONTRIBUTION_INVALID`. Declare it with `extension('<name>', { namespace: unbound })` from the Postgres contract builder, or `namespace unbound { extension <name> {} }` in PSL, re-emit the pack's contract, and plan two migrations: one from the old head to the new one, which has no operations, and one from the empty contract to the new head, which creates the extension with no schema named.
     detection:
-      glob: "**/*.{ts,mts,cts,prisma}"
+      glob: '**/*.{ts,mts,cts,prisma}'
       matches:
         - '\bextension\((?![^)]*namespace:\s*unbound\b)[^)]*\)'
         - '^(?:(?:"(?:[^"\\\n]|\\.)*"|//[^\n]*(?:\n|$)|[^{}"/]|/(?!/))|\{(?:(?:"(?:[^"\\\n]|\\.)*"|//[^\n]*(?:\n|$)|[^{}"/]|/(?!/))|\{(?:"(?:[^"\\\n]|\\.)*"|//[^\n]*(?:\n|$)|[^{}"/]|/(?!/))*\})*\})*?\bextension\s+[A-Za-z_][\w-]*\s*\{'
@@ -79,7 +79,7 @@ changes:
     summary: |
       `MongoIndex` and `MongoIndexInput` (from `@prisma/orm-family-mongo/contract`) and `MongoSchemaIndex` and `MongoSchemaIndexOptions` (from `@prisma/orm-family-mongo/schema-ir`) have a required `name`, the name MongoDB stores the index under. `MongoSchemaIndex.id` is the name, where it was the keys. `MONGO_INDEX_OPTION_KEYS` and `indexLookupKey` leave the name out. `defaultMongoIndexName` moved from `@prisma/orm-family-mongo/query-ast/control` to `@prisma/orm-family-mongo/contract`, and `buildIndexOpId(verb, collection, name)` takes the index name in place of the keys.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bnew\s+(?:MongoIndex|MongoSchemaIndex)\s*\('
         - '\b(?:MongoIndexInput|MongoSchemaIndexOptions)\b'
@@ -88,7 +88,7 @@ changes:
     summary: |
       `CreateIndexCall` and `DropIndexCall` (from `@prisma/orm-mongo/target/control`) take a third argument, `IndexCallOptions`: the index's `name` and its `createIndex` options. `schemaIndexToCreateIndexOptions` returns them with the name. `createIndex` and `dropIndex` (from `@prisma/orm-mongo/target/migration`) create and drop the index named `options.name`, or the name after the keys when it is missing. `createIndex` has two prechecks: no index with that name, and none with the same keys and options. `dropIndex` checks the name, keys and options before, and the name after. Labels name the index: `Create index email_1 on users (email:1)`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bnew\s+(?:CreateIndexCall|DropIndexCall)\s*\('
         - '\bschemaIndexToCreateIndexOptions\b'
@@ -96,7 +96,7 @@ changes:
     summary: |
       The MongoDB contract builder's `BuildRefusal` type, from `@prisma/orm-family-mongo/contract-ts/contract-builder`, has the kind `indexNameDuplicate`, for two indexes of one collection with one name. The builder takes every index's name from its `options.name` and throws for an index without one. Call `nameIndexes(definition)`, from the same entry point, before `mergeRedundantIndexes` and the builder, to name each unnamed index after its stored keys, as Prisma 8 PSL and TypeScript do. `mergeRedundantIndexes` now merges only indexes with the same name.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bBuildRefusal\b'
         - '\bbuildMongoContractFromDefinition\b'
@@ -105,7 +105,7 @@ changes:
     summary: |
       The MongoDB contract builder's `BuildRefusal` type, exported from `@prisma/orm-family-mongo/contract-ts/contract-builder`, has the kind `indexDuplicate` again. The builder no longer merges indexes; it refuses two identical indexes in one collection. To merge identical and redundant indexes before building, as Prisma 8 PSL and TypeScript do, call `mergeRedundantIndexes` from the same entry point.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '\bBuildRefusal\b'
         - '\bbuildMongoContractFromDefinition\b'
@@ -113,7 +113,7 @@ changes:
     summary: |
       `createMongoExecutionContext` from `@prisma/orm-mongo/family-runtime` refuses a contract its stack cannot serve: `RUNTIME.CONTRACT_FAMILY_MISMATCH` for a contract of another family, `RUNTIME.CONTRACT_TARGET_MISMATCH` for another target, and `RUNTIME.MISSING_EXTENSION_PACK` for a contract that requires an extension pack the stack does not hold. The MongoDB adapter's runtime descriptor now encodes with the codecs of every extension in the stack, so an extension's codec `toWire` runs on writes.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '\bcreateMongoExecutionContext\b'
         - '\bMongoRuntimeExtensionDescriptor\b'
@@ -121,7 +121,7 @@ changes:
     summary: |
       A MongoDB target, adapter or extension descriptor declares each codec once, as a codec descriptor in `types.codecTypes.codecDescriptors`, as a Postgres extension does. The `codecs()` slot that returned a `MongoCodecRegistry` is gone from `MongoStaticContributions`, `MongoRuntimeTargetDescriptor`, `MongoRuntimeAdapterDescriptor` and `MongoRuntimeExtensionDescriptor`. The runtime, the adapter and the migration runner take each codec from its descriptor with `assembleMongoCodecRegistry`. Build a descriptor from a codec with `mongoCodecDescriptor` from `@prisma/orm-family-mongo/codec`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '\bMongoRuntime(?:Extension|Target|Adapter)Descriptor\b(?:<[^<>]{0,200}>)?\s{0,20}(?:=>?|\{\s{0,20}return)\s{0,20}\(?\s{0,20}\{(?:[^{}]|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]{0,500}\}){0,500}\}){0,500}\}){0,500}?\bcodecs\s{0,20}[:(]'
         - '\bfamilyId\s{0,20}:\s{0,20}[''"]mongo[''"](?:[^{}]|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]{0,500}\}){0,500}\}){0,500}\}){0,500}?\bcodecs\s{0,20}[:(]'
@@ -131,7 +131,7 @@ changes:
     summary: |
       `mongoStandardCodecs` and `buildStandardCodecRegistry` are gone from `@prisma/orm-mongo/target/codecs`. The target declares its codecs once, in `mongoCodecDescriptors`. A registry of them is `assembleMongoCodecRegistry([mongoRuntimeTarget])`, with `assembleMongoCodecRegistry` from `@prisma/orm-family-mongo/codec` and the target from `@prisma/orm-mongo/target/runtime`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '\b(?:mongoStandardCodecs|buildStandardCodecRegistry)\b'
 ---
@@ -145,7 +145,6 @@ No change in this guide comes with a script. Make the changes below in any order
 1. A pack that declares a Postgres extension declares it in the unbound namespace first, then re-emits its contract, then plans its two new migrations (`pack-declares-extension-unbound`).
 2. Code that builds a MongoDB contract from a definition names its indexes, then merges them, then builds (`mongo-build-refusal-index-name-duplicate`, `mongo-build-refusal-index-duplicate-restored`).
 
-
 ## MySQL: `temporal-polyfill` is a peer dependency, and `mysqlCreateNamespace` moved
 
 ### `temporal-polyfill-is-a-peer-dependency-of-mysql`
@@ -156,13 +155,12 @@ For each Yarn project that `detection` matches, add `"temporal-polyfill": "^1.0.
 
 In each file that `detection` matches, change the module of an import of `mysqlCreateNamespace` or `MysqlDatabase` from the target's control entry to its types entry, keeping the rest of the import:
 
-| Before | After |
-| --- | --- |
+| Before                                    | After                                   |
+| ----------------------------------------- | --------------------------------------- |
 | `@prisma/orm-target-mysql/target/control` | `@prisma/orm-target-mysql/target/types` |
-| `@prisma/orm-mysql/target/control` | `@prisma/orm-mysql/target/types` |
+| `@prisma/orm-mysql/target/control`        | `@prisma/orm-mysql/target/types`        |
 
 If the import also names other symbols from the control entry, split it into two imports. Nothing else changes: the function and the class are the same.
-
 
 ## SQLite: `temporal-polyfill` is a peer dependency, and `sqliteCreateNamespace` moved
 
@@ -174,13 +172,12 @@ For each Yarn project that `detection` matches, add `"temporal-polyfill": "^1.0.
 
 In each file that `detection` matches, change the module of an import of `sqliteCreateNamespace` or `SqliteUnboundDatabase` from the target's control entry to its types entry, keeping the rest of the import:
 
-| Before | After |
-| --- | --- |
+| Before                                     | After                                    |
+| ------------------------------------------ | ---------------------------------------- |
 | `@prisma/orm-target-sqlite/target/control` | `@prisma/orm-target-sqlite/target/types` |
-| `@prisma/orm-sqlite/target/control` | `@prisma/orm-sqlite/target/types` |
+| `@prisma/orm-sqlite/target/control`        | `@prisma/orm-sqlite/target/types`        |
 
 If the import also names other symbols from the control entry, split it into two imports. Nothing else changes: the function and the type are the same.
-
 
 ## PostgreSQL's integer, decimal, float and text types are convenience types
 
@@ -192,19 +189,19 @@ The explicit types took the database's names. Seven old names stay for one relea
 
 Rewrite each field or `types {}` alias written with an old name, keeping its other arguments and attributes:
 
-| Before | After | Explicit type it gives |
-| --- | --- | --- |
-| `SmallInt` | `Int(storage: int2)` | `Int2` |
-| `BigIntNumber` | `BigInt(as: number)` | `Int8Number` |
-| `Numeric` | `Decimal` | `NumericString` |
-| `Numeric(p)` | `Decimal(precision: p)` | `NumericString(p)` |
-| `Numeric(p, s)` | `Decimal(precision: p, scale: s)` | `NumericString(p, s)` |
-| `UnboundedInt` | `BigInt(storage: numeric)` | `NumericBigInt` |
-| `Real` | `Float(storage: float4)` | `Float4` |
-| `VarChar` | `String(storage: varchar)` | `Varchar` |
-| `VarChar(n)` | `String(storage: varchar, length: n)` | `Varchar(n)` |
-| `VarBit` | `Varbit` | `Varbit` |
-| `VarBit(n)` | `Varbit(n)` | `Varbit(n)` |
+| Before          | After                                 | Explicit type it gives |
+| --------------- | ------------------------------------- | ---------------------- |
+| `SmallInt`      | `Int(storage: int2)`                  | `Int2`                 |
+| `BigIntNumber`  | `BigInt(as: number)`                  | `Int8Number`           |
+| `Numeric`       | `Decimal`                             | `NumericString`        |
+| `Numeric(p)`    | `Decimal(precision: p)`               | `NumericString(p)`     |
+| `Numeric(p, s)` | `Decimal(precision: p, scale: s)`     | `NumericString(p, s)`  |
+| `UnboundedInt`  | `BigInt(storage: numeric)`            | `NumericBigInt`        |
+| `Real`          | `Float(storage: float4)`              | `Float4`               |
+| `VarChar`       | `String(storage: varchar)`            | `Varchar`              |
+| `VarChar(n)`    | `String(storage: varchar, length: n)` | `Varchar(n)`           |
+| `VarBit`        | `Varbit`                              | `Varbit`               |
+| `VarBit(n)`     | `Varbit(n)`                           | `Varbit(n)`            |
 
 `VarBit` has no convenience type, so its replacement is the explicit type. For the others, writing the explicit type in the last column instead is equally correct; it is the same type, and both emit the same contract. The warning names the explicit type because it is the exact replacement for the old name.
 
@@ -253,11 +250,11 @@ field.column(numericStringColumn(10, 2)); // was numericColumn(10, 2)
 
 Replace the removed exports of `@prisma/orm-target-postgres/target/control`:
 
-| Before | After |
-| --- | --- |
-| `postgresScalarAndNativeTypeConstructors` | `postgresScalarTypes` |
-| `postgresScalarAuthoringTypes` | `postgresScalarTypes` |
-| `postgresNativeAuthoringTypes` | `postgresExplicitTypes` |
+| Before                                    | After                   |
+| ----------------------------------------- | ----------------------- |
+| `postgresScalarAndNativeTypeConstructors` | `postgresScalarTypes`   |
+| `postgresScalarAuthoringTypes`            | `postgresScalarTypes`   |
+| `postgresNativeAuthoringTypes`            | `postgresExplicitTypes` |
 
 `postgresScalarTypes` holds every name `postgresScalarAuthoringTypes` held, including `Int`, `String`, `Decimal` and the other convenience types. It is not the target's whole `type` namespace: the namespaced `sql.*`, `temporal.*` and `pg.enum`, and the generated-ID aliases such as `UuidString`, are not in it. A test that needs them uses `assembleAuthoringContributions([...]).type`, which already holds every PostgreSQL type; a test that spread a removed export under that namespace can drop the spread.
 
@@ -266,7 +263,6 @@ Replace the removed exports of `@prisma/orm-target-postgres/target/control`:
 Prisma 8.0 no longer publishes `postgresExplicitTypes` or `postgresScalarTypes`: only the PostgreSQL target uses them, to build the `type` namespace of `defineContract` and PSL. Read a type's codec id from `@prisma/orm-target-postgres/target/codec-ids`, or write the type in a contract as `type.Varchar(…)` or the PSL type.
 
 After the rewrite, check that a schema that uses `Int` and `String` still reads with the namespace the code builds.
-
 
 ## A pack declares its extension in the unbound namespace
 
@@ -291,7 +287,6 @@ export const contract = defineContract({
    6. Set `hash` in `migrations/refs/head.json` to the new contract hash, the `to` of the new migrations' `migration.json`, and keep its `invariants`.
 4. Add both new migrations' `migration.json` and `ops.json` to the migrations the pack's control descriptor lists.
 
-
 ## MongoDB indexes carry their names
 
 Every MongoDB index has a required name, migrations create and drop each index by that name, and the contract builder no longer merges indexes on its own.
@@ -312,10 +307,10 @@ new MongoSchemaIndex({ name: 'email_1', keys: [{ field: 'email', direction: 1 }]
 `defaultMongoIndexName(keys)` gives the name MongoDB gives an index created without one. Import it from `@prisma/orm-family-mongo/contract`:
 
 ```ts
-// before
-import { defaultMongoIndexName } from '@prisma/orm-family-mongo/query-ast/control';
 // after
 import { defaultMongoIndexName } from '@prisma/orm-family-mongo/contract';
+// before
+import { defaultMongoIndexName } from '@prisma/orm-family-mongo/query-ast/control';
 ```
 
 Code that looked up an index of the schema IR by `id` with its keys, such as `'email:1'`, looks it up by name. Code that builds an operation id calls `buildIndexOpId('create', 'users', 'email_1')`.
@@ -369,7 +364,6 @@ switch (refusal.kind) {
 
 Code that builds a definition with `buildMongoContractFromDefinition` and relied on the builder merging indexes calls `mergeRedundantIndexes(definition, codecLookup, dataTypes)` first and builds its `definition`. Call `nameIndexes` before `mergeRedundantIndexes`, as the example under `mongo-build-refusal-index-name-duplicate` shows.
 
-
 ## MongoDB execution contexts check the contract against the stack
 
 ### `mongo-execution-context-checks-contract-requirements`
@@ -384,7 +378,13 @@ Replace the `codecs()` slot of a MongoDB descriptor with one codec descriptor pe
 ```typescript
 import { mongoCodec, mongoCodecDescriptor } from '@prisma/orm-family-mongo/codec';
 
-const shoutCodec = mongoCodec({ typeId: 'shout/text@1', dataType: shoutText, toWire, fromWire, fromDataTypeValue });
+const shoutCodec = mongoCodec({
+  typeId: 'shout/text@1',
+  dataType: shoutText,
+  toWire,
+  fromWire,
+  fromDataTypeValue,
+});
 
 const shoutMeta = {
   kind: 'extension',
@@ -393,7 +393,9 @@ const shoutMeta = {
   targetId: 'mongo',
   version: '0.0.1',
   dataTypes: [shoutText],
-  types: { codecTypes: { codecDescriptors: [mongoCodecDescriptor(shoutCodec, { traits: ['equality'] })] } },
+  types: {
+    codecTypes: { codecDescriptors: [mongoCodecDescriptor(shoutCodec, { traits: ['equality'] })] },
+  },
 } as const;
 
 export const shoutRuntime: MongoRuntimeExtensionDescriptor<'mongo'> = {

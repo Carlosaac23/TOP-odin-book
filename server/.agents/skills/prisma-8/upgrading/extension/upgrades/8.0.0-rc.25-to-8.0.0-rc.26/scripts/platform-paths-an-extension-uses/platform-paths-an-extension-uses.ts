@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import type * as TS from 'typescript';
+
 /**
  * Changes each import of a path or name the platform packages (`@prisma/orm-framework`, `@prisma/orm-family-sql`, `@prisma/orm-target-postgres`, `@prisma/orm-toolchain`) no longer publish to a published path that exports the same declaration, and renames the exported names that contained "internal". Most names of a removed path are no longer published anywhere; the script leaves each import of them and lists it. Run it after the `facade-paths-an-application-uses` script, which sends some imports to these paths.
  *
@@ -11,7 +13,6 @@ import { readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type * as TS from 'typescript';
 
 type TypeScript = typeof TS;
 
@@ -1477,7 +1478,7 @@ export function rewriteWith(
   ts: TypeScript,
   fileName: string,
   source: string,
-  database?: Database,
+  database?: Database
 ): Rewritten {
   const kind = /\.(tsx|jsx)$/.test(fileName)
     ? ts.ScriptKind.TSX
@@ -1506,7 +1507,7 @@ export function rewriteWith(
     statement: TS.ImportDeclaration | TS.ExportDeclaration,
     literal: TS.StringLiteralLike,
     elements: readonly (TS.ImportSpecifier | TS.ExportSpecifier)[],
-    defaultName: string | undefined,
+    defaultName: string | undefined
   ): void {
     const path = literal.text;
     const keyword = ts.isImportDeclaration(statement) ? 'import' : 'export';
@@ -1531,7 +1532,7 @@ export function rewriteWith(
           text = `${type}${renamed} as ${local}`;
           if (local === imported)
             left.push(
-              `${path}: this file re-exports ${local} under its old name; ${imported} is now ${renamed}, so rename it where the project imports it`,
+              `${path}: this file re-exports ${local} under its old name; ${imported} is now ${renamed}, so rename it where the project imports it`
             );
         } else if (element.propertyName !== undefined) {
           text = `${type}${renamed} as ${local}`;
@@ -1598,7 +1599,7 @@ export function rewriteWith(
           ? `${path}: ${form} of a path that no longer exports some of its names`
           : entry.names === undefined
             ? `${path}: ${form}; no published path exports its names`
-            : `${path}: ${form}, whose names are not all published on one path`,
+            : `${path}: ${form}, whose names are not all published on one path`
       );
       return;
     }
@@ -1639,7 +1640,7 @@ export function rewriteWith(
       const form = clause === undefined ? '`export *`' : '`export * as`';
       if (RENAMED_EXPORTERS.has(literal.text))
         left.push(
-          `${literal.text}: this file re-exports it with ${form}, so it now exports the new names of the renamed names in the guide's table; rename them where the project imports them`,
+          `${literal.text}: this file re-exports it with ${form}, so it now exports the new names of the renamed names in the guide's table; rename them where the project imports them`
         );
       wholeModule(literal, form);
       return;
@@ -1663,19 +1664,19 @@ export function rewriteWith(
       if (whole === undefined) {
         if (RENAMED_EXPORTERS.has(path))
           left.push(
-            `${path}: a dynamic import or \`require\`: check the names it uses, as some are renamed`,
+            `${path}: a dynamic import or \`require\`: check the names it uses, as some are renamed`
           );
         return;
       }
       if (whole === null) {
         left.push(
-          `${path}: a dynamic import or \`require\` of a path whose names are no longer published together`,
+          `${path}: a dynamic import or \`require\` of a path whose names are no longer published together`
         );
         return;
       }
       retarget(first, whole);
       left.push(
-        `${path}: a dynamic import or \`require\`, now of ${whole}: check the names it uses`,
+        `${path}: a dynamic import or \`require\`, now of ${whole}: check the names it uses`
       );
       return;
     }
@@ -1684,7 +1685,7 @@ export function rewriteWith(
       if (PATHS[path] === undefined) {
         if (second !== undefined && RENAMED_EXPORTERS.has(path))
           left.push(
-            `${path}: a mock with a factory of a path whose names are renamed; rename what its factory returns, as the guide's table says`,
+            `${path}: a mock with a factory of a path whose names are renamed; rename what its factory returns, as the guide's table says`
           );
         return;
       }
@@ -1694,7 +1695,7 @@ export function rewriteWith(
         return;
       }
       left.push(
-        `${path}: a mock of a path this change moves; point it at the module the code under test now imports, and rename what its factory returns`,
+        `${path}: a mock of a path this change moves; point it at the module the code under test now imports, and rename what its factory returns`
       );
     }
   }
@@ -1790,8 +1791,8 @@ export function rewriteWith(
   let bindsImport = (_node: TS.Identifier): boolean => true;
   if (renamedImportNames.length > 0 || namespaceImportNames.length > 0) {
     const host = ts.createCompilerHost({});
-    host.getSourceFile = (name) => (name === file.fileName ? file : undefined);
-    host.fileExists = (name) => name === file.fileName;
+    host.getSourceFile = name => (name === file.fileName ? file : undefined);
+    host.fileExists = name => name === file.fileName;
     const program = ts.createProgram({
       rootNames: [file.fileName],
       options: { noLib: true, noResolve: true, allowJs: true },
@@ -1799,15 +1800,15 @@ export function rewriteWith(
     });
     if (program.getSourceFile(file.fileName) !== file)
       throw new ScriptStop(
-        `TypeScript did not take in ${fileName}, so the script cannot tell a local binding from an import there.`,
+        `TypeScript did not take in ${fileName}, so the script cannot tell a local binding from an import there.`
       );
     const checker = program.getTypeChecker();
     const imported = new Set(
-      [...renamedImportNames, ...namespaceImportNames].map((name) =>
-        checker.getSymbolAtLocation(name),
-      ),
+      [...renamedImportNames, ...namespaceImportNames].map(name =>
+        checker.getSymbolAtLocation(name)
+      )
     );
-    bindsImport = (node) => {
+    bindsImport = node => {
       const parent = node.parent;
       const symbol =
         parent !== undefined && isShorthandName(parent, node)
@@ -1837,11 +1838,11 @@ export function rewriteWith(
         ) {
           replace(
             specifier,
-            `${specifier.isTypeOnly ? 'type ' : ''}${renamed} as ${specifier.name.text}`,
+            `${specifier.isTypeOnly ? 'type ' : ''}${renamed} as ${specifier.name.text}`
           );
           if (specifier.name.text === node.text)
             left.push(
-              `${specifier.name.text}: this file exports it under its old name; it is now ${renamed}, so rename it where the project imports it`,
+              `${specifier.name.text}: this file exports it under its old name; it is now ${renamed}, so rename it where the project imports it`
             );
         }
       }
@@ -1881,13 +1882,13 @@ export function rewriteWith(
       replace(literal, `${quoteOf(literal)}${NEW_CLASS_NAME}${quoteOf(literal)}`);
     else
       left.push(
-        `a check of an error's name against '${OLD_CLASS_NAME}', in a file with no Prisma import of InternalError; if it means Prisma's error, use isInvariantError`,
+        `a check of an error's name against '${OLD_CLASS_NAME}', in a file with no Prisma import of InternalError; if it means Prisma's error, use isInvariantError`
       );
   }
   for (const node of flagUses) {
     if (!importsPrisma) {
       left.push(
-        `${PRISMA_ERROR_FLAG}, in a file that imports nothing from Prisma; Prisma's error now carries ${PRISMA_ERROR_FLAG_RENAMED}`,
+        `${PRISMA_ERROR_FLAG}, in a file that imports nothing from Prisma; Prisma's error now carries ${PRISMA_ERROR_FLAG_RENAMED}`
       );
       continue;
     }
@@ -1895,14 +1896,14 @@ export function rewriteWith(
       node,
       ts.isStringLiteral(node)
         ? `${quoteOf(node)}${PRISMA_ERROR_FLAG_RENAMED}${quoteOf(node)}`
-        : PRISMA_ERROR_FLAG_RENAMED,
+        : PRISMA_ERROR_FLAG_RENAMED
     );
   }
 
   const sorted = edits
     .filter(
       (edit, index) =>
-        edits.findIndex((other) => other.start === edit.start && other.end === edit.end) === index,
+        edits.findIndex(other => other.start === edit.start && other.end === edit.end) === index
     )
     .sort((a, b) => b.start - a.start);
   let result = source;
@@ -1951,10 +1952,10 @@ export function loadTypeScript(root: string): TypeScript {
   }
   if (withoutCompiler.size > 0)
     throw new ScriptStop(
-      `This script reads code with the TypeScript compiler, and the \`typescript\` package it found, version ${[...withoutCompiler].join(' and ')}, has no compiler: the \`typescript\` package of TypeScript 7 exports only its version. The script needs TypeScript 5 or 6. There are two ways to give it one. The first changes nothing in the project: make an empty folder outside the project, write a \`package.json\` in it that holds \`{"type": "module"}\`, run \`pnpm add typescript@5\` in that folder, copy this script into it, and run the copy with the project folder as its argument: \`node <folder>/${basename(fileURLToPath(import.meta.url))} <project folder>\`. Without that \`package.json\`, Node prints a \`MODULE_TYPELESS_PACKAGE_JSON\` warning, which is harmless. The second installs TypeScript 5 in the project for the run: \`pnpm add -D typescript@5\`, with \`-w\` added at the root of a pnpm workspace. It changes \`package.json\` and the lockfile, so after the run put back the \`typescript\` version you had, with \`pnpm add -D typescript@<your version>\` (with \`-w\` again where you used it), or \`pnpm remove typescript\` if the project had none; do not use \`git checkout\` on those files, which would also undo the other uncommitted changes the upgrade made to them.`,
+      `This script reads code with the TypeScript compiler, and the \`typescript\` package it found, version ${[...withoutCompiler].join(' and ')}, has no compiler: the \`typescript\` package of TypeScript 7 exports only its version. The script needs TypeScript 5 or 6. There are two ways to give it one. The first changes nothing in the project: make an empty folder outside the project, write a \`package.json\` in it that holds \`{"type": "module"}\`, run \`pnpm add typescript@5\` in that folder, copy this script into it, and run the copy with the project folder as its argument: \`node <folder>/${basename(fileURLToPath(import.meta.url))} <project folder>\`. Without that \`package.json\`, Node prints a \`MODULE_TYPELESS_PACKAGE_JSON\` warning, which is harmless. The second installs TypeScript 5 in the project for the run: \`pnpm add -D typescript@5\`, with \`-w\` added at the root of a pnpm workspace. It changes \`package.json\` and the lockfile, so after the run put back the \`typescript\` version you had, with \`pnpm add -D typescript@<your version>\` (with \`-w\` again where you used it), or \`pnpm remove typescript\` if the project had none; do not use \`git checkout\` on those files, which would also undo the other uncommitted changes the upgrade made to them.`
     );
   throw new ScriptStop(
-    'This script reads code with TypeScript, and found no `typescript` package in the project or beside the script. Prisma lists `typescript` as an optional peer dependency, so the project may not have it: install it in the project, for example as a development dependency, then run the script again.',
+    'This script reads code with TypeScript, and found no `typescript` package in the project or beside the script. Prisma lists `typescript` as an optional peer dependency, so the project may not have it: install it in the project, for example as a development dependency, then run the script again.'
   );
 }
 
@@ -1972,18 +1973,18 @@ function gitIgnores(root: string): (path: string) => boolean {
   const listed = spawnSync(
     'git',
     ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
-    { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 30 },
+    { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 30 }
   );
   if (listed.status !== 0) return () => false;
   const ignored = new Set(
     listed.stdout
       .split('\0')
-      .filter((path) => path !== '')
-      .map((path) => path.replace(/\/$/, '')),
+      .filter(path => path !== '')
+      .map(path => path.replace(/\/$/, ''))
   );
   if (ignored.has('.')) return () => false;
   const bases = [root, realpathSync(root)];
-  return (path) => bases.some((base) => ignored.has(relative(base, path).split(sep).join('/')));
+  return path => bases.some(base => ignored.has(relative(base, path).split(sep).join('/')));
 }
 
 function* sourceFiles(dir: string, ignored: (path: string) => boolean): Generator<string> {
@@ -2032,7 +2033,7 @@ function main(): void {
         'The script changed the files listed above, and none of these:',
         ...changes.slice(written + 1).map(([file]) => `  ${relative(root, file)}`),
         'Fix the cause and run the script again, or restore the changed files from version control.',
-      ].join('\n'),
+      ].join('\n')
     );
     process.exitCode = 1;
     return;

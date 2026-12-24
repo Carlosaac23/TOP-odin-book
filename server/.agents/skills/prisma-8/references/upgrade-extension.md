@@ -20,6 +20,7 @@ The skill in the project describes the release installed now. Each release carri
    ```
 
    The folder it prints is the skill's folder, which this reference and the guides call `<skill>`. If the download fails, stop and tell the user: the upgrade's installs need the same registry.
+
 3. **Read from that copy.** Read this reference again from `<skill>/references/upgrade-extension.md`, unless that is the copy you are reading, and follow it from here. Read each step's guide from `<skill>/upgrading/extension/upgrades/<from>-to-<to>/instructions.md`. Where a guide runs a script from the project's skill copy, such as `node .agents/skills/prisma-8/upgrading/...`, run the same path under `<skill>`, still from the project root: `node <skill>/upgrading/...`.
 4. **Do not sync the skill until the chain is done.** During the upgrade, do not run `prisma skills sync`, and ignore the line a `prisma` command prints when the project's skill copy differs from the installed packages: a sync would bring back the installed release's copy. Sync once, when the chain is done.
 
@@ -131,6 +132,7 @@ Before the bump, read the step's guide, `<skill>/upgrading/extension/upgrades/<f
      ```
 
      After the script's path, give `--all` if the block sets `anyMatch: false`, then the change's `glob`, then each of its `matches` or `regex` entries; if it has `contains` entries, add `--contains` and then each of them. Pass each entry as it reads once decoded from the YAML: in a single-quoted YAML entry, `''` stands for one `'`; in a double-quoted one, `\\` stands for one `\` and `\"` for one `"`, so `"(['\"])x\\1"` decodes to `(['"])x\1`. Put each argument in single quotes, so that the shell does not expand the glob or change the pattern, and write each `'` inside one as `'\''`. So the YAML entry `'[''"]'` becomes the argument `'['\''"]'`. The script prints each file that is a hit, relative to the project root. It skips `node_modules` and `.git`, and does not follow symbolic links; a `**` does not enter a folder whose name starts with a dot, but a glob that names one, such as `.github/workflows/*.yml`, does. Leave out the hits in build output yourself.
+
    - If the entry has no `detection`, apply unconditionally.
    - If the entry names a `script:` (a relative path next to `instructions.md`), invoke it from the project root:
      - `*.ts` → the command the guide's prose gives, such as `node <script>` (every Node.js version Prisma 8 supports runs TypeScript directly); with no command in the prose, `pnpm exec tsx <skill>/upgrading/extension/upgrades/<from>-to-<to>/<script>`
@@ -174,12 +176,12 @@ From release 8.0, Prisma's packages share a release number, which is the major a
 
 **The ranges you list on Prisma's packages,** as peer dependencies:
 
-| Situation | Range | Example |
-| --- | --- | --- |
-| A GA package, and you use only its GA functions | A caret on the first release your package works with | `^8.1.0` |
-| A GA package, and you use a function below GA, such as `preview_search` | A tilde: that function may change in the next release | `~8.1.0` |
-| A package below GA, released with the ORM | A tilde on its first version in that release | `~8.1.0-preview.0` |
-| A package with versions of its own | The range for its level, on the newest release of it that accepts the step, found as the bump step says | `^1.4.0` |
+| Situation                                                               | Range                                                                                                   | Example            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------ |
+| A GA package, and you use only its GA functions                         | A caret on the first release your package works with                                                    | `^8.1.0`           |
+| A GA package, and you use a function below GA, such as `preview_search` | A tilde: that function may change in the next release                                                   | `~8.1.0`           |
+| A package below GA, released with the ORM                               | A tilde on its first version in that release                                                            | `~8.1.0-preview.0` |
+| A package with versions of its own                                      | The range for its level, on the newest release of it that accepts the step, found as the bump step says | `^1.4.0`           |
 
 With a caret, your package keeps working when an application moves to a later release: a package at `8.1.2` that lists `^8.1.0` works in an application on `8.4`. An application on a release below `8.1` gets a mismatch reported at install. With a tilde, you publish a new version of your package for each Prisma release.
 

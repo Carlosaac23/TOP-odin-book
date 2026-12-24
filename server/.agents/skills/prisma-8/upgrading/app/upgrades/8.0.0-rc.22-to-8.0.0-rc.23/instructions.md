@@ -1,67 +1,67 @@
 ---
-from: "8.0.0-rc.22"
-to: "8.0.0-rc.23"
+from: '8.0.0-rc.22'
+to: '8.0.0-rc.23'
 changes:
   - id: temporal-polyfill-is-a-peer-dependency-of-mysql
     summary: |
       `temporal-polyfill` is now a required peer dependency of `@prisma/orm-mysql` and `@prisma/orm-target-mysql`. The MySQL control plane, such as the `prisma` commands, imports it, because MySQL now has the convenience date and time types, and `DateTime(as: temporal)`, `Date(as: temporal)` and `Time(as: temporal)` read `Temporal` values. npm, pnpm and bun install it automatically. A project that installs with Yarn must add `temporal-polyfill` (`^1.0.4`) to its own dependencies.
     detection:
-      glob: "**/yarn.lock"
+      glob: '**/yarn.lock'
       contains:
-        - "@prisma/orm-mysql@"
-        - "@prisma/orm-target-mysql@"
+        - '@prisma/orm-mysql@'
+        - '@prisma/orm-target-mysql@'
       anyMatch: true
   - id: mysql-datetime-writes-are-checked
     summary: |
       A MySQL `DateTime` field now refuses to write a year before 1000 or after 9999 with `RUNTIME.ENCODE_FAILED`, before the value reaches MySQL. Reads are unchanged, and no migration is needed.
     detection:
-      glob: "**/package.json"
+      glob: '**/package.json'
       contains:
-        - "@prisma/orm-mysql"
-        - "@prisma/orm-target-mysql"
+        - '@prisma/orm-mysql'
+        - '@prisma/orm-target-mysql'
       anyMatch: true
   - id: temporal-polyfill-is-a-peer-dependency-of-sqlite
     summary: |
       `temporal-polyfill` is now a required peer dependency of `@prisma/orm-sqlite` and `@prisma/orm-target-sqlite`. The SQLite control plane, such as the `prisma` commands and the Vite plugin, imports it, because SQLite now has the convenience date and time types, and `DateTime(as: temporal)`, `Date(as: temporal)` and `Time(as: temporal)` read `Temporal` values. npm, pnpm and bun install it automatically. A project that installs with Yarn must add `temporal-polyfill` (`^1.0.4`) to its own dependencies.
     detection:
-      glob: "**/yarn.lock"
+      glob: '**/yarn.lock'
       contains:
-        - "@prisma/orm-sqlite@"
-        - "@prisma/orm-target-sqlite@"
+        - '@prisma/orm-sqlite@'
+        - '@prisma/orm-target-sqlite@'
       anyMatch: true
   - id: psl-renamed-postgres-scalar-types
     summary: |
       In a Prisma 8 schema on PostgreSQL, `SmallInt`, `BigIntNumber`, `Numeric`, `UnboundedInt`, `Real`, `VarChar` and `VarBit` are deprecated and report `PSL_DEPRECATED_SCALAR_NAME` as a warning. Write the convenience call that gives the same type instead: `Int(storage: int2)`, `BigInt(as: number)`, `Decimal(precision: p, scale: s)`, `BigInt(storage: numeric)`, `Float(storage: float4)` and `String(storage: varchar, length: n)`; `VarBit` has no convenience type and becomes `Varbit`. The contract does not change. A Prisma 7 schema, which has a `datasource` block, is not affected.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\s\S])(?![\s\S]*(?<![\w$])datasource[ \t]+\w+[ \t]*\{)[\s\S]*\n[ \t]+[A-Za-z_]\w*[ \t]+(?:=[ \t]*)?(?:SmallInt|BigIntNumber|Numeric|UnboundedInt|Real|VarChar|VarBit)(?![\w$])'
   - id: ts-renamed-postgres-scalar-helpers
     summary: |
       In a TypeScript contract on PostgreSQL, `type.SmallInt()`, `type.BigIntNumber()`, `type.Numeric(...)`, `type.UnboundedInt()`, `type.Real()`, `type.VarChar(...)` and `type.VarBit(...)` are deprecated. They still compile and give no warning, and they are removed together with the deprecated schema names. Call the convenience helper that gives the same type instead, such as `type.String({ storage: 'varchar', length: 64 })` for `type.VarChar(64)`, or `type.Varbit(n)` for `type.VarBit(n)`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - '(?<![\w$])type\.(?:SmallInt|BigIntNumber|Numeric|UnboundedInt|Real|VarChar|VarBit)\('
   - id: ts-renamed-postgres-column-helpers
     summary: |
       The PostgreSQL column helpers `int8Column` and `numericColumn` are renamed to `int8BigIntColumn` and `numericStringColumn`, after the explicit types they give (`Int8BigInt` and `NumericString`). The old names are removed. The contract does not change.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx}"
+      glob: '**/*.{ts,mts,cts,tsx}'
       matches:
         - 'import[ \t]+(?:type[ \t]+)?\{[^}]*(?<![\w$])(?:int8Column|numericColumn)(?![\w$])[^}]*\}[ \t]*from[ \t]*[''"](?:@prisma/orm-postgres/adapter/column-types|@internal/adapter-postgres/column-types)[''"]'
   - id: pack-extension-found-on-search-path
     summary: |
       The pgvector, PostGIS, ParadeDB and citext packs declare their extension in the unbound namespace, so `db sign` and `db verify` accept the extension in any schema on the connection's search path, such as Supabase's `extensions`. Each pack has a new head and one new migration with no operations. A project that composes one of these packs runs `prisma contract emit`, which writes the pack's new migration under `migrations/<pack>/`, and then `prisma db migrate`, which applies it without changing the database.
     detection:
-      glob: "**/prisma.config.{ts,mts,cts,js,mjs,cjs}"
+      glob: '**/prisma.config.{ts,mts,cts,js,mjs,cjs}'
       matches:
         - '@prisma/orm-extension-(pgvector|postgis|paradedb)/control|@prisma/orm-postgres-contrib/citext/control'
   - id: remove-pack-extension-declaration
     summary: |
       An application contract may not declare an extension that a composed pack declares. `contract emit` refuses such a PSL declaration with `PSL_ENTITY_DECLARED_BY_PACK`, and `migration plan` and `db update` refuse it as a conflict. Remove the application's own `extension vector {}`, `extension postgis {}`, `extension pg_search {}` or `extension citext {}` block, or its `extension(...)` handle, when the project composes the pack that declares it.
     detection:
-      glob: "**/*.{prisma,ts,mts,cts}"
+      glob: '**/*.{prisma,ts,mts,cts}'
       matches:
         - 'extension\s+(vector|postgis|pg_search|citext)\s*\{'
         - 'extension\(\s*[''"](vector|postgis|pg_search|citext)[''"]'
@@ -69,7 +69,7 @@ changes:
     summary: |
       Every index of a MongoDB contract records the name MongoDB stores it under, so every MongoDB contract with an index gets a new storage hash. An index written without a name is named after its keys and directions, such as `email_1`, which is the name earlier releases gave it in the database, so no database changes. A contract without index names is rejected with `CONTRACT.VALIDATION_FAILED`. Run `prisma contract emit`, run the colocated script, which names the indexes of the contract snapshots under `migrations/snapshots/`, then run `prisma db sign` or plan a migration, which has no operations.
     detection:
-      glob: "**/*.json"
+      glob: '**/*.json'
       matches:
         - '"kind"\s*:\s*"mongo-index"(?!\s*,\s*"name")'
     script: ./scripts/mongo-index-names/mongo-index-names.ts
@@ -77,7 +77,7 @@ changes:
     summary: |
       MongoDB PSL and TypeScript `defineContract` refuse two indexes of one collection that get one name. Two indexes written without a name on the same keys and directions, such as a unique and a plain index on `email`, a sparse and a plain one, or one `@@index([title])` on each of two variants of one base, are both named `email_1` or `title_1`. MongoDB could never hold both under that name, so no migration could create them. PSL reports `PSL_INVALID_INDEX` at the second index and TypeScript throws `CONTRACT.NAME_DUPLICATE`. Name one of them with `map:` in PSL or the index option `name` in TypeScript.
     detection:
-      glob: "**/*.{prisma,ts,mts,cts}"
+      glob: '**/*.{prisma,ts,mts,cts}'
       matches:
         - '@@base\([\s\S]*@@(?:index|unique|textIndex)\('
         - '\bindex\(\s*\{[^}]*\}\s*,\s*\{[^}]*\b(?:sparse|partialFilterExpression|collation|expireAfterSeconds)\b'
@@ -85,42 +85,42 @@ changes:
     summary: |
       A contract read from a Prisma 6 MongoDB schema with `prisma6Schema()` names each index as Prisma 6 named it: by `map:` (or `name:` on `@@index`), otherwise `<collection>_<fields>_key` for a unique index and `_idx` for others, such as `User_email_key`. `db verify` now checks these names against the database. The reader refuses what Prisma 6 refuses: two indexes of one model with one name (`PSL.PRISMA6_MONGO_INDEX_NAME_DUPLICATE`), and an empty `map` or one longer than 127 bytes (`PSL.PRISMA6_MONGO_INDEX_NAME_INVALID`).
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\s\S])(?=[\s\S]*@db\.ObjectId\b)[\s\S]*(?:@unique\b|@@(?:unique|index|fulltext)\()'
   - id: mongo-index-operations-by-name
     summary: |
       A MongoDB migration creates and drops each index by its name. `prisma migration plan` writes the name into `migration.ts`, as in `createIndex("users", [{ field: "email", direction: 1 }], { name: "User_email_key", unique: true })` and `dropIndex("users", [{ field: "email", direction: 1 }], { name: "User_email_key", unique: true })`. The operation id is `index.<collection>.<create|drop>(<name>)`, such as `index.users.create(email_1)`, where it was `index.users.create(email:1)`. A `migration.ts` written by an earlier release keeps working: an index without a name is named after its keys, as before.
     detection:
-      glob: "**/*.{ts,mts,cts,js,mjs,cjs,json,sh,yml,yaml}"
+      glob: '**/*.{ts,mts,cts,js,mjs,cjs,json,sh,yml,yaml}'
       matches:
         - 'index\.[\w$-]+\.(?:create|drop)\([^)]*:'
   - id: mongo-prisma6-indexes-as-prisma6-reads-them
     summary: |
       A Prisma 6 MongoDB schema read by `prisma6Schema()` no longer has its indexes merged. Two indexes of one model with the same fields and the same written sort, of any kind (`@unique`, `@@unique`, `@@index`, `@@fulltext`), are refused with `PSL.PRISMA6_MONGO_INDEX_ALREADY_EXISTS`, as Prisma 6 refuses them. A unique and a plain index on the same keys that Prisma 6 accepts, such as `@unique` beside `@@index([email(sort: Asc)])`, are both kept, so the contract describes the database Prisma 6 built and gets a new storage hash. Prisma 8 PSL and TypeScript `defineContract` still merge identical and redundant indexes; their contracts do not change.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '(?<![\s\S])(?=[\s\S]*@db\.ObjectId\b)[\s\S]*(?:@unique\b|@@(?:unique|index|fulltext)\()'
   - id: mongo-client-takes-extensions
     summary: |
       `mongo()` and `mongoStatic()` from `@prisma/orm-mongo` take an `extensions` option, as `postgres()` does, and refuse a contract that requires an extension pack they are not given, with `RUNTIME.MISSING_EXTENSION_PACK`. A MongoDB project whose `prisma.config.ts` composes extension packs passes each pack's runtime descriptor to `mongo({ extensions })` and `mongoStatic({ extensions })`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '(?<![\s\S])(?=[\s\S]*@prisma/orm-mongo/config)[\s\S]*[{,]\s{0,100}extensions\s{0,20}[:,}]'
   - id: mongo-contract-requires-target
     summary: |
       A MongoDB `contract.json` must have `"target"`, as a SQL contract must. `contractFromJson`, `mongo()` and `mongoStatic()` refuse a contract without it with `CONTRACT.VALIDATION_FAILED`. Every contract `prisma contract emit` writes has it, so only a hand-written or hand-edited contract is affected.
     detection:
-      glob: "**/*.json"
+      glob: '**/*.json'
       matches:
         - '(?<![\s\S])(?![\s\S]*"target"\s*:)[\s\S]*"targetFamily"\s*:\s*"mongo"'
   - id: supabase-one-binding-input
     summary: |
       `supabase()` now checks its database input the way `postgres()` does, when it is called (see the change `postgres-checks-database-input` for the checks both share). Passing both `url` and `pg` rejects with `RUNTIME.BINDING_INVALID`, where `pg` used to win silently; pass only one. An empty `url` used to make `pg` connect with the `PG*` environment variables or to localhost; it now rejects with `RUNTIME.BINDING_INVALID`, so check that the variable you pass as `url` is set. A `url` that cannot be parsed or is not `postgres://` / `postgresql://` also rejects with `RUNTIME.BINDING_INVALID`, instead of failing on the first query. `pg: null` and a `pg` value that is neither a `pg.Pool` nor a `pg.Client` now reject with `RUNTIME.BINDING_INVALID` instead of `SUPABASE.CONFIG_INVALID`. A `pg.Client` still rejects with `SUPABASE.CONFIG_INVALID`, and its message is now "Supabase takes a pg.Pool or a url, not a pg.Client". The `RUNTIME.BINDING_INVALID` errors of `supabase()` list only the inputs it takes (`url`, a `pg.Pool`, `binding: { kind: 'url', url }` or `{ kind: 'pgPool', pool }`) and carry `meta.extension: 'supabase'`.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '(?<![\w$.])supabase(?:<[^>]*>)?\(\s*[{A-Za-z_$]'
         - 'The pg option takes a pg\.Pool'
@@ -129,7 +129,7 @@ changes:
     summary: |
       `postgres()` and `supabase()` check their database input when they are called and reject a wrong one with `RUNTIME.BINDING_INVALID`, with a message that names the option, a `why` and a `fix`; `meta.receivedType` gives the value's type, never the value. `null` or a value of the wrong type as `pg`, `url` or `binding` (a `pg` or `binding` that is not an object, a `url` that is not a string) rejects; `postgres()` used to throw a `TypeError` with no error code. The check runs before the inputs are counted, so `{ url: null, pg: pool }` fails on `url`, not with "Provide one binding input"; match on the new code, and pass the option only when it has a value. A `binding` object whose `kind` is not `'url'`, `'pgPool'` or `'pgClient'` (for example `{}`, an array or a misspelt kind) rejects; `postgres()` used to accept it and throw a `TypeError` on the first query. A `binding` of kind `'url'` whose `url` is not a string, is empty, cannot be parsed or is not `postgres://` / `postgresql://` rejects; `postgres()` used to pass it to `pg`, and an empty one connected with the `PG*` environment variables or to localhost. A `binding` whose `pool` or `client` is not an object rejects; `postgres()` used to fail on the first query.
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs}'
       matches:
         - '(?<![\w$.])(?:pg|url|binding)\s*:\s*(?:null\b|[^,}\n]*(?:\?|\|\||:)\s*null\b)'
         - '(?<![\w$.])(?:postgres|supabase)(?:<[^>]*>)?\(\s*\{(?:[^()]|\((?:[^()]|\([^()]*\))*\))*?(?<![\w$])binding\s*:\s*\{[^}]*?(?<![\w$])kind\s*:\s*([''"`])(?!(?:url|pgPool|pgClient)\1)[^''"`]*\1'
@@ -138,7 +138,7 @@ changes:
     summary: |
       An extension that writes its own package version into the contracts it emits, such as the Supabase extension, now writes 8.0.0-rc.23. Run `contract emit` once after upgrading so the emitted `contract.json` and `contract.d.ts` match the installed extension.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       contains:
         - '"version": "8.0.0-rc.22"'
 ---
@@ -157,7 +157,6 @@ Do the steps in this order, and skip a step that does not apply to the project:
 6. Bring each database up to date: run `prisma db migrate` for a pgvector, PostGIS, ParadeDB or citext pack (`pack-extension-found-on-search-path`). On MongoDB, run `prisma db sign`, or plan and apply the migration with no operations (`mongo-contracts-record-index-names`). For a Prisma 6 MongoDB schema, run `prisma db verify` before you sign (`mongo-prisma6-index-names`).
 7. Change the remaining code: scripts and tests that match a MongoDB index operation id (`mongo-index-operations-by-name`), and MySQL writes of a year before 1000 or after 9999 (`mysql-datetime-writes-are-checked`). Check a SQLite `date('now')` default that `db verify` reports (`temporal-polyfill-is-a-peer-dependency-of-sqlite`).
 
-
 ## MySQL: `temporal-polyfill` is a peer dependency, and `DateTime` writes are range-checked
 
 ### `temporal-polyfill-is-a-peer-dependency-of-mysql`
@@ -172,7 +171,6 @@ An existing MySQL contract needs no other change: `DateTime` with no arguments i
 
 Nothing to change in code. A `Date` before the year 1000 or after 9999 written to a MySQL `DateTime` field is now refused with `RUNTIME.ENCODE_FAILED`. MySQL documents only those years for `datetime`. If the application writes such dates, keep them in range or store them in a `String` field.
 
-
 ## SQLite: `temporal-polyfill` is a peer dependency
 
 ### `temporal-polyfill-is-a-peer-dependency-of-sqlite`
@@ -185,7 +183,6 @@ An existing SQLite contract needs no other change: `DateTime` with no arguments 
 
 One case reads differently. `db verify` used to read a database default of `date('now')` or `CURRENT_DATE` as `now()`, so it matched a field written `@default(now())` of any type. It now reads it as the current date, which only a `Date @default(now())` field writes, and a `now()` on a `DateTime` or `String` field means the current instant. If `db verify` now reports such a column, write the field as `Date @default(now())` when it holds a calendar date, or as ``@default(sql`date('now')`)`` to keep its type. Do not run `db update` first: it would change the column's default to the current instant, and new rows would get the instant instead of the date.
 
-
 ## PostgreSQL's integer, decimal, float and text types are convenience types
 
 On PostgreSQL, `Int`, `BigInt`, `Float`, `Decimal`, `String`, `Boolean` and `Bytes` are now convenience types, as `DateTime` already is. Each is named for what a field means, and its optional `storage` argument (and `as`, for `BigInt`) chooses an explicit type named after the database type. Written bare, each gives the same type as before, so schemas that use these names need no change.
@@ -196,19 +193,19 @@ The explicit types took the database's names. Seven old names stay for one relea
 
 Rewrite each field or `types {}` alias written with an old name, keeping its other arguments and attributes:
 
-| Before | After | Explicit type it gives |
-| --- | --- | --- |
-| `SmallInt` | `Int(storage: int2)` | `Int2` |
-| `BigIntNumber` | `BigInt(as: number)` | `Int8Number` |
-| `Numeric` | `Decimal` | `NumericString` |
-| `Numeric(p)` | `Decimal(precision: p)` | `NumericString(p)` |
-| `Numeric(p, s)` | `Decimal(precision: p, scale: s)` | `NumericString(p, s)` |
-| `UnboundedInt` | `BigInt(storage: numeric)` | `NumericBigInt` |
-| `Real` | `Float(storage: float4)` | `Float4` |
-| `VarChar` | `String(storage: varchar)` | `Varchar` |
-| `VarChar(n)` | `String(storage: varchar, length: n)` | `Varchar(n)` |
-| `VarBit` | `Varbit` | `Varbit` |
-| `VarBit(n)` | `Varbit(n)` | `Varbit(n)` |
+| Before          | After                                 | Explicit type it gives |
+| --------------- | ------------------------------------- | ---------------------- |
+| `SmallInt`      | `Int(storage: int2)`                  | `Int2`                 |
+| `BigIntNumber`  | `BigInt(as: number)`                  | `Int8Number`           |
+| `Numeric`       | `Decimal`                             | `NumericString`        |
+| `Numeric(p)`    | `Decimal(precision: p)`               | `NumericString(p)`     |
+| `Numeric(p, s)` | `Decimal(precision: p, scale: s)`     | `NumericString(p, s)`  |
+| `UnboundedInt`  | `BigInt(storage: numeric)`            | `NumericBigInt`        |
+| `Real`          | `Float(storage: float4)`              | `Float4`               |
+| `VarChar`       | `String(storage: varchar)`            | `Varchar`              |
+| `VarChar(n)`    | `String(storage: varchar, length: n)` | `Varchar(n)`           |
+| `VarBit`        | `Varbit`                              | `Varbit`               |
+| `VarBit(n)`     | `Varbit(n)`                           | `Varbit(n)`            |
 
 `VarBit` has no convenience type, so its replacement is the explicit type. For the others, writing the explicit type in the last column instead is equally correct; it is the same type, and both emit the same contract. The warning names the explicit type because it is the exact replacement for the old name.
 
@@ -253,7 +250,6 @@ field.column(int8BigIntColumn); // was int8Column
 field.column(numericStringColumn(10, 2)); // was numericColumn(10, 2)
 ```
 
-
 ## Pack extensions are found through the search path
 
 The pgvector pack's contract now declares `vector` in the unbound namespace, the same as this PSL:
@@ -274,7 +270,6 @@ A database where the extension is in a schema that is not on the connection's se
 ### `remove-pack-extension-declaration`
 
 If the project composes the pgvector, PostGIS, ParadeDB or citext pack, delete the application's own declaration of that pack's extension, then run `prisma contract emit`. The pack installs the extension. Keep the declaration of any other extension.
-
 
 ## MongoDB indexes carry their names
 
@@ -318,6 +313,7 @@ each index in `contract.json` gains its name:
    Node 24 or later runs the TypeScript script directly. It reads and writes files only. It rewrites every `*.json` file under the root that is a MongoDB contract with an index without a name, skipping `node_modules`, `.git`, `dist` and `build`, and the `contract.d.ts` next to it (`<name>.d.ts` next to `<name>.json`). These are the contract snapshots under `migrations/snapshots/<hash>/`, which no command regenerates. Each snapshot index takes the name that its own project's emitted contract gives the index with the same collection, keys and options, so a project whose contract comes from `prisma6Schema()` gets Prisma 6's names, such as `User_email_key`. A snapshot's project is the nearest folder, going up from the folder that holds its `migrations` folder, that holds an emitted contract, and the walk stops at the first folder with a `package.json`, the project root, so a name never comes from another project of a monorepo; contracts under a `snapshots` folder are never used as a source. When no emitted contract of the project has the index, or two of them name it differently, the index gets the name earlier releases gave it in the database, its keys and directions such as `email_1`, and the script prints one line saying so for each such index; check those names against the database with `prisma db verify` after the upgrade. The script writes each file in the layout `contract emit` writes it. The snapshot directory names stay as they are. A contract that step 2 emitted already has names and is left alone. The script prints each file it rewrote, or that nothing changed. It does not follow symbolic links: it names each one it finds and exits 1, and if a link holds migration snapshots, run the script again on the folder it points to. If it cannot match the index types of a `contract.d.ts` with its `contract.json`, it says so and exits 1; add `readonly name: '<name>'` beside `readonly kind: 'mongo-index'` in each index type by hand.
 
    To rewrite a file by hand instead, add `"name"` to each object whose `kind` is `mongo-index`: the name the emitted contract gives the same index, or else its keys and directions, such as `"name": "createdAt_-1_authorId_1"` for the keys `createdAt` descending and `authorId` ascending. Add the matching type in `contract.d.ts`.
+
 4. Bring each database to the new storage hash:
    - For a project kept with `db init` or `db update`, run `prisma db sign`.
    - For a project with migrations, run `prisma migration plan`. The migration it plans has no operations; apply it with `prisma db migrate`.
@@ -413,7 +409,6 @@ Existing migration files need no change: a call without `name` uses the name aft
 
 A script or test that matches an operation id, such as `index.users.create(email:1)`, matches the name instead: `index.users.create(email_1)`.
 
-
 ## `mongo()` checks the extension packs a contract requires
 
 A contract built with extension packs records them, and `mongo()` and `mongoStatic()` now refuse it unless they are given the same packs:
@@ -433,7 +428,6 @@ export const db = mongo({ contract, url, extensions: [myPack] });
 ### `mongo-contract-requires-target`
 
 Re-emit the contract with `prisma contract emit`, or add `"target": "mongo"` beside `"targetFamily": "mongo"` in a contract written by hand.
-
 
 ## `supabase()` and `postgres()` check their database input when they are called
 
@@ -473,7 +467,6 @@ postgres({ contract, ...(url === undefined ? {} : { url }) });
 A `binding` whose `kind` is not `'url'`, `'pgPool'` or `'pgClient'` now fails with `RUNTIME.BINDING_INVALID` when `postgres()` or `supabase()` is called, not on the first query. Correct the kind, for example `{ kind: 'pgpool', pool }` becomes `{ kind: 'pgPool', pool }`.
 
 A `binding` of kind `'url'` now has its `url` checked like a top-level `url`: it must be a non-empty `postgres://` or `postgresql://` string. An empty one used to connect to whatever the `PG*` environment variables or localhost pointed at. A `binding` whose `pool` or `client` is missing or not an object now fails when `postgres()` is called, not on the first query.
-
 
 ## `contract-artifacts-restamp`
 

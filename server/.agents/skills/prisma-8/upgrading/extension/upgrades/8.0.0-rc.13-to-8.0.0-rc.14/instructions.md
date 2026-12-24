@@ -1,22 +1,22 @@
 ---
-from: "8.0.0-rc.13"
-to: "8.0.0-rc.14"
+from: '8.0.0-rc.13'
+to: '8.0.0-rc.14'
 changes:
   - id: engine-pin-moves-to-0-6-2
     summary: |
       The toolchain now peers `@prisma/cli-engine@0.6.2` (up from 0.6.1). An extension package that pins `@prisma/cli-engine` for its tests or tooling must move the pin to `0.6.2`. With this engine the CLI prints its own name in hints and messages where it used to print a literal `{bin}`.
     detection:
-      glob: "**/package.json"
+      glob: '**/package.json'
       contains:
         - '"@prisma/cli-engine": "0.6.1"'
   - id: temporal-polyfill-is-a-peer-dependency
     summary: |
       `temporal-polyfill` is now a required peer dependency of `@prisma/orm-target-postgres` and `@prisma/orm-postgres`, not a dependency. The target's control entry imports it. An extension pack that peers the target does not declare it; the application supplies it. npm, pnpm and bun install it automatically. An extension package that installs with Yarn and loads the target's control entry in its tests or tooling must add `temporal-polyfill` (`^1.0.4`) to its `devDependencies`.
     detection:
-      glob: "**/yarn.lock"
+      glob: '**/yarn.lock'
       contains:
-        - "@prisma/orm-postgres@"
-        - "@prisma/orm-target-postgres@"
+        - '@prisma/orm-postgres@'
+        - '@prisma/orm-target-postgres@'
       anyMatch: true
   - id: mongo-result-shape-includes-and-value-objects
     summary: |
@@ -26,7 +26,7 @@ changes:
       map that makes value-object fields decode as documents. `contractFieldToMongoFieldShape`
       takes the same `valueObjects` as an optional second argument.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bincludeRelationNames\b'
   - id: mongo-compile-query-value-objects
@@ -36,7 +36,7 @@ changes:
       fifth argument, and each `MongoIncludeExpr` in the state carries the related model as
       `targetModel`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\bcompileMongoQuery\('
   - id: psl-unknown-field-preset-lists-presets
@@ -45,7 +45,7 @@ changes:
       `@prisma/orm-framework/psl-parser/interpret`) takes the `authoringContributions` it looks the namespace's
       presets up in, and its message lists them.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\breportUnknownFieldPreset\('
   - id: mongo-double-codec-encodes-double
@@ -59,9 +59,9 @@ changes:
       refuse a value of the wrong type, and `mongo/binary@1` decodes a `Buffer` or `Uint8Array` as
       well as a `Binary`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
-        - "['\"]mongo/(?:double|int32)@1['\"]"
+        - '[''"]mongo/(?:double|int32)@1[''"]'
   - id: mongo-insert-results-carry-documents
     summary: |
       `InsertOneResult` and `InsertManyResult` (`@prisma/orm-mongo/query-ast/execution`,
@@ -69,7 +69,7 @@ changes:
       one, `documents` on the other, in insert order. A Mongo driver's `insertOne` and `insertMany`
       commands must yield them; the ORM returns them, decoded, from `create()` and `createAll()`.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - 'import[^;]*\bInsert(?:One|Many)Result\b[^;]*from\s*[''"]@(?:prisma/orm-mongo|internal/mongo-query-ast)/'
   - id: mongo-adapter-passes-bson-values-through

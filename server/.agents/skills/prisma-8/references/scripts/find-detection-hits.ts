@@ -27,12 +27,12 @@ function main(args: readonly string[]): number {
   const [glob, ...rest] = all ? args.slice(1) : args;
   if (glob === undefined || glob === '' || glob.startsWith('--')) {
     process.stderr.write(
-      'Usage: node find-detection-hits.ts [--all] <glob> [<pattern>...] [--contains <text>...]\n',
+      'Usage: node find-detection-hits.ts [--all] <glob> [<pattern>...] [--contains <text>...]\n'
     );
     return 1;
   }
   const split = rest.includes('--contains') ? rest.indexOf('--contains') : rest.length;
-  const patterns = rest.slice(0, split).map((pattern) => new RegExp(pattern));
+  const patterns = rest.slice(0, split).map(pattern => new RegExp(pattern));
   const texts = rest.slice(split + 1);
   const root = process.cwd();
   const hits: string[] = [];
@@ -40,16 +40,16 @@ function main(args: readonly string[]): number {
     if (!matchesGlob(path, glob)) continue;
     const content = readFileSync(join(root, path), 'utf8');
     const results = [
-      ...patterns.map((pattern) => pattern.test(content)),
-      ...texts.map((text) => content.includes(text)),
+      ...patterns.map(pattern => pattern.test(content)),
+      ...texts.map(text => content.includes(text)),
     ];
     if (all ? results.every(Boolean) : results.some(Boolean)) hits.push(path);
   }
   process.stdout.write(
     hits
       .sort()
-      .map((path) => `${path}\n`)
-      .join(''),
+      .map(path => `${path}\n`)
+      .join('')
   );
   return 0;
 }

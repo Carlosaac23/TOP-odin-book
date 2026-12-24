@@ -1,60 +1,60 @@
 ---
-from: "8.0.0-rc.13"
-to: "8.0.0-rc.14"
+from: '8.0.0-rc.13'
+to: '8.0.0-rc.14'
 changes:
   - id: engine-pin-moves-to-0-6-2
     summary: |
       The toolchain now requires `@prisma/cli-engine@0.6.2` (up from 0.6.1). A project that pins `@prisma/cli-engine` itself must move the pin to `0.6.2`. With this engine the CLI prints its own name in hints and messages where it used to print a literal `{bin}`.
     detection:
-      glob: "**/package.json"
+      glob: '**/package.json'
       contains:
         - '"@prisma/cli-engine": "0.6.1"'
   - id: temporal-polyfill-is-a-peer-dependency
     summary: |
       `temporal-polyfill` is now a required peer dependency of `@prisma/orm-postgres` and `@prisma/orm-target-postgres`, not a dependency. The Postgres control plane, such as the `prisma` commands and the Vite plugin, imports it. npm, pnpm and bun install it automatically. A project that installs with Yarn must add `temporal-polyfill` (`^1.0.4`) to its own dependencies.
     detection:
-      glob: "**/yarn.lock"
+      glob: '**/yarn.lock'
       contains:
-        - "@prisma/orm-postgres@"
-        - "@prisma/orm-target-postgres@"
+        - '@prisma/orm-postgres@'
+        - '@prisma/orm-target-postgres@'
       anyMatch: true
   - id: serverless-connect-returns-connection
-    summary: "connect({ url }) on the serverless client from @prisma/orm-postgres/serverless returns a connection, not a Runtime. Call db.runtime().query(plan) and db.runtime().execute(plan), and pass db.runtime() wherever the connect() result was used as a runtime. connect() now connects before it returns and rejects with DRIVER.CONNECTION_FAILED when the database cannot be reached."
+    summary: 'connect({ url }) on the serverless client from @prisma/orm-postgres/serverless returns a connection, not a Runtime. Call db.runtime().query(plan) and db.runtime().execute(plan), and pass db.runtime() wherever the connect() result was used as a runtime. connect() now connects before it returns and rejects with DRIVER.CONNECTION_FAILED when the database cannot be reached.'
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '[''"]@prisma/orm-postgres/serverless[''"]'
   - id: serverless-connection-orm-and-transaction
-    summary: "Optional: the connection has orm and transaction(fn), so db.orm replaces a hand-built orm({ runtime, context }) in queries that call no custom collection method, and db.transaction(fn) replaces withTransaction(runtime, fn)."
+    summary: 'Optional: the connection has orm and transaction(fn), so db.orm replaces a hand-built orm({ runtime, context }) in queries that call no custom collection method, and db.transaction(fn) replaces withTransaction(runtime, fn).'
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '[''"]@prisma/orm-postgres/serverless[''"]'
   - id: serverless-cursor-default-off
-    summary: "Reads through connections from @prisma/orm-postgres/serverless no longer go through a server-side cursor by default. A path that must keep batched streaming opens its connection from a second serverless client with cursor: { batchSize: 100 }; that path hangs behind Cloudflare Hyperdrive. PostgresServerlessCursorOptions is now PostgresCursorOptions, which is { batchSize?: number | undefined } with no disabled flag, so cursor: { disabled: true } no longer compiles and must be deleted."
+    summary: 'Reads through connections from @prisma/orm-postgres/serverless no longer go through a server-side cursor by default. A path that must keep batched streaming opens its connection from a second serverless client with cursor: { batchSize: 100 }; that path hangs behind Cloudflare Hyperdrive. PostgresServerlessCursorOptions is now PostgresCursorOptions, which is { batchSize?: number | undefined } with no disabled flag, so cursor: { disabled: true } no longer compiles and must be deleted.'
     detection:
-      glob: "**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}"
+      glob: '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx}'
       matches:
         - '[''"]@prisma/orm-postgres/serverless[''"]'
   - id: date-time-default-stored-in-canonical-form
     summary: |
       A PSL date or time default is stored in `contract.json` in its type's canonical form, however it was written: `@default("2024-01-01T01:00:00+01:00")` on a `DateTime` column is stored as `"2024-01-01T00:00:00Z"`. A default that was not already in that form gets a new storage hash when the contract is re-emitted. The database needs no change: re-emit, then `prisma db sign`, or record an empty migration with `prisma migration new`.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '\b(DateTime|Timestamptz|TimestamptzJsDate|TimestamptzString|Timestamp|TimestampString|Date|DateString|Time|TimeString|Timetz)(\([^)]*\))?(\[\])?\??([ \t]+@[\w.]+(\([^)\n]*\))?)*?[ \t]+@default\([\s\[]*"'
   - id: date-time-default-refused-text
     summary: |
       `prisma contract emit` refuses a date or time default its column's type does not hold, with `PSL_INVALID_DEFAULT_LITERAL`: an offset on `Timestamp`, `Date` or `Time`, no offset on `DateTime`, `Timestamptz` or `Timetz`, a date on a time column, a time on a `Date` column, more than six digits after the decimal point (three on a SQLite `DateTime`), a date or time that does not exist, a year outside the range the type holds, or a ` BC` suffix on a SQLite `DateTime`. The message shows text the column takes.
     detection:
-      glob: "**/*.prisma"
+      glob: '**/*.prisma'
       matches:
         - '\b(DateTime|Timestamptz|TimestamptzJsDate|TimestamptzString|Timestamp|TimestampString|Date|DateString|Time|TimeString|Timetz)(\([^)]*\))?(\[\])?\??([ \t]+@[\w.]+(\([^)\n]*\))?)*?[ \t]+@default\([\s\[]*"'
   - id: date-time-ts-default-stored-in-canonical-form
     summary: |
       In a TypeScript contract, a default on `field.temporal.timestamptzJsDate()`, `field.temporal.timestamptzString()`, `field.temporal.timestampString()`, the SQLite `field.temporal.datetime()`, and the `dateStringColumn`, `timeStringColumn`, `timetzColumn` and SQLite `sqliteDatetimeColumn` helpers is stored in the same canonical form as in PSL: `new Date('2024-01-01T00:00:00Z')` is stored as `"2024-01-01T00:00:00Z"`, not `"2024-01-01T00:00:00.000Z"`. A `Temporal` default with digits below one microsecond is refused. The storage hash changes; re-emit, then sign or migrate as for PSL.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\.(timestamptzJsDate|timestamptzString|timestampString|datetime)\([^)]*\)(\s*\.\w+\([^)]*\))*?\s*\.default\('
         - '\b(timestamptzJsDateColumn|timestamptzStringColumn|timestampStringColumn|dateStringColumn|timeStringColumn|timetzColumn|sqliteDatetimeColumn|datetimeColumn)\b[^\n]*\.default\('
@@ -80,7 +80,7 @@ changes:
       refuses a fraction or an out-of-range number for an `Int32` field. This applies to the ORM
       only: the query builder's `match()` sends values as given.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\.where\(\s*(?:MongoFieldFilter|MongoAndExpr|MongoOrExpr|MongoNotExpr)\.'
   - id: mongo-writes-check-int32-enum-and-null-values
@@ -131,7 +131,7 @@ changes:
       as `field.temporal.createdAt()`, is now a type error that says "A preset fills this field on
       write, so it cannot be optional" (or "a list"); it always failed when the contract was built.
     detection:
-      glob: "**/*.{ts,mts,cts}"
+      glob: '**/*.{ts,mts,cts}'
       matches:
         - '\btemporal\.(?:createdAt|updatedAt|timestamp)\([^)]*\)\s*\.(?:optional|many)\('
   - id: contract-artifacts-restamp
@@ -140,7 +140,7 @@ changes:
       to 8.0.0-rc.14. Run `contract emit` once after upgrading so the emitted artifacts match
       the installed toolchain.
     detection:
-      glob: "**/contract.json"
+      glob: '**/contract.json'
       contains:
         - '"version": "8.0.0-rc.13"'
 ---
@@ -182,6 +182,7 @@ export const db = postgresServerless<Contract>({ contractJson });
 // src/orm-client/client.ts
 import type { Runtime } from '@prisma/orm-postgres/family-runtime';
 import type { ExecutionContext } from '@prisma/orm-postgres/relational-core/query-lane-context';
+
 import { db } from '../prisma/db';
 
 const context = db.context as ExecutionContext<Contract>;
@@ -208,14 +209,17 @@ After:
  */
 export const postgres = postgresServerless<Contract>({ contractJson });
 
+import type { PostgresServerlessConnection } from '@prisma/orm-postgres/serverless';
+
 // src/orm-client/client.ts
 import { orm } from '@prisma/orm-postgres/orm-client';
-import type { PostgresServerlessConnection } from '@prisma/orm-postgres/serverless';
+
 import type { Contract } from '../prisma/contract.d';
+
 import { UserCollection } from './collections';
 
 export function createOrmClient(
-  db: Pick<PostgresServerlessConnection<Contract>, 'runtime' | 'context'>,
+  db: Pick<PostgresServerlessConnection<Contract>, 'runtime' | 'context'>
 ) {
   return orm({
     runtime: db.runtime(),
@@ -249,8 +253,13 @@ import { withTransaction } from '@prisma/orm-postgres/family-runtime';
 
 await using runtime = await db.connect({ url });
 const posts = await orm({ runtime, context }).public.Post.where({ userId }).all();
-await withTransaction(runtime, async (tx) => {
-  await tx.execute(db.sql.public.user.update({ displayName }).where((f, fns) => fns.eq(f.id, userId)).build());
+await withTransaction(runtime, async tx => {
+  await tx.execute(
+    db.sql.public.user
+      .update({ displayName })
+      .where((f, fns) => fns.eq(f.id, userId))
+      .build()
+  );
 });
 ```
 
@@ -259,8 +268,13 @@ After:
 ```ts
 await using db = await postgres.connect({ url });
 const posts = await db.orm.public.Post.where({ userId }).all();
-await db.transaction(async (tx) => {
-  await tx.execute(db.sql.public.user.update({ displayName }).where((f, fns) => fns.eq(f.id, userId)).build());
+await db.transaction(async tx => {
+  await tx.execute(
+    db.sql.public.user
+      .update({ displayName })
+      .where((f, fns) => fns.eq(f.id, userId))
+      .build()
+  );
 });
 ```
 
@@ -338,13 +352,19 @@ export const streamingPostgres = postgresServerless<Contract>({
 After:
 
 ```ts
-export const streamingPostgres = postgresServerless<Contract>({ contractJson, cursor: { batchSize: 50 } });
+export const streamingPostgres = postgresServerless<Contract>({
+  contractJson,
+  cursor: { batchSize: 50 },
+});
 ```
 
 A batch size alone, before and after (unchanged):
 
 ```ts
-export const streamingPostgres = postgresServerless<Contract>({ contractJson, cursor: { batchSize: 100 } });
+export const streamingPostgres = postgresServerless<Contract>({
+  contractJson,
+  cursor: { batchSize: 100 },
+});
 ```
 
 ## `date-time-default-stored-in-canonical-form`
@@ -360,14 +380,14 @@ model Event {
 }
 ```
 
-| Column type | Written | Stored before | Stored now |
-| --- | --- | --- | --- |
-| `DateTime`, `Timestamptz` | `2024-01-01 01:00:00+01` | as written | `2024-01-01T00:00:00Z` (UTC) |
-| `Timestamp` | `2024-01-01 12:34:56.500` | as written | `2024-01-01T12:34:56.5` |
-| `Date` | `0044-03-15 BC` | as written | `-000043-03-15` |
-| `Time` | `12:34` | as written | `12:34:00` |
-| `Timetz` | `12:34:56+02` | as written | `12:34:56+02:00` |
-| SQLite `DateTime` | `2024-01-01 01:00:00+01:00` | as written | `2024-01-01T00:00:00Z` |
+| Column type               | Written                     | Stored before | Stored now                   |
+| ------------------------- | --------------------------- | ------------- | ---------------------------- |
+| `DateTime`, `Timestamptz` | `2024-01-01 01:00:00+01`    | as written    | `2024-01-01T00:00:00Z` (UTC) |
+| `Timestamp`               | `2024-01-01 12:34:56.500`   | as written    | `2024-01-01T12:34:56.5`      |
+| `Date`                    | `0044-03-15 BC`             | as written    | `-000043-03-15`              |
+| `Time`                    | `12:34`                     | as written    | `12:34:00`                   |
+| `Timetz`                  | `12:34:56+02`               | as written    | `12:34:56+02:00`             |
+| SQLite `DateTime`         | `2024-01-01 01:00:00+01:00` | as written    | `2024-01-01T00:00:00Z`       |
 
 A year outside 0000 to 9999 is a sign and six digits, and year 0000 is 1 BC. `prisma contract infer` and `prisma contract print` print a date or time default in the same form.
 
@@ -397,15 +417,15 @@ SQLite cannot change a column's default in place, so new rows keep taking the ol
 Field "Event.localAt": pg/timestamp holds no UTC offset, but "2024-01-01T00:00:00Z" has one. Leave it out, as in "2024-01-01T12:34:56".
 ```
 
-| Refused | Fix |
-| --- | --- |
-| an offset on `Timestamp`, `Date` or `Time` | remove the offset, or make the column `DateTime` if it holds an instant |
-| no offset on `DateTime`, `Timestamptz`, `Timetz` or SQLite `DateTime` | add `Z` for UTC, or the offset, as in `2024-01-01T00:00:00Z` |
-| a time on a `Date` column, or a date on a `Time` or `Timetz` column | remove the part the column does not hold |
-| more than six digits after the decimal point, or more than three on a SQLite `DateTime`, which holds milliseconds | round to six digits or fewer, or three on SQLite |
-| a date or time that does not exist, such as `2024-02-30`, `25:00:00` or `24:00:00` | write a real date or time; for `24:00:00`, write ``@default(sql`'24:00:00'::time`)`` |
-| a date outside the range the column's type holds, such as a date before 24 November 4714 BC on Postgres | write a date inside the range the message names |
-| a ` BC` suffix on a SQLite `DateTime` | write a signed year, as in `-000043-03-15T00:00:00Z` for 44 BC |
+| Refused                                                                                                           | Fix                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| an offset on `Timestamp`, `Date` or `Time`                                                                        | remove the offset, or make the column `DateTime` if it holds an instant              |
+| no offset on `DateTime`, `Timestamptz`, `Timetz` or SQLite `DateTime`                                             | add `Z` for UTC, or the offset, as in `2024-01-01T00:00:00Z`                         |
+| a time on a `Date` column, or a date on a `Time` or `Timetz` column                                               | remove the part the column does not hold                                             |
+| more than six digits after the decimal point, or more than three on a SQLite `DateTime`, which holds milliseconds | round to six digits or fewer, or three on SQLite                                     |
+| a date or time that does not exist, such as `2024-02-30`, `25:00:00` or `24:00:00`                                | write a real date or time; for `24:00:00`, write ``@default(sql`'24:00:00'::time`)`` |
+| a date outside the range the column's type holds, such as a date before 24 November 4714 BC on Postgres           | write a date inside the range the message names                                      |
+| a ` BC` suffix on a SQLite `DateTime`                                                                             | write a signed year, as in `-000043-03-15T00:00:00Z` for 44 BC                       |
 
 Run `prisma contract emit` after each fix until it succeeds.
 
