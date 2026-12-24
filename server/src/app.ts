@@ -2,17 +2,17 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import express from 'express';
 
-import { prisma } from '../lib/prisma.js';
 import passport from './auth/passport.js';
 import { sessionMiddleware } from './auth/session.js';
 import { requireAuth } from './middleware/require-auth.js';
+import { db } from './prisma/db.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createPostRouter } from './routes/posts.js';
 
 export type DatabaseCheck = () => Promise<void>;
 
 export const checkDatabase: DatabaseCheck = async () => {
-  await prisma.$queryRaw`SELECT 1`;
+  await db.query(db.raw.sql`SELECT 1`.returnsRow({ ok: 'pg/int4@1' }).build());
 };
 
 export function createApp(
