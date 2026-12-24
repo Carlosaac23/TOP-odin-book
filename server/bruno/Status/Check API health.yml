@@ -5,14 +5,14 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/health"
+  url: '{{baseUrl}}/api/health'
   auth: inherit
 
 runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "200"
+      value: '200'
     - expression: res.body.ok
       operator: isTruthy
     - expression: res.body.db

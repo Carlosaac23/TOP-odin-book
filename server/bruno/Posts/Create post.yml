@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{baseUrl}}/api/posts"
+  url: '{{baseUrl}}/api/posts'
   headers:
     - name: Content-Type
       value: application/json
@@ -15,9 +15,19 @@ http:
     type: json
     data: |-
       {
-        "body": "Hello from Bruno"
+        "body": "{{$randomPhrase}}"
       }
   auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        {
+          if (res.status === 201 && res.body.post) {
+            bru.setVar('postId', res.body.post.id)
+          }
+        }
 
 settings:
   encodeUrl: true

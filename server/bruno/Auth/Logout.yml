@@ -5,14 +5,14 @@ info:
 
 http:
   method: POST
-  url: "{{baseUrl}}/api/auth/logout"
+  url: '{{baseUrl}}/api/auth/logout'
   auth: inherit
 
 runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "401"
+      value: '401'
     - expression: res.body.error
       operator: eq
       value: Unauthorized

@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/auth/me"
+  url: '{{baseUrl}}/api/auth/me'
   headers:
     - name: Cookie
       value: connect.sid={{sessionCookie}}

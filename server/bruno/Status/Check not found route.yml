@@ -5,14 +5,14 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/false-route"
+  url: '{{baseUrl}}/api/false-route'
   auth: inherit
 
 runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "404"
+      value: '404'
     - expression: res.body.error
       operator: eq
       value: Route not found

@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/auth/github"
+  url: '{{baseUrl}}/api/auth/github'
   auth: inherit
 
 runtime:
