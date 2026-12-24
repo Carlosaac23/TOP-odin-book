@@ -12,7 +12,7 @@ import { createPostRouter } from './routes/posts.js';
 export type DatabaseCheck = () => Promise<void>;
 
 export const checkDatabase: DatabaseCheck = async () => {
-  await db.query(db.raw.sql`SELECT 1`.returnsRow({ ok: 'pg/int4@1' }).build());
+  await db.query(db.raw.sql`SELECT 1 as ok`.returnsRow({ ok: 'pg/int4@1' }).build());
 };
 
 export function createApp(

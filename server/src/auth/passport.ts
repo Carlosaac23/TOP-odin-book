@@ -1,13 +1,14 @@
+import type { ResultType } from '@prisma/orm-framework/components/runtime';
 import type { DoneCallback, Profile } from 'passport';
 import type { StrategyOptions } from 'passport-github2';
 
 import passport from 'passport';
 import { Strategy as GitHubStrategy } from 'passport-github2';
 
-import type { User as DBUser } from '../../generated/prisma/client.js';
-
-import { prisma } from '../../lib/prisma.js';
 import { env } from '../config/env.js';
+import { db } from '../prisma/db.js';
+
+type DBUser = ResultType<typeof db.orm.public.User>;
 
 declare global {
   namespace Express {
@@ -29,35 +30,23 @@ const strategyOptions = {
   state: true,
 } as unknown as StrategyOptions;
 
-if (env.GITHUB_AUTHORIZATION_URL) {
-  strategyOptions.authorizationURL = env.GITHUB_AUTHORIZATION_URL;
-}
-
-if (env.GITHUB_TOKEN_URL) {
-  strategyOptions.tokenURL = env.GITHUB_TOKEN_URL;
-}
-
-if (env.GITHUB_USER_PROFILE_URL) {
-  strategyOptions.userProfileURL = env.GITHUB_USER_PROFILE_URL;
-}
-
 passport.use(
   new GitHubStrategy(
     strategyOptions,
     async (_access_token: string, _refreshToken: string, profile: Profile, done: DoneCallback) => {
       try {
-        const user = await prisma.user.upsert({
-          where: { githubId: profile.id },
-          update: {
-            displayName: profile.displayName ?? profile.username ?? profile.id,
-            avatarUrl: profile.photos?.[0]?.value ?? null,
-          },
+        const user = await db.orm.public.User.upsert({
           create: {
             githubId: profile.id,
             username: profile.username ?? profile.id,
             displayName: profile.displayName ?? profile.username ?? profile.id,
             avatarUrl: profile.photos?.[0]?.value ?? null,
           },
+          update: {
+            displayName: profile.displayName ?? profile.username ?? profile.id,
+            avatarUrl: profile.photos?.[0]?.value ?? null,
+          },
+          conflictOn: ['githubId'],
         });
 
         done(null, user);
@@ -74,7 +63,7 @@ passport.serializeUser((user, done) => {
 
 passport.deserializeUser(async (id, done) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id: Number(id) } });
+    const user = await db.orm.public.User.first({ id: Number(id) });
     done(null, user);
   } catch (error) {
     done(error instanceof Error ? error : new Error('Failed to load session user'));

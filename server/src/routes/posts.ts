@@ -2,29 +2,18 @@ import type { RequestHandler, Request, Response } from 'express';
 
 import { Router } from 'express';
 
-import { Prisma } from '../../generated/prisma/client.js';
-import { prisma } from '../../lib/prisma.js';
 import { requireAuth } from '../middleware/require-auth.js';
+import { db } from '../prisma/db.js';
 
 const MAX_BODY_LENGTH = 1200;
 const BODY_ERROR = 'Body must be between 1 and 1200 characters';
 
-const postSelect = {
-  id: true,
-  body: true,
-  createdAt: true,
-  author: {
-    select: {
-      id: true,
-      username: true,
-      displayName: true,
-      avatarUrl: true,
-    },
-  },
-  _count: {
-    select: { comments: true, likes: true },
-  },
-} satisfies Prisma.PostSelect;
+function postSummary() {
+  return db.orm.public.Post.select('id', 'body', 'createdAt')
+    .include('author', author => author.select('id', 'username', 'displayName', 'avatarUrl'))
+    .include('comments', comments => comments.count())
+    .include('likes', likes => likes.count());
+}
 
 function parseBody(value: unknown): string | null {
   if (typeof value !== 'string') {
@@ -62,12 +51,11 @@ export function createPostRouter(authGuard: RequestHandler = requireAuth): Route
       return;
     }
 
-    const posts = await prisma.post.findMany({
-      where: { authorId: userId },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: 20,
-      select: postSelect,
-    });
+    const posts = await postSummary()
+      .where({ authorId: userId })
+      .orderBy([p => p.createdAt.desc(), p => p.id.desc()])
+      .limit(20)
+      .all();
 
     res.json({ posts });
   });
@@ -87,10 +75,7 @@ export function createPostRouter(authGuard: RequestHandler = requireAuth): Route
       return;
     }
 
-    const post = await prisma.post.create({
-      data: { authorId: userId, body },
-      select: postSelect,
-    });
+    const post = await postSummary().create({ authorId: userId, body });
 
     res.status(201).json({ post });
   });
@@ -117,22 +102,14 @@ export function createPostRouter(authGuard: RequestHandler = requireAuth): Route
       return;
     }
 
-    try {
-      const post = await prisma.post.update({
-        where: { id: postId, authorId: userId },
-        data: { body },
-        select: postSelect,
-      });
+    const post = await postSummary().where({ id: postId, authorId: userId }).updateFirst({ body });
 
-      res.json({ post });
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-        res.status(404).json({ error: 'Post not found' });
-        return;
-      }
-
-      throw error;
+    if (!post) {
+      res.status(404).json({ error: 'Post not found' });
+      return;
     }
+
+    res.json({ post });
   });
 
   router.delete('/:id', async (req: Request, res: Response) => {
@@ -150,11 +127,12 @@ export function createPostRouter(authGuard: RequestHandler = requireAuth): Route
       return;
     }
 
-    const result = await prisma.post.deleteMany({
-      where: { id: postId, authorId: userId },
-    });
+    const deleted = await db.orm.public.Post.where({
+      id: postId,
+      authorId: userId,
+    }).deleteAndCount();
 
-    if (result.count === 0) {
+    if (deleted === 0) {
       res.status(404).json({ error: 'Post not found' });
       return;
     }
