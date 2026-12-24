@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": [],
+  "ignorePatterns": ["src/components/ui/**"],
   "singleQuote": true,
   "jsxSingleQuote": true,
   "trailingComma": "es5",
