@@ -55,9 +55,7 @@
       {
         "description": "ensure table \"comments\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"comments\""
-        ],
+        "params": ["\"public\".\"comments\""],
         "expectation": {
           "expects": "absent",
           "object": "table \"comments\""
@@ -75,11 +73,7 @@
       {
         "description": "verify table \"comments\" exists",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": [
-          "\"public\".\"comments\"",
-          "r",
-          "p"
-        ],
+        "params": ["\"public\".\"comments\"", "r", "p"],
         "expectation": {
           "expects": "present",
           "object": "table \"comments\""
@@ -104,9 +98,7 @@
       {
         "description": "ensure table \"follows\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"follows\""
-        ],
+        "params": ["\"public\".\"follows\""],
         "expectation": {
           "expects": "absent",
           "object": "table \"follows\""
@@ -124,11 +116,7 @@
       {
         "description": "verify table \"follows\" exists",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": [
-          "\"public\".\"follows\"",
-          "r",
-          "p"
-        ],
+        "params": ["\"public\".\"follows\"", "r", "p"],
         "expectation": {
           "expects": "present",
           "object": "table \"follows\""
@@ -153,9 +141,7 @@
       {
         "description": "ensure table \"likes\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"likes\""
-        ],
+        "params": ["\"public\".\"likes\""],
         "expectation": {
           "expects": "absent",
           "object": "table \"likes\""
@@ -173,11 +159,7 @@
       {
         "description": "verify table \"likes\" exists",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": [
-          "\"public\".\"likes\"",
-          "r",
-          "p"
-        ],
+        "params": ["\"public\".\"likes\"", "r", "p"],
         "expectation": {
           "expects": "present",
           "object": "table \"likes\""
@@ -202,9 +184,7 @@
       {
         "description": "ensure table \"posts\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"posts\""
-        ],
+        "params": ["\"public\".\"posts\""],
         "expectation": {
           "expects": "absent",
           "object": "table \"posts\""
@@ -222,11 +202,7 @@
       {
         "description": "verify table \"posts\" exists",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": [
-          "\"public\".\"posts\"",
-          "r",
-          "p"
-        ],
+        "params": ["\"public\".\"posts\"", "r", "p"],
         "expectation": {
           "expects": "present",
           "object": "table \"posts\""
@@ -251,9 +227,7 @@
       {
         "description": "ensure table \"users\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"users\""
-        ],
+        "params": ["\"public\".\"users\""],
         "expectation": {
           "expects": "absent",
           "object": "table \"users\""
@@ -271,11 +245,7 @@
       {
         "description": "verify table \"users\" exists",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
-        "params": [
-          "\"public\".\"users\"",
-          "r",
-          "p"
-        ],
+        "params": ["\"public\".\"users\"", "r", "p"],
         "expectation": {
           "expects": "present",
           "object": "table \"users\""
@@ -300,9 +270,7 @@
       {
         "description": "ensure index \"comments_postId_createdAt_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"comments_postId_createdAt_idx\""
-        ],
+        "params": ["\"public\".\"comments_postId_createdAt_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"comments_postId_createdAt_idx\""
@@ -349,9 +317,7 @@
       {
         "description": "ensure index \"follows_recipientId_status_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"follows_recipientId_status_idx\""
-        ],
+        "params": ["\"public\".\"follows_recipientId_status_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"follows_recipientId_status_idx\""
@@ -398,9 +364,7 @@
       {
         "description": "ensure index \"follows_requesterId_recipientId_key\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"follows_requesterId_recipientId_key\""
-        ],
+        "params": ["\"public\".\"follows_requesterId_recipientId_key\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"follows_requesterId_recipientId_key\""
@@ -447,9 +411,7 @@
       {
         "description": "ensure index \"follows_requesterId_status_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"follows_requesterId_status_idx\""
-        ],
+        "params": ["\"public\".\"follows_requesterId_status_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"follows_requesterId_status_idx\""
@@ -496,9 +458,7 @@
       {
         "description": "ensure index \"likes_postId_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"likes_postId_idx\""
-        ],
+        "params": ["\"public\".\"likes_postId_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"likes_postId_idx\""
@@ -545,9 +505,7 @@
       {
         "description": "ensure index \"posts_authorId_createdAt_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"posts_authorId_createdAt_idx\""
-        ],
+        "params": ["\"public\".\"posts_authorId_createdAt_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"posts_authorId_createdAt_idx\""
@@ -594,9 +552,7 @@
       {
         "description": "ensure index \"posts_createdAt_idx\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"posts_createdAt_idx\""
-        ],
+        "params": ["\"public\".\"posts_createdAt_idx\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"posts_createdAt_idx\""
@@ -643,9 +599,7 @@
       {
         "description": "ensure index \"users_githubId_key\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"users_githubId_key\""
-        ],
+        "params": ["\"public\".\"users_githubId_key\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"users_githubId_key\""
@@ -692,9 +646,7 @@
       {
         "description": "ensure index \"users_username_key\" does not exist",
         "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
-        "params": [
-          "\"public\".\"users_username_key\""
-        ],
+        "params": ["\"public\".\"users_username_key\""],
         "expectation": {
           "expects": "absent",
           "object": "index \"users_username_key\""
@@ -741,11 +693,7 @@
       {
         "description": "ensure FK \"comments_postId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "comments_postId_fkey",
-          "public",
-          "\"public\".\"comments\""
-        ],
+        "params": ["comments_postId_fkey", "public", "\"public\".\"comments\""],
         "expectation": {
           "expects": "absent",
           "object": "FK \"comments_postId_fkey\" on \"comments\""
@@ -793,11 +741,7 @@
       {
         "description": "ensure FK \"comments_authorId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "comments_authorId_fkey",
-          "public",
-          "\"public\".\"comments\""
-        ],
+        "params": ["comments_authorId_fkey", "public", "\"public\".\"comments\""],
         "expectation": {
           "expects": "absent",
           "object": "FK \"comments_authorId_fkey\" on \"comments\""
@@ -845,11 +789,7 @@
       {
         "description": "ensure FK \"follows_recipientId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "follows_recipientId_fkey",
-          "public",
-          "\"public\".\"follows\""
-        ],
+        "params": ["follows_recipientId_fkey", "public", "\"public\".\"follows\""],
         "expectation": {
           "expects": "absent",
           "object": "FK \"follows_recipientId_fkey\" on \"follows\""
@@ -897,11 +837,7 @@
       {
         "description": "ensure FK \"follows_requesterId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "follows_requesterId_fkey",
-          "public",
-          "\"public\".\"follows\""
-        ],
+        "params": ["follows_requesterId_fkey", "public", "\"public\".\"follows\""],
         "expectation": {
           "expects": "absent",
           "object": "FK \"follows_requesterId_fkey\" on \"follows\""
@@ -949,11 +885,7 @@
       {
         "description": "ensure FK \"likes_postId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "likes_postId_fkey",
-          "public",
-          "\"public\".\"likes\""
-        ],
+        "params": ["likes_postId_fkey", "public", "\"public\".\"likes\""],
         "expectation": {
           "expects": "absent",
           "object": "FK \"likes_postId_fkey\" on \"likes\""
@@ -1001,11 +933,7 @@
       {
         "description": "ensure FK \"likes_userId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "likes_userId_fkey",
-          "public",
-          "\"public\".\"likes\""
-        ],
+        "params": ["likes_userId_fkey", "public", "\"public\".\"likes\""],
         "expectation": {
           "expects": "absent",
           "object": "FK \"likes_userId_fkey\" on \"likes\""
@@ -1053,11 +981,7 @@
       {
         "description": "ensure FK \"posts_authorId_fkey\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
-        "params": [
-          "posts_authorId_fkey",
-          "public",
-          "\"public\".\"posts\""
-        ],
+        "params": ["posts_authorId_fkey", "public", "\"public\".\"posts\""],
         "expectation": {
           "expects": "absent",
           "object": "FK \"posts_authorId_fkey\" on \"posts\""
