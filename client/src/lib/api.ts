@@ -12,7 +12,7 @@ interface CurrentUserResponse {
 }
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const response = await fetch("/api/auth/me");
+  const response = await fetch('/api/auth/me');
 
   if (response.status === 401) {
     return null;
@@ -28,7 +28,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 }
 
 export async function logout(): Promise<void> {
-  const response = await fetch("/api/auth/logout", { method: "POST" });
+  const response = await fetch('/api/auth/logout', { method: 'POST' });
 
   if (!response.ok) {
     throw new Error(`Failed to log out: ${response.status}`);

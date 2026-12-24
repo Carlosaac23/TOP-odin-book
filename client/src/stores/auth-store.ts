@@ -1,11 +1,11 @@
-import { create } from "zustand";
+import { create } from 'zustand';
 
 interface AuthStore {
   isSigningOut: boolean;
   setSigningOut: (isSigningOut: boolean) => void;
 }
 
-export const useAuthStore = create<AuthStore>()((set) => ({
+export const useAuthStore = create<AuthStore>()(set => ({
   isSigningOut: false,
-  setSigningOut: (isSigningOut) => set({ isSigningOut }),
+  setSigningOut: isSigningOut => set({ isSigningOut }),
 }));

@@ -32,7 +32,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", Inter, sans-serif;
+  --font-sans: 'Inter Variable', Inter, sans-serif;
   --font-heading: var(--font-sans);
   --color-paper: var(--paper);
   --color-paper-inset: var(--paper-inset);
