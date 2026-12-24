@@ -9,17 +9,19 @@
   "main": "index.js",
   "scripts": {
     "build": "tsc",
-    "db:deploy": "prisma migrate deploy",
-    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma db migrate",
+    "db:init": "prisma db init",
+    "db:plan": "prisma contract emit && prisma migration plan",
     "db:studio": "prisma studio",
-    "dev": "node --env-file-if-exists=.env --watch --import tsx src/server.ts",
+    "db:update": "prisma contract emit && prisma db update",
+    "dev": "tsx watch src/server.ts",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
-    "postinstall": "prisma generate",
-    "start": "node --env-file-if-exists=.env dist/src/server.js",
-    "test": "node --env-file-if-exists=.env --import tsx --test test/*.test.ts"
+    "prebuild": "prisma contract emit",
+    "start": "node dist/src/server.js",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "^8.0.1",
