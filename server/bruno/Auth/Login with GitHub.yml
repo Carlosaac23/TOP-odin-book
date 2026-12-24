@@ -1,0 +1,67 @@
+info:
+  name: Login with GitHub
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: '{{baseUrl}}/api/auth/github'
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const setCookies = [];
+
+        if (res.headerList && typeof res.headerList.filter === "function") {
+          for (const header of res.headerList.filter(
+            (item) => item.key.toLowerCase() === "set-cookie",
+          )) {
+            setCookies.push(String(header.value));
+          }
+        }
+
+        if (setCookies.length === 0) {
+          const raw =
+            typeof res.getHeader === "function" ? res.getHeader("set-cookie") : undefined;
+          const fallback =
+            raw ??
+            (typeof res.getHeaders === "function" ? res.getHeaders()["set-cookie"] : undefined);
+
+          if (fallback !== undefined) {
+            for (const header of Array.isArray(fallback) ? fallback : [fallback]) {
+              setCookies.push(String(header));
+            }
+          }
+        }
+
+        let sessionCookie;
+
+        for (const header of setCookies) {
+          if (!header.toLowerCase().startsWith("connect.sid=")) {
+            continue;
+          }
+
+          const value = header.slice("connect.sid=".length).split(";")[0].trim();
+
+          if (value) {
+            sessionCookie = value;
+          }
+        }
+
+        if (!sessionCookie) {
+          throw new Error(
+            "No connect.sid cookie in the response. Complete the GitHub OAuth callback and capture its Set-Cookie header.",
+          );
+        }
+
+        bru.setEnvVar("sessionCookie", sessionCookie);
+        console.log("sessionCookie updated from connect.sid");
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

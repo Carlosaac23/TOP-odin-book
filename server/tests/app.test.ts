@@ -1,0 +1,187 @@
+import type { RequestHandler } from 'express';
+
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { describe, it } from 'node:test';
+import request from 'supertest';
+
+import type { User } from '../generated/prisma/client.js';
+
+const testSessionSecret = 'test-session-secret-with-enough-entropy';
+
+process.env.DATABASE_URL = 'postgresql://odin:odin@127.0.0.1:5432/odin_book_test';
+process.env.SESSION_SECRET = testSessionSecret;
+process.env.CLIENT_URL = 'http://localhost:3000';
+process.env.GITHUB_CLIENT_ID = 'test-client-id';
+process.env.GITHUB_CLIENT_SECRET = 'test-client-secret';
+process.env.GITHUB_CALLBACK_URL = 'http://localhost:4000/api/auth/github/callback';
+
+const { createApp } = await import('../src/app.js');
+
+const testUser: User = {
+  id: 7,
+  githubId: 'github-7',
+  username: 'octocat',
+  displayName: 'The Octocat',
+  bio: 'bio',
+  avatarUrl: 'https://example.com/avatar.png',
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
+};
+
+const fakeGuard: RequestHandler = (req, _res, next) => {
+  req.user = testUser;
+  next();
+};
+
+function signedSessionCookie(sid: string): string {
+  const signature = createHmac('sha256', testSessionSecret)
+    .update(sid)
+    .digest('base64')
+    .replace(/=+$/, '');
+
+  return `connect.sid=${encodeURIComponent(`s:${sid}.${signature}`)}`;
+}
+
+describe('Express app', () => {
+  it('GET /api/health returns 200 when the database check succeeds', async () => {
+    const app = createApp(async () => {});
+    const response = await request(app).get('/api/health');
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, { ok: true, db: 'up' });
+  });
+
+  it('GET /api/health bypasses the session store even with a signed session cookie', async () => {
+    const app = createApp(async () => {});
+    const response = await request(app)
+      .get('/api/health')
+      .set('Cookie', signedSessionCookie('unreachable-session'));
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, { ok: true, db: 'up' });
+    assert.equal(response.headers['set-cookie'], undefined);
+  });
+
+  it('GET /api/health returns 503 when the database check fails', async () => {
+    const app = createApp(async () => {
+      throw new Error('database down');
+    });
+    const originalError = console.error;
+
+    console.error = () => {};
+
+    try {
+      const response = await request(app).get('/api/health');
+
+      assert.equal(response.status, 503);
+      assert.deepEqual(response.body, { ok: false, db: 'down' });
+    } finally {
+      console.error = originalError;
+    }
+  });
+
+  it('GET /api/auth/me returns 401 without an authenticated user', async () => {
+    const app = createApp(async () => {});
+    const response = await request(app).get('/api/auth/me');
+
+    assert.equal(response.status, 401);
+    assert.deepEqual(response.body, { error: 'Unauthorized' });
+  });
+
+  it('GET /api/auth/me returns only the public user fields', async () => {
+    const app = createApp(async () => {}, fakeGuard);
+    const response = await request(app).get('/api/auth/me');
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, {
+      user: {
+        id: testUser.id,
+        username: testUser.username,
+        displayName: testUser.displayName,
+        bio: testUser.bio,
+        avatarUrl: testUser.avatarUrl,
+        createdAt: testUser.createdAt.toISOString(),
+      },
+    });
+    assert.equal('githubId' in response.body.user, false);
+  });
+
+  it('POST /api/posts rejects invalid bodies without touching the database', async () => {
+    const app = createApp(async () => {}, fakeGuard);
+    const invalidPayloads = [
+      {},
+      { body: null },
+      { body: 42 },
+      { body: ['not', 'a', 'string'] },
+      { body: '' },
+      { body: '   ' },
+      { body: 'a'.repeat(1201) },
+    ];
+
+    for (const payload of invalidPayloads) {
+      const response = await request(app).post('/api/posts').send(payload);
+
+      assert.equal(response.status, 400);
+      assert.deepEqual(Object.keys(response.body), ['error']);
+      assert.equal(typeof response.body.error, 'string');
+    }
+  });
+
+  it('PUT /api/posts/:id rejects invalid ids and bodies without touching the database', async () => {
+    const app = createApp(async () => {}, fakeGuard);
+
+    for (const id of ['abc', '0', '-1', '1.5', '999999999999999999999']) {
+      const response = await request(app).put(`/api/posts/${id}`).send({ body: 'Valid post body' });
+
+      assert.equal(response.status, 400);
+      assert.deepEqual(Object.keys(response.body), ['error']);
+      assert.equal(typeof response.body.error, 'string');
+    }
+
+    const invalidPayloads = [
+      {},
+      { body: null },
+      { body: 42 },
+      { body: '' },
+      { body: '   ' },
+      { body: 'a'.repeat(1201) },
+    ];
+
+    for (const payload of invalidPayloads) {
+      const response = await request(app).put('/api/posts/1').send(payload);
+
+      assert.equal(response.status, 400);
+      assert.deepEqual(Object.keys(response.body), ['error']);
+      assert.equal(typeof response.body.error, 'string');
+    }
+  });
+
+  it('unknown routes return the JSON 404 response', async () => {
+    const app = createApp(async () => {});
+    const response = await request(app).get('/api/false-route');
+
+    assert.equal(response.status, 404);
+    assert.deepEqual(response.body, { error: 'Route not found' });
+  });
+
+  it('unexpected errors return 500 without leaking the error', async () => {
+    const app = createApp(async () => {});
+    const originalError = console.error;
+
+    console.error = () => {};
+
+    try {
+      const response = await request(app)
+        .post('/api/health')
+        .set('Content-Type', 'application/json')
+        .send('{"broken":');
+
+      assert.equal(response.status, 500);
+      assert.deepEqual(response.body, { error: 'Server error' });
+      assert.equal(response.text.includes('broken'), false);
+      assert.equal(response.text.includes('JSON'), false);
+    } finally {
+      console.error = originalError;
+    }
+  });
+});

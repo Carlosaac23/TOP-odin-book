@@ -1,0 +1,25 @@
+info:
+  name: Check not found route
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: '{{baseUrl}}/api/false-route'
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '404'
+    - expression: res.body.error
+      operator: eq
+      value: Route not found
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
