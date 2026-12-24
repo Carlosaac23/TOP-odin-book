@@ -7,6 +7,7 @@ import passport from './auth/passport.js';
 import { sessionMiddleware } from './auth/session.js';
 import { requireAuth } from './middleware/require-auth.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createPostRouter } from './routes/posts.js';
 
 export type DatabaseCheck = () => Promise<void>;
 
@@ -33,13 +34,10 @@ export function createApp(
     }
   });
 
-  app.use(
-    '/api/auth',
-    sessionMiddleware,
-    passport.initialize(),
-    passport.session(),
-    createAuthRouter(authGuard)
-  );
+  const authMiddleware = [sessionMiddleware, passport.initialize(), passport.session()];
+
+  app.use('/api/auth', ...authMiddleware, createAuthRouter(authGuard));
+  app.use('/api/posts', ...authMiddleware, createPostRouter(authGuard));
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: 'Route not found' });

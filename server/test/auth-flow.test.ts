@@ -599,6 +599,97 @@ describe(
       assert.equal(meAfter.status, 200);
     });
 
+    it('creates, updates and deletes posts with ownership checks', async () => {
+      const agentA = request.agent(app);
+      const a = await completeLogin(agentA, profiles.a);
+      const agentB = request.agent(app);
+      const b = await completeLogin(agentB, profiles.b);
+
+      const createResponse = await agentA
+        .post('/api/posts')
+        .send({ body: '  First post from A  ' });
+
+      assert.equal(createResponse.status, 201);
+
+      const createdPost = (createResponse.body as { post: Record<string, unknown> }).post;
+
+      assert.deepEqual(Object.keys(createdPost).sort(), [
+        '_count',
+        'author',
+        'body',
+        'createdAt',
+        'id',
+      ]);
+      assert.equal(createdPost.body, 'First post from A');
+
+      const author = createdPost.author as Record<string, unknown>;
+
+      assert.deepEqual(Object.keys(author).sort(), ['avatarUrl', 'displayName', 'id', 'username']);
+      assert.equal(author.id, a.userId);
+      assert.equal(author.username, profiles.a.login);
+      assert.equal(author.displayName, profiles.a.name);
+      assert.equal(author.avatarUrl, profiles.a.avatar_url);
+      assert.deepEqual(createdPost._count, { comments: 0, likes: 0 });
+
+      const postId = createdPost.id as number;
+      const stored = await prisma.post.findUnique({ where: { id: postId } });
+
+      assert.ok(stored);
+      assert.equal(stored.authorId, a.userId);
+      assert.equal(stored.body, 'First post from A');
+
+      const updateResponse = await agentA
+        .put(`/api/posts/${postId}`)
+        .send({ body: 'Updated post from A' });
+
+      assert.equal(updateResponse.status, 200);
+
+      const updatedPost = (updateResponse.body as { post: Record<string, unknown> }).post;
+
+      assert.equal(updatedPost.id, postId);
+      assert.equal(updatedPost.body, 'Updated post from A');
+
+      const storedAfterUpdate = await prisma.post.findUnique({ where: { id: postId } });
+
+      assert.ok(storedAfterUpdate);
+      assert.equal(storedAfterUpdate.body, 'Updated post from A');
+
+      const otherUpdate = await agentB.put(`/api/posts/${postId}`).send({ body: 'Hijacked post' });
+
+      assert.equal(otherUpdate.status, 404);
+      assert.deepEqual(otherUpdate.body, { error: 'Post not found' });
+
+      const otherDelete = await agentB.delete(`/api/posts/${postId}`);
+
+      assert.equal(otherDelete.status, 404);
+      assert.deepEqual(otherDelete.body, { error: 'Post not found' });
+
+      const storedAfterAttempts = await prisma.post.findUnique({ where: { id: postId } });
+
+      assert.ok(storedAfterAttempts);
+      assert.equal(storedAfterAttempts.authorId, a.userId);
+      assert.equal(storedAfterAttempts.body, 'Updated post from A');
+
+      const createBResponse = await agentB.post('/api/posts').send({ body: 'Post from B' });
+
+      assert.equal(createBResponse.status, 201);
+
+      const postBId = (createBResponse.body as { post: { id: number } }).post.id;
+      const storedB = await prisma.post.findUnique({ where: { id: postBId } });
+
+      assert.ok(storedB);
+      assert.equal(storedB.authorId, b.userId);
+
+      const deleteBResponse = await agentB.delete(`/api/posts/${postBId}`);
+
+      assert.equal(deleteBResponse.status, 200);
+      assert.deepEqual(deleteBResponse.body, { ok: true });
+
+      const storedBAfterDelete = await prisma.post.findUnique({ where: { id: postBId } });
+
+      assert.equal(storedBAfterDelete, null);
+    });
+
     it('unknown routes return 404', async () => {
       const response = await request(app).get('/api/false-route');
 

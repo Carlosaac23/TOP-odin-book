@@ -106,6 +106,56 @@ describe('Express app', () => {
     assert.equal('githubId' in response.body.user, false);
   });
 
+  it('POST /api/posts rejects invalid bodies without touching the database', async () => {
+    const app = createApp(async () => {}, fakeGuard);
+    const invalidPayloads = [
+      {},
+      { body: null },
+      { body: 42 },
+      { body: ['not', 'a', 'string'] },
+      { body: '' },
+      { body: '   ' },
+      { body: 'a'.repeat(1201) },
+    ];
+
+    for (const payload of invalidPayloads) {
+      const response = await request(app).post('/api/posts').send(payload);
+
+      assert.equal(response.status, 400);
+      assert.deepEqual(Object.keys(response.body), ['error']);
+      assert.equal(typeof response.body.error, 'string');
+    }
+  });
+
+  it('PUT /api/posts/:id rejects invalid ids and bodies without touching the database', async () => {
+    const app = createApp(async () => {}, fakeGuard);
+
+    for (const id of ['abc', '0', '-1', '1.5', '999999999999999999999']) {
+      const response = await request(app).put(`/api/posts/${id}`).send({ body: 'Valid post body' });
+
+      assert.equal(response.status, 400);
+      assert.deepEqual(Object.keys(response.body), ['error']);
+      assert.equal(typeof response.body.error, 'string');
+    }
+
+    const invalidPayloads = [
+      {},
+      { body: null },
+      { body: 42 },
+      { body: '' },
+      { body: '   ' },
+      { body: 'a'.repeat(1201) },
+    ];
+
+    for (const payload of invalidPayloads) {
+      const response = await request(app).put('/api/posts/1').send(payload);
+
+      assert.equal(response.status, 400);
+      assert.deepEqual(Object.keys(response.body), ['error']);
+      assert.equal(typeof response.body.error, 'string');
+    }
+  });
+
   it('unknown routes return the JSON 404 response', async () => {
     const app = createApp(async () => {});
     const response = await request(app).get('/api/false-route');
