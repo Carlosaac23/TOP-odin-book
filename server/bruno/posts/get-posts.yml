@@ -5,11 +5,37 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/posts'
+  url: "{{baseUrl}}/api/posts"
   headers:
     - name: Cookie
       value: connect.sid={{sessionCookie}}
   auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const cookieHeader = req.getHeader("Cookie")
+        const hasSessionCookie = cookieHeader?.includes("connect.sid=")
+
+        if (hasSessionCookie) {
+            test("with cookie: response 200", () => {
+              expect(res.getStatus()).to.equal(200);
+            });
+
+            test("with cookie: return posts", () => {
+              const body = res.getBody();
+              expect(body.data).to.be.an("array");
+            });
+          } else {
+            test("without cookie: response 401", () => {
+              expect(res.getStatus()).to.equal(401);
+            });
+
+             test("without cookie: error Unauthorized", () => {
+              expect(res.getBody().message).to.equal("Authentication required");
+            });
+          }
 
 settings:
   encodeUrl: true

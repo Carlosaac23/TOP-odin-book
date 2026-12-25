@@ -5,17 +5,20 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/health'
+  url: "{{baseUrl}}/api/health"
   auth: inherit
 
 runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: '200'
-    - expression: res.body.ok
+      value: "200"
+    - expression: res.body.success
       operator: isTruthy
-    - expression: res.body.db
+    - expression: res.body.message
+      operator: eq
+      value: Service is healthy
+    - expression: res.body.data.db
       operator: eq
       value: up
 
