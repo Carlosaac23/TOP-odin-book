@@ -1,11 +1,14 @@
 import type { RequestHandler } from 'express';
 
+import { ResultType } from '@prisma/orm-framework/components/runtime';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { describe, it } from 'node:test';
 import request from 'supertest';
 
-import type { User } from '../generated/prisma/client.js';
+import { db } from '../src/prisma/db.js';
+
+type User = ResultType<typeof db.orm.public.User>;
 
 const testSessionSecret = 'test-session-secret-with-enough-entropy';
 
@@ -48,7 +51,11 @@ describe('Express app', () => {
     const response = await request(app).get('/api/health');
 
     assert.equal(response.status, 200);
-    assert.deepEqual(response.body, { ok: true, db: 'up' });
+    assert.deepEqual(response.body, {
+      success: true,
+      message: 'Service is healthy',
+      data: { db: 'up' },
+    });
   });
 
   it('GET /api/health bypasses the session store even with a signed session cookie', async () => {
@@ -58,7 +65,11 @@ describe('Express app', () => {
       .set('Cookie', signedSessionCookie('unreachable-session'));
 
     assert.equal(response.status, 200);
-    assert.deepEqual(response.body, { ok: true, db: 'up' });
+    assert.deepEqual(response.body, {
+      success: true,
+      message: 'Service is healthy',
+      data: { db: 'up' },
+    });
     assert.equal(response.headers['set-cookie'], undefined);
   });
 
@@ -74,7 +85,11 @@ describe('Express app', () => {
       const response = await request(app).get('/api/health');
 
       assert.equal(response.status, 503);
-      assert.deepEqual(response.body, { ok: false, db: 'down' });
+      assert.deepEqual(response.body, {
+        success: false,
+        message: 'Database is unavailable',
+        error: { code: 'SERVICE_UNAVAILABLE' },
+      });
     } finally {
       console.error = originalError;
     }
@@ -85,7 +100,11 @@ describe('Express app', () => {
     const response = await request(app).get('/api/auth/me');
 
     assert.equal(response.status, 401);
-    assert.deepEqual(response.body, { error: 'Unauthorized' });
+    assert.deepEqual(response.body, {
+      success: false,
+      message: 'Authentication required',
+      error: { code: 'UNAUTHORIZED' },
+    });
   });
 
   it('GET /api/auth/me returns only the public user fields', async () => {
@@ -94,7 +113,9 @@ describe('Express app', () => {
 
     assert.equal(response.status, 200);
     assert.deepEqual(response.body, {
-      user: {
+      success: true,
+      message: 'User profile retrieved successfully',
+      data: {
         id: testUser.id,
         username: testUser.username,
         displayName: testUser.displayName,
@@ -103,7 +124,7 @@ describe('Express app', () => {
         createdAt: testUser.createdAt.toISOString(),
       },
     });
-    assert.equal('githubId' in response.body.user, false);
+    assert.equal('githubId' in response.body.data, false);
   });
 
   it('POST /api/posts rejects invalid bodies without touching the database', async () => {
@@ -122,8 +143,11 @@ describe('Express app', () => {
       const response = await request(app).post('/api/posts').send(payload);
 
       assert.equal(response.status, 400);
-      assert.deepEqual(Object.keys(response.body), ['error']);
-      assert.equal(typeof response.body.error, 'string');
+      assert.deepEqual(response.body, {
+        success: false,
+        message: 'Body must be between 1 and 200 characters',
+        error: { code: 'BAD_REQUEST' },
+      });
     }
   });
 
@@ -134,8 +158,11 @@ describe('Express app', () => {
       const response = await request(app).put(`/api/posts/${id}`).send({ body: 'Valid post body' });
 
       assert.equal(response.status, 400);
-      assert.deepEqual(Object.keys(response.body), ['error']);
-      assert.equal(typeof response.body.error, 'string');
+      assert.deepEqual(response.body, {
+        success: false,
+        message: 'Invalid post id',
+        error: { code: 'BAD_REQUEST' },
+      });
     }
 
     const invalidPayloads = [
@@ -151,8 +178,11 @@ describe('Express app', () => {
       const response = await request(app).put('/api/posts/1').send(payload);
 
       assert.equal(response.status, 400);
-      assert.deepEqual(Object.keys(response.body), ['error']);
-      assert.equal(typeof response.body.error, 'string');
+      assert.deepEqual(response.body, {
+        success: false,
+        message: 'Body must be between 1 and 200 characters',
+        error: { code: 'BAD_REQUEST' },
+      });
     }
   });
 
@@ -161,7 +191,11 @@ describe('Express app', () => {
     const response = await request(app).get('/api/false-route');
 
     assert.equal(response.status, 404);
-    assert.deepEqual(response.body, { error: 'Route not found' });
+    assert.deepEqual(response.body, {
+      success: false,
+      message: 'Route not found',
+      error: { code: 'NOT_FOUND' },
+    });
   });
 
   it('unexpected errors return 500 without leaking the error', async () => {
@@ -177,7 +211,11 @@ describe('Express app', () => {
         .send('{"broken":');
 
       assert.equal(response.status, 500);
-      assert.deepEqual(response.body, { error: 'Server error' });
+      assert.deepEqual(response.body, {
+        success: false,
+        message: 'Server error',
+        error: { code: 'INTERNAL_SERVER_ERROR' },
+      });
       assert.equal(response.text.includes('broken'), false);
       assert.equal(response.text.includes('JSON'), false);
     } finally {

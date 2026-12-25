@@ -133,7 +133,6 @@ describe(
     let codeCounter = 0;
     let githubServer: Server;
     let app: Application;
-    let prisma: typeof import('../lib/prisma.js').prisma;
     let closeSessionStore: () => Promise<void>;
     let pool: Pool;
 
@@ -208,6 +207,7 @@ describe(
       const githubUrl = `http://127.0.0.1:${githubPort}`;
 
       process.env.DATABASE_URL = testDbUrl;
+      process.env.DIRECT_URL = testDbUrl;
       process.env.CLIENT_URL = CLIENT_URL;
       process.env.GITHUB_CLIENT_ID = 'stub-client-id';
       process.env.GITHUB_CLIENT_SECRET = 'stub-client-secret';
@@ -218,14 +218,34 @@ describe(
       process.env.SESSION_SECRET = SESSION_SECRET;
 
       const appModule = await import('../src/app.js');
-      const prismaModule = await import('../lib/prisma.js');
       const sessionModule = await import('../src/auth/session.js');
+      const passportModule = await import('../src/auth/passport.js');
+      const githubStrategy = (
+        passportModule.default as unknown as {
+          _strategy(name: string): {
+            _oauth2: { _authorizeUrl: string; _accessTokenUrl: string };
+            _userProfileURL: string;
+          };
+        }
+      )._strategy('github');
+
+      githubStrategy._oauth2._authorizeUrl = `${githubUrl}/login/oauth/authorize`;
+      githubStrategy._oauth2._accessTokenUrl = `${githubUrl}/login/oauth/access_token`;
+      githubStrategy._userProfileURL = `${githubUrl}/user`;
 
       app = appModule.app;
-      prisma = prismaModule.prisma;
       closeSessionStore = sessionModule.closeSessionStore;
       pool = new Pool({ connectionString: testDbUrl });
     });
+
+    async function findPost(id: number) {
+      const result = await pool.query<{ id: number; authorId: number; body: string }>(
+        'SELECT "id", "authorId", "body" FROM "posts" WHERE "id" = $1',
+        [id]
+      );
+
+      return result.rows[0] ?? null;
+    }
 
     after(async () => {
       await close(githubServer);
@@ -235,11 +255,12 @@ describe(
       }
 
       if (createdGithubIds.size > 0) {
-        await prisma.user.deleteMany({ where: { githubId: { in: [...createdGithubIds] } } });
+        await pool.query('DELETE FROM "users" WHERE "githubId" = ANY($1::text[])', [
+          [...createdGithubIds],
+        ]);
       }
 
       await pool.end();
-      await prisma.$disconnect();
       await closeSessionStore();
     });
 
@@ -315,25 +336,33 @@ describe(
       createdSessionIds.push(sessionIdFromCookieValue(rotatedCookie));
 
       const meResponse = await agent.get('/api/auth/me');
-      const meBody = meResponse.body as { user: Record<string, unknown> };
+      const meBody = meResponse.body as { data: Record<string, unknown> };
 
       assert.equal(meResponse.status, 200);
 
-      return { userId: meBody.user.id as number, cookie: rotatedCookie, callbackUrl };
+      return { userId: meBody.data.id as number, cookie: rotatedCookie, callbackUrl };
     }
 
     async function assertNoLogin(agent: BrowserAgent): Promise<void> {
       const response = await agent.get('/api/auth/me');
 
       assert.equal(response.status, 401);
-      assert.deepEqual(response.body, { error: 'Unauthorized' });
+      assert.deepEqual(response.body, {
+        success: false,
+        message: 'Authentication required',
+        error: { code: 'UNAUTHORIZED' },
+      });
     }
 
     it('GET /api/health returns 200 without a session cookie', async () => {
       const response = await request(app).get('/api/health');
 
       assert.equal(response.status, 200);
-      assert.deepEqual(response.body, { ok: true, db: 'up' });
+      assert.deepEqual(response.body, {
+        success: true,
+        message: 'Service is healthy',
+        data: { db: 'up' },
+      });
       assert.deepEqual(setCookieHeaders(response), []);
     });
 
@@ -341,7 +370,11 @@ describe(
       const response = await request(app).get('/api/auth/me');
 
       assert.equal(response.status, 401);
-      assert.deepEqual(response.body, { error: 'Unauthorized' });
+      assert.deepEqual(response.body, {
+        success: false,
+        message: 'Authentication required',
+        error: { code: 'UNAUTHORIZED' },
+      });
     });
 
     it('GET /api/auth/github redirects with the configured callback and a session-bound state', async () => {
@@ -363,10 +396,10 @@ describe(
       const first = await completeLogin(firstAgent, profiles.a);
 
       const meResponse = await firstAgent.get('/api/auth/me');
-      const meBody = meResponse.body as { user: Record<string, unknown> };
+      const meBody = meResponse.body as { data: Record<string, unknown> };
 
       assert.equal(meResponse.status, 200);
-      assert.deepEqual(Object.keys(meBody.user).sort(), [
+      assert.deepEqual(Object.keys(meBody.data).sort(), [
         'avatarUrl',
         'bio',
         'createdAt',
@@ -374,24 +407,27 @@ describe(
         'id',
         'username',
       ]);
-      assert.equal(meBody.user.username, profiles.a.login);
-      assert.equal(meBody.user.displayName, profiles.a.name);
-      assert.equal(meBody.user.avatarUrl, profiles.a.avatar_url);
-      assert.equal(meBody.user.bio, null);
+      assert.equal(meBody.data.username, profiles.a.login);
+      assert.equal(meBody.data.displayName, profiles.a.name);
+      assert.equal(meBody.data.avatarUrl, profiles.a.avatar_url);
+      assert.equal(meBody.data.bio, null);
 
       const secondAgent = request.agent(app);
       const second = await completeLogin(secondAgent, profiles.a);
 
       assert.equal(second.userId, first.userId, 'second sign-in must reuse the user');
 
-      const count = await prisma.user.count({ where: { githubId: profiles.a.id } });
+      const countResult = await pool.query<{ count: number }>(
+        'SELECT COUNT(*)::int AS count FROM "users" WHERE "githubId" = $1',
+        [profiles.a.id]
+      );
 
-      assert.equal(count, 1);
+      assert.equal(countResult.rows[0]?.count, 1);
 
       const otherMe = await secondAgent.get('/api/auth/me');
 
       assert.equal(otherMe.status, 200);
-      assert.equal((otherMe.body as { user: { id: number } }).user.id, first.userId);
+      assert.equal((otherMe.body as { data: { id: number } }).data.id, first.userId);
     });
 
     it('returns each user to their own cookie jar', async () => {
@@ -407,8 +443,8 @@ describe(
 
       assert.equal(meA.status, 200);
       assert.equal(meB.status, 200);
-      assert.equal((meA.body as { user: { username: string } }).user.username, profiles.a.login);
-      assert.equal((meB.body as { user: { username: string } }).user.username, profiles.b.login);
+      assert.equal((meA.body as { data: { username: string } }).data.username, profiles.a.login);
+      assert.equal((meB.body as { data: { username: string } }).data.username, profiles.b.login);
     });
 
     it('accepts an unexpired session in the previous store format', async () => {
@@ -440,7 +476,7 @@ describe(
         .set('Cookie', signedSessionCookie(sid));
 
       assert.equal(response.status, 200);
-      assert.equal((response.body as { user: { id: number } }).user.id, userId);
+      assert.equal((response.body as { data: { id: number } }).data.id, userId);
     });
 
     it('rejects denied, missing, mismatched and replayed state without logging in', async () => {
@@ -551,7 +587,10 @@ describe(
       const logoutResponse = await agent.post('/api/auth/logout').set('Origin', CLIENT_URL);
 
       assert.equal(logoutResponse.status, 200);
-      assert.deepEqual(logoutResponse.body, { ok: true });
+      assert.deepEqual(logoutResponse.body, {
+        success: true,
+        message: 'Logged out successfully',
+      });
 
       const setCookie = setCookieHeaders(logoutResponse).join('\n');
 
@@ -574,14 +613,22 @@ describe(
       const signedOut = await request(app).post('/api/auth/logout');
 
       assert.equal(signedOut.status, 401);
-      assert.deepEqual(signedOut.body, { error: 'Unauthorized' });
+      assert.deepEqual(signedOut.body, {
+        success: false,
+        message: 'Authentication required',
+        error: { code: 'UNAUTHORIZED' },
+      });
 
       const crossOriginSignedOut = await request(app)
         .post('/api/auth/logout')
         .set('Origin', 'https://evil.example');
 
       assert.equal(crossOriginSignedOut.status, 403);
-      assert.deepEqual(crossOriginSignedOut.body, { error: 'Forbidden' });
+      assert.deepEqual(crossOriginSignedOut.body, {
+        success: false,
+        message: 'Forbidden',
+        error: { code: 'FORBIDDEN' },
+      });
 
       const agent = request.agent(app);
 
@@ -592,7 +639,11 @@ describe(
         .set('Origin', 'https://evil.example');
 
       assert.equal(crossOrigin.status, 403);
-      assert.deepEqual(crossOrigin.body, { error: 'Forbidden' });
+      assert.deepEqual(crossOrigin.body, {
+        success: false,
+        message: 'Forbidden',
+        error: { code: 'FORBIDDEN' },
+      });
 
       const meAfter = await agent.get('/api/auth/me');
 
@@ -611,7 +662,7 @@ describe(
 
       assert.equal(createResponse.status, 201);
 
-      const createdPost = (createResponse.body as { post: Record<string, unknown> }).post;
+      const createdPost = (createResponse.body as { data: Record<string, unknown> }).data;
 
       assert.deepEqual(Object.keys(createdPost).sort(), [
         '_count',
@@ -632,7 +683,7 @@ describe(
       assert.deepEqual(createdPost._count, { comments: 0, likes: 0 });
 
       const postId = createdPost.id as number;
-      const stored = await prisma.post.findUnique({ where: { id: postId } });
+      const stored = await findPost(postId);
 
       assert.ok(stored);
       assert.equal(stored.authorId, a.userId);
@@ -644,12 +695,12 @@ describe(
 
       assert.equal(updateResponse.status, 200);
 
-      const updatedPost = (updateResponse.body as { post: Record<string, unknown> }).post;
+      const updatedPost = (updateResponse.body as { data: Record<string, unknown> }).data;
 
       assert.equal(updatedPost.id, postId);
       assert.equal(updatedPost.body, 'Updated post from A');
 
-      const storedAfterUpdate = await prisma.post.findUnique({ where: { id: postId } });
+      const storedAfterUpdate = await findPost(postId);
 
       assert.ok(storedAfterUpdate);
       assert.equal(storedAfterUpdate.body, 'Updated post from A');
@@ -657,14 +708,22 @@ describe(
       const otherUpdate = await agentB.put(`/api/posts/${postId}`).send({ body: 'Hijacked post' });
 
       assert.equal(otherUpdate.status, 404);
-      assert.deepEqual(otherUpdate.body, { error: 'Post not found' });
+      assert.deepEqual(otherUpdate.body, {
+        success: false,
+        message: 'Post not found',
+        error: { code: 'NOT_FOUND' },
+      });
 
       const otherDelete = await agentB.delete(`/api/posts/${postId}`);
 
       assert.equal(otherDelete.status, 404);
-      assert.deepEqual(otherDelete.body, { error: 'Post not found' });
+      assert.deepEqual(otherDelete.body, {
+        success: false,
+        message: 'Post not found',
+        error: { code: 'NOT_FOUND' },
+      });
 
-      const storedAfterAttempts = await prisma.post.findUnique({ where: { id: postId } });
+      const storedAfterAttempts = await findPost(postId);
 
       assert.ok(storedAfterAttempts);
       assert.equal(storedAfterAttempts.authorId, a.userId);
@@ -674,18 +733,18 @@ describe(
 
       assert.equal(createBResponse.status, 201);
 
-      const postBId = (createBResponse.body as { post: { id: number } }).post.id;
-      const storedB = await prisma.post.findUnique({ where: { id: postBId } });
+      const postBId = (createBResponse.body as { data: { id: number } }).data.id;
+      const storedB = await findPost(postBId);
 
       assert.ok(storedB);
       assert.equal(storedB.authorId, b.userId);
 
       const deleteBResponse = await agentB.delete(`/api/posts/${postBId}`);
 
-      assert.equal(deleteBResponse.status, 200);
-      assert.deepEqual(deleteBResponse.body, { ok: true });
+      assert.equal(deleteBResponse.status, 204);
+      assert.equal(deleteBResponse.text, '');
 
-      const storedBAfterDelete = await prisma.post.findUnique({ where: { id: postBId } });
+      const storedBAfterDelete = await findPost(postBId);
 
       assert.equal(storedBAfterDelete, null);
     });
@@ -694,7 +753,11 @@ describe(
       const response = await request(app).get('/api/false-route');
 
       assert.equal(response.status, 404);
-      assert.deepEqual(response.body, { error: 'Route not found' });
+      assert.deepEqual(response.body, {
+        success: false,
+        message: 'Route not found',
+        error: { code: 'NOT_FOUND' },
+      });
     });
   }
 );
