@@ -5,6 +5,7 @@ import { Router } from 'express';
 import passport from '../auth/passport.js';
 import { SESSION_COOKIE_NAME, SESSION_COOKIE_PATH } from '../auth/session.js';
 import { env } from '../config/env.js';
+import { JSONResponse } from '../helpers/json-response.js';
 import { requireAuth } from '../middleware/require-auth.js';
 
 const CLIENT_URL = env.CLIENT_URL;
@@ -18,7 +19,7 @@ function rejectCrossOrigin(req: Request, res: Response, next: NextFunction): voi
   const origin = req.get('origin');
 
   if (origin && !allowedOrigins.has(origin)) {
-    res.status(403).json({ error: 'Forbidden' });
+    JSONResponse.error(res, 403, 'Forbidden', { code: 'FORBIDDEN' });
     return;
   }
 
@@ -48,15 +49,13 @@ export function createAuthRouter(authGuard: RequestHandler = requireAuth): Route
   );
 
   router.get('/me', authGuard, (req: Request, res: Response) => {
-    res.json({
-      user: {
-        id: req.user?.id,
-        username: req.user?.username,
-        displayName: req.user?.displayName,
-        bio: req.user?.bio,
-        avatarUrl: req.user?.avatarUrl,
-        createdAt: req.user?.createdAt,
-      },
+    JSONResponse.success(res, 200, 'User profile retrieved successfully', {
+      id: req.user?.id,
+      username: req.user?.username,
+      displayName: req.user?.displayName,
+      bio: req.user?.bio,
+      avatarUrl: req.user?.avatarUrl,
+      createdAt: req.user?.createdAt,
     });
   });
 
@@ -78,7 +77,7 @@ export function createAuthRouter(authGuard: RequestHandler = requireAuth): Route
           }
 
           clearSessionCookie(res);
-          res.json({ ok: true });
+          JSONResponse.success(res, 200, 'Logged out successfully');
         });
       });
     }
