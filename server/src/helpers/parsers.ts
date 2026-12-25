@@ -11,7 +11,7 @@ export function parseId(value: unknown): number | null {
 }
 
 export function parseBody(value: unknown): string | null {
-  const MAX_BODY_LENGTH = 1200;
+  const MAX_BODY_LENGTH = 200;
 
   if (typeof value !== 'string') {
     return null;
