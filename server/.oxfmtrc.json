@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["dist", "src/prisma/contract.json", "src/prisma/contract.d.ts"],
+  "ignorePatterns": ["dist", "src/prisma/contract.json", "src/prisma/contract.d.ts", "bruno/**"],
   "singleQuote": true,
   "trailingComma": "es5",
   "arrowParens": "avoid",

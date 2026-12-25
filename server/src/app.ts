@@ -8,6 +8,7 @@ import { requireAuth } from './middleware/require-auth.js';
 import { db } from './prisma/db.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createPostRouter } from './routes/posts.js';
+import { createUserRouter } from './routes/users.js';
 
 export type DatabaseCheck = () => Promise<void>;
 
@@ -38,6 +39,7 @@ export function createApp(
 
   app.use('/api/auth', ...authMiddleware, createAuthRouter(authGuard));
   app.use('/api/posts', ...authMiddleware, createPostRouter(authGuard));
+  app.use('/api/users', ...authMiddleware, createUserRouter(authGuard));
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: 'Route not found' });
