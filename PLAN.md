@@ -1,25 +1,24 @@
 # Odin Book — Implementation Plan
 
-Last updated: 2026-12-18  
+Last updated: 2026-12-25
 Repository: TOP-odin-book
 
 ## 1. Status
 
-- Phase 0 is complete: server scaffold, Prisma 7 schema, initial migration,
+- Phase 0 is complete: server scaffold, Prisma 8 contract and baseline migration,
   health endpoint, lint/format config, and API collection in `server/bruno`.
 - Phase 1 authentication is complete: GitHub OAuth, `express-session` with
   `connect-pg-simple` sessions, Passport GitHub strategy, logout, and the React
   client login/home pages.
-- The HTTP API runs on Express 5 (`server/src/app.ts` and `server/src/server.ts`).
-  `express-session` and Passport middleware are mounted only on the `/api/auth`
-  router in `server/src/routes/auth.ts`, so `/api/health` bypasses the session
-  store.
-- Pending: posts, follows, comments, likes, seed data, remaining client UI,
-  and deployment.
+- Backend posts, users, follows, and likes are complete. The feed returns the
+  current user's posts plus posts from accepted follows; pending requests do not
+  affect it. Bruno collections cover status, auth, posts, users, follows, and
+  likes.
+- Pending: comments, seed data, remaining client UI, and deployment.
 - Known issues:
-  - Migration `20261213013247_rename_tables` still contains `DROP TABLE` and has
-    not been applied to Neon. Replace it with renames if data must be kept.
-  - The rename migration was committed as generated; review it before deploy.
+  - `Like.createdAd` is misspelled in the Prisma contract; renaming it is pending.
+  - No migration was applied or changed in this work; review migrations before
+    applying them to Neon.
 
 ## 2. Product Scope (MVP)
 
@@ -37,21 +36,28 @@ A private social feed. Visitors see only the sign-in page.
 
 ## 3. Architecture
 
-- `client/`: React 19 + Vite 8 + TypeScript 7
-- `server/`: Express 5 on Node.js + Prisma 7 + TypeScript 7 + PostgreSQL (Neon)
+- `client/`: React 19 + Vite 8 + TypeScript 7, with the Cloudflare Vite plugin.
+- `server/`: Express 5 on Node.js + Prisma 8 + TypeScript 7 + PostgreSQL (Neon).
 - Each package has its own `package.json`; no root workspace.
 - Development: client on `:3000`, server on `:4000`.
 - Vite proxies `/api` to `http://localhost:4000`, so cookies stay same-origin.
-- Server uses pooled `DATABASE_URL`; Prisma CLI uses direct `DIRECT_URL`.
-- `.env` is loaded by Node (server) and by `prisma7.config.ts` (Prisma CLI).
-  Do not add `dotenv`.
-- `server/src/server.ts` starts Express directly with `app.listen`. In
-  `server/src/app.ts`, `express.json()` and `GET /api/health` run without session
-  middleware; `/api/auth/*` passes through `express-session` and Passport in
-  `server/src/routes/auth.ts`. Unknown routes return JSON 404 and errors return
+- Session storage uses pooled `DATABASE_URL`; the Prisma ORM runtime and Prisma
+  CLI use direct `DIRECT_URL`.
+- Prisma 8 uses the contract at `server/src/prisma/contract.prisma`, with
+  generated `server/src/prisma/contract.json` and `contract.d.ts` emitted by
+  `prisma contract emit`. `server/src/prisma/db.ts` uses the
+  `@prisma/orm-postgres/runtime` client; `server/prisma.config.ts` configures the
+  Prisma CLI.
+- `.env` is loaded with `dotenv/config` in `server/src/server.ts`,
+  `server/src/prisma/db.ts`, and `server/prisma.config.ts`.
+- `server/src/app.ts` registers `express.json()` and `GET /api/health` before
+  session middleware. The `/api/auth`, `/api/posts`, `/api/users`, and
+  `/api/follow` routers mount `express-session` and Passport; `/api/health`
+  bypasses the session store. Unknown routes return JSON 404 and errors return
   JSON 500.
-- Production: serve `client/dist` from the Express server so the app deploys as
-  one service.
+- Responses use the `JSONResponse` envelope: `{ success: true, message, data? }`
+  for success and `{ success: false, message, error: { code } }` for errors.
+  `204` responses have no body.
 
 ## 4. Data Model
 
@@ -61,7 +67,7 @@ A private social feed. Visitors see only the sign-in page.
 | Follow  | id, requesterId, recipientId, status (PENDING \| ACCEPTED), createdAt, respondedAt |
 | Post    | id, authorId, body, createdAt; index on (authorId, createdAt)                      |
 | Comment | id, postId, authorId, body, createdAt; index on (postId, createdAt)                |
-| Like    | userId, postId, createdAt; primary key (userId, postId)                            |
+| Like    | userId, postId, createdAd (typo for createdAt; pending rename); primary key (userId, postId) |
 
 Follow constraints: `unique(requesterId, recipientId)`; indexes on
 `(recipientId, status)` and `(requesterId, status)`.
@@ -86,30 +92,33 @@ Rules:
 | GET    | `/api/auth/github/callback` |
 | POST   | `/api/auth/logout`          |
 | GET    | `/api/auth/me`              |
+| GET    | `/api/posts`                |
+| POST   | `/api/posts`                |
+| PUT    | `/api/posts/:id`            |
+| DELETE | `/api/posts/:id`            |
+| POST   | `/api/posts/:id/like`       |
+| DELETE | `/api/posts/:id/like`       |
+| GET    | `/api/users`                |
+| GET    | `/api/users/:id`            |
+| PUT    | `/api/users/me`             |
+| POST   | `/api/follow/:userId`       |
+| GET    | `/api/follow`               |
+| POST   | `/api/follow/:id/accept`    |
+| POST   | `/api/follow/:id/reject`    |
 
 ### Planned
 
-| Method | Endpoint                          | Purpose                   |
-| ------ | --------------------------------- | ------------------------- |
-| GET    | `/api/posts`                      | Feed for the current user |
-| POST   | `/api/posts`                      | Create a post             |
-| GET    | `/api/users`                      | List users                |
-| GET    | `/api/users/:id`                  | User profile              |
-| PATCH  | `/api/users/me`                   | Update current user       |
-| POST   | `/api/users/:id/follow`           | Request to follow a user  |
-| GET    | `/api/follow-requests`            | Incoming follow requests  |
-| POST   | `/api/follow-requests/:id/accept` | Accept a follow request   |
-| POST   | `/api/follow-requests/:id/reject` | Reject a follow request   |
-| POST   | `/api/posts/:id/comments`         | Add a comment             |
-| POST   | `/api/posts/:id/like`             | Like a post               |
-| DELETE | `/api/posts/:id/like`             | Unlike a post             |
+| Method | Endpoint                  | Purpose       |
+| ------ | ------------------------- | ------------- |
+| POST   | `/api/posts/:id/comments` | Add a comment |
 
 ## 6. Phases
 
 ### Phase 0 — Base (done)
 
-- Express, TypeScript, Prisma 7, Neon connection, health route, migrations.
-- **Exit:** `GET /api/health` returns `{"ok":true,"db":"up"}`.
+- Express, TypeScript, Prisma 8, Neon connection, health route, migrations.
+- **Exit:** `GET /api/health` returns
+  `{"success":true,"message":"Service is healthy","data":{"db":"up"}}`.
 
 ### Phase 1 — Authentication (done)
 
@@ -118,27 +127,30 @@ Rules:
 - Configure `passport-github2`; create the user on first login.
 - Add `requireAuth` middleware and the sign-in screen.
 - **Exit:** sign in, reload, sign out, and sign in again without duplicates.
-- `express-session` and Passport middleware are scoped to `/api/auth` in the
-  Express 5 router; `/api/health` bypasses the session store.
+- Session and Passport middleware are mounted on the API routers in
+  `server/src/app.ts`; `/api/health` bypasses the session store.
 
-### Phase 2 — Posts
+### Phase 2 — Posts (backend done; client pending)
 
-- `POST /api/posts` with server-side validation.
-- Feed query for the current user only (own posts at first).
-- Post component with author, body, date, comments, and like count.
+- Backend: `GET/POST /api/posts` and `PUT/DELETE /api/posts/:id` with server-side
+  body validation; feed returns the current user's posts plus posts from
+  accepted follows, newest first, limit 20.
+- Client: post component with author, body, date, comments, and like count is
+  pending.
 - **Exit:** create a post and see it after reload.
 
-### Phase 3 — Follows
+### Phase 3 — Follows (backend done; client pending)
 
-- User directory with Follow, Pending, and Following states.
-- Follow requests page with accept and reject.
-- Include accepted follows in the feed query.
+- Backend: `POST /api/follow/:userId`, `GET /api/follow`,
+  `POST /api/follow/:id/accept`, and `POST /api/follow/:id/reject`; the feed
+  includes only accepted follows.
+- Client: user directory states and follow requests page are pending.
 - **Exit:** with two accounts, a post appears in the feed only after acceptance.
 
-### Phase 4 — Comments and Likes
+### Phase 4 — Comments and Likes (likes backend done; comments pending)
 
-- Add and list comments; toggle likes.
-- Reuse the same post component in feed and profile.
+- Likes backend: `POST /api/posts/:id/like` and `DELETE /api/posts/:id/like`.
+- Comments backend and the client comment/like interactions are pending.
 - **Exit:** interactions persist and are visible from both screens.
 
 ### Phase 5 — Client UI
@@ -150,17 +162,26 @@ Rules:
 ### Phase 6 — Seed and Polish
 
 - `prisma/seed.ts` with Faker: users, follows, posts, comments, likes.
-- Configure `migrations.seed` in `prisma7.config.ts`.
+- Configure the seed command in `server/prisma.config.ts`.
 - **Exit:** a fresh database can be seeded with one command.
 
 ### Phase 7 — Deployment
 
-- Deploy server and database; run `prisma migrate deploy`.
+- Deploy server and database; apply database migrations with
+  `npm run db:deploy`.
 - Configure GitHub OAuth callback and session cookie for HTTPS.
-- Build the client and serve it from the Express server.
+- Build and deploy the client.
 - **Exit:** the complete flow works from the public URL with two accounts.
 
 ## 7. End-to-End Verification
+
+For Bruno, run `server/bruno/follows/` with two signed-in test accounts. Set
+`sessionCookie` to the requester's cookie value, `recipientSessionCookie` to
+the recipient's cookie value, and `recipientId` to the recipient's user ID.
+Use a pair without an existing follow in that direction: the run rejects the
+first request, resends it, checks that the requester cannot accept it, and
+ends with an accepted follow. Run `server/bruno/likes/` with `sessionCookie`;
+it creates and deletes its own test post.
 
 1. Signed out, feed and profiles redirect to sign-in; writes are blocked.
 2. User B posts. User A sees it on B's profile but not in A's feed.
@@ -172,15 +193,19 @@ Rules:
 
 ## 8. Risks and Notes
 
-- Prisma 7 does not load `.env` automatically; `prisma7.config.ts` uses
-  `loadEnvFile` from `node:process`.
-- Prisma Client is generated into `server/generated/prisma` and ignored by Git.
-  Run `prisma generate` after schema changes; build and postinstall already do.
+- Prisma 8 contract generation runs through `prisma contract emit`, including the
+  `prebuild` script; generated `contract.json` and `contract.d.ts` live under
+  `server/src/prisma/`.
+- `DIRECT_URL` is read by `server/src/prisma/db.ts` and
+  `server/prisma.config.ts`; set it in `server/.env` before starting the server
+  or running Prisma commands.
+- Neon pooled connections are used for session storage (`DATABASE_URL`); the
+  Prisma ORM runtime and migrations use the direct `DIRECT_URL`.
 - Relative imports need `.js` suffixes under NodeNext.
-- The postinstall hook runs `prisma generate` and therefore needs `DIRECT_URL`.
-- Neon pooled connections are for app traffic; migrations need the direct URL.
-- If Prisma Migrate fails on the shadow database, add a second Neon branch
-  and set `shadowDatabaseUrl`.
+- `Like.createdAd` is a typo in the Prisma contract; renaming it requires a
+  pending migration.
+- Review generated migrations before applying them to Neon; no migration was
+  changed or applied in this work.
 
 ## 9. Commands
 
@@ -188,15 +213,17 @@ Rules:
 
 ```sh
 npm run dev          # start the API with watch mode
-npm run build        # prisma generate + tsc
+npm run build        # prisma contract emit (prebuild) + tsc
 npm start            # run compiled server (dist/src/server.js)
 npm test             # node:test + supertest suite (auth suite needs TEST_DATABASE_URL)
-npm run db:migrate   # prisma migrate dev
-npm run db:deploy    # prisma migrate deploy
+npm run db:deploy    # prisma db migrate
+npm run db:init      # prisma db init
+npm run db:plan      # prisma contract emit && prisma migration plan
+npm run db:update    # prisma contract emit && prisma db update
 npm run db:studio    # prisma studio
 npm run lint         # oxlint
 npm run fmt:check    # oxfmt --check
-npx tsc --noEmit     # typecheck after generating Prisma Client
+npx tsc --noEmit     # typecheck
 ```
 
 ### From `client/`
