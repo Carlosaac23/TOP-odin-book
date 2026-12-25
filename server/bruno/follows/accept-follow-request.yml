@@ -1,0 +1,39 @@
+info:
+  name: Accept follow request
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/follow/{{followId}}/accept"
+  headers:
+    - name: Cookie
+      value: connect.sid={{recipientSessionCookie}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        if (bru.getEnvVar("sessionCookie") || bru.getEnvVar("recipientSessionCookie")) {
+          test("accepts the pending request as the recipient", () => {
+            expect(res.getStatus()).to.equal(200);
+            const { success, data } = res.getBody();
+            expect(success).to.equal(true);
+            expect(data.id).to.equal(Number(bru.getVar("followId")));
+            expect(data.status).to.equal("ACCEPTED");
+            expect(data.respondedAt).to.be.a("string");
+          });
+        } else {
+          test("requires authentication", () => {
+            expect(res.getStatus()).to.equal(401);
+            expect(res.getBody().error.code).to.equal("UNAUTHORIZED");
+          });
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

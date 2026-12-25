@@ -1,0 +1,22 @@
+info:
+  name: Attempt duplicate like
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/posts/{{likePostId}}/like"
+  headers:
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const authenticated = Boolean(bru.getEnvVar("sessionCookie"));
+        test("does not create a duplicate like", () => {
+          expect(res.getStatus()).to.equal(authenticated ? 409 : 401);
+          expect(res.getBody().error.code).to.equal(authenticated ? "CONFLICT" : "UNAUTHORIZED");
+        });

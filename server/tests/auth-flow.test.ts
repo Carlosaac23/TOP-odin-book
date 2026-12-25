@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import type { Application } from 'express';
 import type { IncomingMessage, Server } from 'node:http';
 import type { AddressInfo } from 'node:net';

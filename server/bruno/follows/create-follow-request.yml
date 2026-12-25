@@ -1,0 +1,44 @@
+info:
+  name: Create follow request
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/follow/{{recipientId}}"
+  headers:
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("followId", res.getBody().data.id);
+        }
+    - type: tests
+      code: |-
+        if (bru.getEnvVar("sessionCookie")) {
+          test("creates a pending request for the recipient", () => {
+            expect(res.getStatus()).to.equal(201);
+            const { success, data } = res.getBody();
+            expect(success).to.equal(true);
+            expect(data.recipientId).to.equal(Number(bru.getEnvVar("recipientId")));
+            expect(data.status).to.equal("PENDING");
+            expect(data.respondedAt).to.equal(null);
+          });
+        } else {
+          test("requires authentication", () => {
+            expect(res.getStatus()).to.equal(401);
+            expect(res.getBody().error.code).to.equal("UNAUTHORIZED");
+          });
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

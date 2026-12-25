@@ -27,8 +27,13 @@ export function createPostRouter(authGuard: RequestHandler = requireAuth): Route
       return;
     }
 
+    const followedUsers = await db.orm.public.Follow.select('recipientId')
+      .where({ requesterId: userId, status: 'ACCEPTED' })
+      .all();
+    const authors = [userId, ...followedUsers.map(followedUser => followedUser.recipientId)];
+
     const posts = await postSummary()
-      .where({ authorId: userId })
+      .where(post => post.authorId.in(authors))
       .orderBy([p => p.createdAt.desc(), p => p.id.desc()])
       .limit(20)
       .all();
@@ -110,6 +115,66 @@ export function createPostRouter(authGuard: RequestHandler = requireAuth): Route
 
     if (deleted === 0) {
       JSONResponse.error(res, 404, 'Post not found', { code: 'NOT_FOUND' });
+      return;
+    }
+
+    JSONResponse.noContent(res);
+  });
+
+  router.post('/:id/like', async (req: Request, res: Response) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      JSONResponse.error(res, 401, 'Authentication required', { code: 'UNAUTHORIZED' });
+      return;
+    }
+
+    const postId = parseId(req.params.id);
+
+    if (postId === null) {
+      JSONResponse.error(res, 400, 'Invalid post id', { code: 'BAD_REQUEST' });
+      return;
+    }
+
+    const post = await db.orm.public.Post.select('id').where({ id: postId }).first();
+
+    if (!post) {
+      JSONResponse.error(res, 404, 'Post not found', { code: 'NOT_FOUND' });
+      return;
+    }
+
+    const [like] = await db.orm.public.Like.select('userId', 'postId').createAll(
+      [{ userId, postId }],
+      { onConflict: 'skip' }
+    );
+
+    if (!like) {
+      JSONResponse.error(res, 409, 'Post already liked', { code: 'CONFLICT' });
+      return;
+    }
+
+    JSONResponse.success(res, 201, 'Post liked successfully', like);
+  });
+
+  router.delete('/:id/like', async (req: Request, res: Response) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      JSONResponse.error(res, 401, 'Authentication required', { code: 'UNAUTHORIZED' });
+      return;
+    }
+
+    const postId = parseId(req.params.id);
+
+    if (postId === null) {
+      JSONResponse.error(res, 400, 'Invalid post id', { code: 'BAD_REQUEST' });
+      return;
+    }
+
+    const deleted = await db.orm.public.Like.where({ userId, postId }).deleteAndCount();
+
+    if (deleted === 0) {
+      JSONResponse.error(res, 404, 'Like not found', { code: 'NOT_FOUND' });
       return;
     }
 

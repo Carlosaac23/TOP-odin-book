@@ -1,0 +1,37 @@
+info:
+  name: Resend rejected follow request
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/follow/{{recipientId}}"
+  headers:
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("rejectedFollowId", bru.getVar("followId"));
+          bru.setVar("followId", res.getBody().data.id);
+        }
+    - type: tests
+      code: |-
+        if (bru.getEnvVar("sessionCookie")) {
+          test("creates a new pending request after rejection", () => {
+            expect(res.getStatus()).to.equal(201);
+            const { success, data } = res.getBody();
+            expect(success).to.equal(true);
+            expect(data.id).not.to.equal(Number(bru.getVar("rejectedFollowId")));
+            expect(data.status).to.equal("PENDING");
+          });
+        } else {
+          test("requires authentication", () => {
+            expect(res.getStatus()).to.equal(401);
+            expect(res.getBody().error.code).to.equal("UNAUTHORIZED");
+          });
+        }

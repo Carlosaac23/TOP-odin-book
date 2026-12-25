@@ -116,14 +116,5 @@ export function createUserRouter(authGuard: RequestHandler = requireAuth): Route
     JSONResponse.success(res, 200, 'User updated successfully', user);
   });
 
-  router.post('/:id/follow', (req: Request, res: Response) => {
-    const userId = req.user?.id;
-
-    if (!userId) {
-      JSONResponse.error(res, 401, 'Authentication required', { code: 'UNAUTHORIZED' });
-      return;
-    }
-  });
-
   return router;
 }
