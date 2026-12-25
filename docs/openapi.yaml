@@ -1,0 +1,232 @@
+openapi: 3.0.0
+info:
+  title: openapi
+  version: 1.0.0
+paths:
+  /api/auth/me:
+    get:
+      summary: Get current user session
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_auth_get-current-user-session_yml
+      description: ''
+      tags:
+        - auth
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+  /api/auth/github:
+    get:
+      summary: Login with GitHub
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_auth_login-with-github_yml
+      description: ''
+      tags:
+        - auth
+      responses:
+        '200':
+          description: ''
+  /api/auth/logout:
+    post:
+      summary: Logout
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_auth_logout_yml
+      description: ''
+      tags:
+        - auth
+      responses:
+        '200':
+          description: ''
+  /api/posts:
+    post:
+      summary: Create post
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_posts_create-post_yml
+      description: ''
+      tags:
+        - posts
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Content-Type
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: application/json
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+      requestBody:
+        $ref: '#/components/requestBodies/create_post'
+    get:
+      summary: Get posts
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_posts_get-posts_yml
+      description: ''
+      tags:
+        - posts
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+  /api/posts/{postId}:
+    delete:
+      summary: Delete post
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_posts_delete-post_yml
+      description: ''
+      tags:
+        - posts
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+        - name: postId
+          in: path
+          required: true
+          example: '{{postId}}'
+          schema:
+            type: string
+    put:
+      summary: Update post
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_posts_update-post_yml
+      description: ''
+      tags:
+        - posts
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+        - name: postId
+          in: path
+          required: true
+          example: '{{postId}}'
+          schema:
+            type: string
+      requestBody:
+        $ref: '#/components/requestBodies/update_post'
+  /api/health:
+    get:
+      summary: Check API health
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_status_check-api-health_yml
+      description: ''
+      tags:
+        - status
+      responses:
+        '200':
+          description: ''
+  /api/false-route:
+    get:
+      summary: Check not found route
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_status_check-not-found-route_yml
+      description: ''
+      tags:
+        - status
+      responses:
+        '200':
+          description: ''
+  /api/users/1:
+    get:
+      summary: get-user
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_users_get-user_yml
+      description: ''
+      tags:
+        - users
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+  /api/users:
+    get:
+      summary: Get users
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_users_get-users_yml
+      description: ''
+      tags:
+        - users
+      responses:
+        '200':
+          description: ''
+servers:
+  - url: http://localhost:4000
+    description: Base Server
+  - url: http://localhost:4000
+    description: Variables
+components:
+  schemas:
+    create_post:
+      type: object
+      properties:
+        body:
+          type: string
+      example:
+        body: '{{$randomPhrase}}'
+    update_post:
+      type: object
+      properties:
+        body:
+          type: string
+      example:
+        body: '{{$randomPhrase}}'
+  requestBodies:
+    create_post:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/create_post'
+      description: ''
+      required: true
+    update_post:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/update_post'
+      description: ''
+      required: true
+  securitySchemes: {}
