@@ -9,10 +9,10 @@
     "dark": "#15803D"
   },
   "navigation": {
-    "pages": [
+    "tabs": [
       {
-        "group": "Getting Started",
-        "pages": ["index", "quickstart"]
+        "tab": "API Reference",
+        "openapi": "openapi.yaml"
       }
     ]
   }
