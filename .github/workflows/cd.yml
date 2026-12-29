@@ -74,3 +74,4 @@ jobs:
             exit 1
           fi
           npm run build
+          npm run deploy -- --prebuilt
