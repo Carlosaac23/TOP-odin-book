@@ -1,0 +1,44 @@
+info:
+  name: Like post
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/posts/{{likePostId}}/like"
+  headers:
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        if (bru.getEnvVar("sessionCookie")) {
+            test("with cookie: response 201", () => {
+              expect(res.getStatus()).to.equal(201);
+            });
+
+            test("with cookie: return like", () => {
+              const body = res.getBody();
+              expect(body.data).to.be.an("object");
+              expect(body.data.userId).to.be.a("number");
+              expect(body.data.postId).to.equal(Number(bru.getVar("likePostId")));
+            });
+          } else {
+            test("without cookie: response 401", () => {
+              expect(res.getStatus()).to.equal(401);
+            });
+
+            test("without cookie: error Unauthorized", () => {
+              expect(res.getBody().message).to.equal("Authentication required");
+            });
+          }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

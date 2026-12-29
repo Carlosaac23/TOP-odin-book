@@ -1,12 +1,17 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
+import cors from 'cors';
 import express from 'express';
 
 import passport from './auth/passport.js';
 import { sessionMiddleware } from './auth/session.js';
+import { env } from './config/env.js';
+import { JSONResponse } from './helpers/json-response.js';
+import { rejectForeignOrigin } from './middleware/client-origin.js';
 import { requireAuth } from './middleware/require-auth.js';
 import { db } from './prisma/db.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createFollowRouter } from './routes/follow.js';
 import { createPostRouter } from './routes/posts.js';
 import { createUserRouter } from './routes/users.js';
 
@@ -21,6 +26,21 @@ export function createApp(
   authGuard: RequestHandler = requireAuth
 ) {
   const app = express();
+  const clientOrigin = new URL(env.CLIENT_URL).origin;
+
+  // Render terminates TLS at its ingress proxy; trust the immediate hop for req.secure.
+  if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
+  app.use(
+    '/api',
+    rejectForeignOrigin(clientOrigin),
+    cors({
+      origin: (origin, callback) => callback(null, origin === clientOrigin),
+      credentials: true,
+      methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Accept'],
+    })
+  );
 
   app.use(express.json());
 
@@ -28,10 +48,10 @@ export function createApp(
     try {
       await checkDb();
 
-      res.json({ ok: true, db: 'up' });
+      JSONResponse.success(res, 200, 'Service is healthy', { db: 'up' });
     } catch (error) {
       console.error('Health check failed:', error);
-      res.status(503).json({ ok: false, db: 'down' });
+      JSONResponse.error(res, 503, 'Database is unavailable', { code: 'SERVICE_UNAVAILABLE' });
     }
   });
 
@@ -40,14 +60,21 @@ export function createApp(
   app.use('/api/auth', ...authMiddleware, createAuthRouter(authGuard));
   app.use('/api/posts', ...authMiddleware, createPostRouter(authGuard));
   app.use('/api/users', ...authMiddleware, createUserRouter(authGuard));
+  app.use('/api/follow', ...authMiddleware, createFollowRouter(authGuard));
 
   app.use((_req: Request, res: Response) => {
-    res.status(404).json({ error: 'Route not found' });
+    JSONResponse.error(res, 404, 'Route not found', { code: 'NOT_FOUND' });
   });
 
-  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
     console.error(error);
-    res.status(500).json({ error: 'Server error' });
+
+    if (res.headersSent) {
+      next(error);
+      return;
+    }
+
+    JSONResponse.error(res, 500, 'Server error', { code: 'INTERNAL_SERVER_ERROR' });
   });
 
   return app;

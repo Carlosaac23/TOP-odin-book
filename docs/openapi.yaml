@@ -1,6 +1,6 @@
 openapi: 3.0.0
 info:
-  title: openapi
+  title: openapi2
   version: 1.0.0
 paths:
   /api/auth/me:
@@ -46,12 +46,12 @@ paths:
           description: ''
   /api/posts:
     post:
-      summary: Create post
+      summary: Create post for comments
       operationId: >-
-        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_posts_create-post_yml
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_comments_create-comment-post_yml
       description: ''
       tags:
-        - posts
+        - comments
       responses:
         '200':
           description: ''
@@ -71,14 +71,292 @@ paths:
             type: string
           example: connect.sid={{sessionCookie}}
       requestBody:
-        $ref: '#/components/requestBodies/create_post'
+        $ref: '#/components/requestBodies/create_post_for_comments'
+      x-bruno-variants:
+        - summary: Create post for like
+          operationId: >-
+            home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_likes_create-like-post_yml
+          description: ''
+          tags:
+            - likes
+          responses:
+            '200':
+              description: ''
+          parameters:
+            - name: Content-Type
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: application/json
+            - name: Cookie
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: connect.sid={{sessionCookie}}
+          requestBody:
+            $ref: '#/components/requestBodies/create_post_for_like'
+        - summary: Create post
+          operationId: >-
+            home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_posts_create-post_yml
+          description: ''
+          tags:
+            - posts
+          responses:
+            '200':
+              description: ''
+          parameters:
+            - name: Content-Type
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: application/json
+            - name: Cookie
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: connect.sid={{sessionCookie}}
+          requestBody:
+            $ref: '#/components/requestBodies/create_post'
     get:
-      summary: Get posts
+      summary: Reject invalid pagination
       operationId: >-
-        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_posts_get-posts_yml
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_posts_get-posts-invalid-pagination_yml
       description: ''
       tags:
         - posts
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: limit
+          in: query
+          description: ''
+          required: true
+          schema:
+            type: integer
+            format: int32
+          example: '101'
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+      x-bruno-variants:
+        - summary: Get posts with pagination
+          operationId: >-
+            home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_posts_get-posts-paginated_yml
+          description: ''
+          tags:
+            - posts
+          responses:
+            '200':
+              description: ''
+          parameters:
+            - name: limit
+              in: query
+              description: ''
+              required: true
+              schema:
+                type: integer
+                format: int32
+              example: '1'
+            - name: offset
+              in: query
+              description: ''
+              required: true
+              schema:
+                type: integer
+                format: int32
+              example: '0'
+            - name: Cookie
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: connect.sid={{sessionCookie}}
+        - summary: Get posts
+          operationId: >-
+            home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_posts_get-posts_yml
+          description: ''
+          tags:
+            - posts
+          responses:
+            '200':
+              description: ''
+          parameters:
+            - name: Cookie
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: connect.sid={{sessionCookie}}
+  /api/posts/{commentPostId}/comments:
+    post:
+      summary: Create comment
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_comments_create-comment_yml
+      description: ''
+      tags:
+        - comments
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Content-Type
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: application/json
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+        - name: commentPostId
+          in: path
+          required: true
+          example: '{{commentPostId}}'
+          schema:
+            type: string
+      requestBody:
+        $ref: '#/components/requestBodies/create_comment'
+      x-bruno-variants:
+        - summary: Create second comment
+          operationId: >-
+            home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_comments_create-second-comment_yml
+          description: ''
+          tags:
+            - comments
+          responses:
+            '200':
+              description: ''
+          parameters:
+            - name: Content-Type
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: application/json
+            - name: Cookie
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: connect.sid={{sessionCookie}}
+            - name: commentPostId
+              in: path
+              required: true
+              example: '{{commentPostId}}'
+              schema:
+                type: string
+          requestBody:
+            $ref: '#/components/requestBodies/create_second_comment'
+    get:
+      summary: Get comments with pagination
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_comments_get-comments-paginated_yml
+      description: ''
+      tags:
+        - comments
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: limit
+          in: query
+          description: ''
+          required: true
+          schema:
+            type: integer
+            format: int32
+          example: '1'
+        - name: offset
+          in: query
+          description: ''
+          required: true
+          schema:
+            type: integer
+            format: int32
+          example: '1'
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+        - name: commentPostId
+          in: path
+          required: true
+          example: '{{commentPostId}}'
+          schema:
+            type: string
+      x-bruno-variants:
+        - summary: Get comments
+          operationId: >-
+            home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_comments_get-comments_yml
+          description: ''
+          tags:
+            - comments
+          responses:
+            '200':
+              description: ''
+          parameters:
+            - name: limit
+              in: query
+              description: ''
+              required: true
+              schema:
+                type: integer
+                format: int32
+              example: '20'
+            - name: offset
+              in: query
+              description: ''
+              required: true
+              schema:
+                type: integer
+                format: int32
+              example: '0'
+            - name: Cookie
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: connect.sid={{sessionCookie}}
+            - name: commentPostId
+              in: path
+              required: true
+              example: '{{commentPostId}}'
+              schema:
+                type: string
+  /api/posts/{commentPostId}:
+    delete:
+      summary: Delete post created for comments
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_comments_delete-comment-post_yml
+      description: ''
+      tags:
+        - comments
       responses:
         '200':
           description: ''
@@ -90,6 +368,252 @@ paths:
           schema:
             type: string
           example: connect.sid={{sessionCookie}}
+        - name: commentPostId
+          in: path
+          required: true
+          example: '{{commentPostId}}'
+          schema:
+            type: string
+  /api/follow/{followId}/accept:
+    post:
+      summary: Attempt acceptance as requester
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_follows_accept-as-requester_yml
+      description: ''
+      tags:
+        - follows
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+        - name: followId
+          in: path
+          required: true
+          example: '{{followId}}'
+          schema:
+            type: string
+      x-bruno-variants:
+        - summary: Accept follow request
+          operationId: >-
+            home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_follows_accept-follow-request_yml
+          description: ''
+          tags:
+            - follows
+          responses:
+            '200':
+              description: ''
+          parameters:
+            - name: Cookie
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: connect.sid={{recipientSessionCookie}}
+            - name: followId
+              in: path
+              required: true
+              example: '{{followId}}'
+              schema:
+                type: string
+  /api/follow/{recipientId}:
+    post:
+      summary: Create follow request
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_follows_create-follow-request_yml
+      description: ''
+      tags:
+        - follows
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+        - name: recipientId
+          in: path
+          required: true
+          example: '{{recipientId}}'
+          schema:
+            type: string
+      x-bruno-variants:
+        - summary: Resend rejected follow request
+          operationId: >-
+            home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_follows_resend-follow-request_yml
+          description: ''
+          tags:
+            - follows
+          responses:
+            '200':
+              description: ''
+          parameters:
+            - name: Cookie
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: connect.sid={{sessionCookie}}
+            - name: recipientId
+              in: path
+              required: true
+              example: '{{recipientId}}'
+              schema:
+                type: string
+  /api/follow:
+    get:
+      summary: Get follow requests
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_follows_get-follow-requests_yml
+      description: ''
+      tags:
+        - follows
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{recipientSessionCookie}}
+  /api/follow/{followId}/reject:
+    post:
+      summary: Reject follow request
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_follows_reject-follow-request_yml
+      description: ''
+      tags:
+        - follows
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{recipientSessionCookie}}
+        - name: followId
+          in: path
+          required: true
+          example: '{{followId}}'
+          schema:
+            type: string
+  /api/posts/{likePostId}:
+    delete:
+      summary: Delete like post
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_likes_delete-like-post_yml
+      description: ''
+      tags:
+        - likes
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+        - name: likePostId
+          in: path
+          required: true
+          example: '{{likePostId}}'
+          schema:
+            type: string
+  /api/posts/{likePostId}/like:
+    post:
+      summary: Attempt duplicate like
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_likes_duplicate-like_yml
+      description: ''
+      tags:
+        - likes
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+        - name: likePostId
+          in: path
+          required: true
+          example: '{{likePostId}}'
+          schema:
+            type: string
+      x-bruno-variants:
+        - summary: Like post
+          operationId: >-
+            home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_likes_like-post_yml
+          description: ''
+          tags:
+            - likes
+          responses:
+            '200':
+              description: ''
+          parameters:
+            - name: Cookie
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: connect.sid={{sessionCookie}}
+            - name: likePostId
+              in: path
+              required: true
+              example: '{{likePostId}}'
+              schema:
+                type: string
+    delete:
+      summary: Unlike post
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_likes_unlike-post_yml
+      description: ''
+      tags:
+        - likes
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+        - name: likePostId
+          in: path
+          required: true
+          example: '{{likePostId}}'
+          schema:
+            type: string
   /api/posts/{postId}:
     delete:
       summary: Delete post
@@ -163,7 +687,48 @@ paths:
       responses:
         '200':
           description: ''
-  /api/users/1:
+  /api/users/{recipientId}/posts:
+    get:
+      summary: Get user posts
+      operationId: >-
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_users_get-user-posts_yml
+      description: ''
+      tags:
+        - users
+      responses:
+        '200':
+          description: ''
+      parameters:
+        - name: limit
+          in: query
+          description: ''
+          required: true
+          schema:
+            type: integer
+            format: int32
+          example: '2'
+        - name: offset
+          in: query
+          description: ''
+          required: true
+          schema:
+            type: integer
+            format: int32
+          example: '0'
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+        - name: recipientId
+          in: path
+          required: true
+          example: '{{recipientId}}'
+          schema:
+            type: string
+  /api/users/{recipientId}:
     get:
       summary: get-user
       operationId: >-
@@ -182,17 +747,65 @@ paths:
           schema:
             type: string
           example: connect.sid={{sessionCookie}}
+        - name: recipientId
+          in: path
+          required: true
+          example: '{{recipientId}}'
+          schema:
+            type: string
   /api/users:
     get:
-      summary: Get users
+      summary: Get users with pagination
       operationId: >-
-        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_users_get-users_yml
+        home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_users_get-users-paginated_yml
       description: ''
       tags:
         - users
       responses:
         '200':
           description: ''
+      parameters:
+        - name: limit
+          in: query
+          description: ''
+          required: true
+          schema:
+            type: integer
+            format: int32
+          example: '2'
+        - name: offset
+          in: query
+          description: ''
+          required: true
+          schema:
+            type: integer
+            format: int32
+          example: '0'
+        - name: Cookie
+          in: header
+          description: ''
+          required: true
+          schema:
+            type: string
+          example: connect.sid={{sessionCookie}}
+      x-bruno-variants:
+        - summary: Get users
+          operationId: >-
+            home_carlos_projects_personal_the-odin-project_top-odin-book_server_bruno_users_get-users_yml
+          description: ''
+          tags:
+            - users
+          responses:
+            '200':
+              description: ''
+          parameters:
+            - name: Cookie
+              in: header
+              description: ''
+              required: true
+              schema:
+                type: string
+              example: connect.sid={{sessionCookie}}
 servers:
   - url: http://localhost:4000
     description: Base Server
@@ -200,6 +813,37 @@ servers:
     description: Variables
 components:
   schemas:
+    create_post_for_comments:
+      type: object
+      properties:
+        body:
+          type: string
+      example:
+        body: Post created for Bruno comment checks
+    create_comment:
+      type: object
+      properties:
+        body:
+          type: string
+        authorId:
+          type: integer
+      example:
+        body: First comment
+        authorId: 1
+    create_second_comment:
+      type: object
+      properties:
+        body:
+          type: string
+      example:
+        body: Second comment
+    create_post_for_like:
+      type: object
+      properties:
+        body:
+          type: string
+      example:
+        body: '{{$randomPhrase}}'
     create_post:
       type: object
       properties:
@@ -215,6 +859,34 @@ components:
       example:
         body: '{{$randomPhrase}}'
   requestBodies:
+    create_post_for_comments:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/create_post_for_comments'
+      description: ''
+      required: true
+    create_comment:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/create_comment'
+      description: ''
+      required: true
+    create_second_comment:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/create_second_comment'
+      description: ''
+      required: true
+    create_post_for_like:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/create_post_for_like'
+      description: ''
+      required: true
     create_post:
       content:
         application/json:

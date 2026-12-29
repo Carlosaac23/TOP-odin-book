@@ -1,0 +1,41 @@
+info:
+  name: Get comments
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/posts/{{commentPostId}}/comments?limit=20&offset=0"
+  headers:
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        if (bru.getEnvVar("sessionCookie")) {
+          test("lists comments oldest first", () => {
+            expect(res.getStatus()).to.equal(200);
+            const { success, data } = res.getBody();
+            expect(success).to.equal(true);
+            expect(data).to.be.an("array");
+            expect(data.length).to.equal(2);
+            expect(data[0].id).to.equal(Number(bru.getVar("firstCommentId")));
+            expect(data[1].id).to.equal(Number(bru.getVar("secondCommentId")));
+            expect("githubId" in data[0].author).to.equal(false);
+          });
+        } else {
+          test("requires authentication", () => {
+            expect(res.getStatus()).to.equal(401);
+            expect(res.getBody().error.code).to.equal("UNAUTHORIZED");
+          });
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

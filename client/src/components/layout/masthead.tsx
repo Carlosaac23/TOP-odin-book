@@ -1,123 +1,80 @@
-import { useRef, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
+
+import { BookOpen, Home, Users, Inbox, UserRound, FileText } from 'lucide-react';
 
 import type { CurrentUser } from '@/lib/api';
 
-import { InlineError } from '@/components/feedback/inline-error';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { useLogout } from '@/hooks/use-logout';
-import { editionDate, initials } from '@/lib/formatting';
-import { useAuthStore } from '@/stores/auth-store';
+import { Link } from '@/lib/navigation';
+import { useNavigation } from '@/lib/navigation-context';
 
-import { IndexNav } from './index-nav';
-
-function MemberControls({ user }: { user: CurrentUser }) {
-  const [indexOpen, setIndexOpen] = useState(false);
-  const indexDestination = useRef<string | null>(null);
-  const logout = useLogout();
-  const isSigningOut = useAuthStore(state => state.isSigningOut);
-
-  return (
-    <div className='flex min-w-0 items-center justify-between gap-3 md:justify-end'>
-      <Dialog open={indexOpen} onOpenChange={setIndexOpen}>
-        <DialogTrigger render={<Button variant='outline' className='md:hidden' />}>
-          Index
-        </DialogTrigger>
-        <DialogContent
-          className='index-sheet'
-          finalFocus={() => {
-            const destination = indexDestination.current;
-            indexDestination.current = null;
-            return destination ? document.querySelector<HTMLElement>(destination) : true;
-          }}
-        >
-          <DialogTitle className='mb-2 text-2xl font-semibold tracking-tight'>
-            The index.
-          </DialogTitle>
-          <DialogDescription className='mb-10 text-ink-soft'>
-            Find your place in the almanac.
-          </DialogDescription>
-          <IndexNav
-            onNavigate={destination => {
-              indexDestination.current = destination;
-              setIndexOpen(false);
-            }}
-          />
-        </DialogContent>
-      </Dialog>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant='ghost' className='max-w-full min-w-0 px-2' />}
-          disabled={isSigningOut}
-        >
-          <Avatar className='size-7' aria-hidden='true'>
-            {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt='' />}
-            <AvatarFallback>{initials(user.displayName || user.username)}</AvatarFallback>
-          </Avatar>
-          <span className='max-w-32 truncate text-sm'>
-            {isSigningOut ? 'Signing out…' : user.displayName || user.username}
-          </span>
-          <span aria-hidden='true' className='ml-1 text-xs'>
-            ⌄
-          </span>
-          <span className='sr-only'>Account menu</span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align='end' className='max-w-[calc(100vw-2rem)] min-w-52'>
-          <div className='border-b px-3 py-3 text-xs text-ink-soft'>
-            Signed in as <span className='font-medium text-ink'>@{user.username}</span>
-          </div>
-          <DropdownMenuItem
-            variant='destructive'
-            onClick={() => logout.mutate()}
-            disabled={isSigningOut}
-          >
-            Sign out
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {logout.isError && <InlineError>Couldn’t sign out. Please try again.</InlineError>}
-    </div>
-  );
+interface Link {
+  href: string;
+  label: string;
+  icon: LucideIcon;
 }
 
 export function Masthead({ user }: { user?: CurrentUser }) {
+  const { path } = useNavigation();
+  const logout = useLogout();
+  const links: Link[] = [
+    { href: '/', label: 'Home', icon: Home },
+    { href: '/people', label: 'People', icon: Users },
+    { href: '/requests', label: 'Requests', icon: Inbox },
+    { href: `/users/${user?.id}`, label: 'Profile', icon: UserRound },
+  ];
   return (
-    <header className='pt-5 md:pt-8'>
-      <div className='flex flex-wrap justify-between gap-2 border-b pb-3 text-xs text-ink-soft'>
-        <span className='eyebrow'>An independent corner of the internet</span>
-        <span className='folio'>{editionDate()}</span>
-      </div>
-      <div className='double-rule grid items-end gap-6 py-6 md:grid-cols-[1fr_auto] md:py-8'>
-        <a href='/' className='wordmark w-fit' aria-label='Odin Book home'>
-          odin book<span className='text-olive'>.</span>
-        </a>
-        {user ? (
-          <MemberControls user={user} />
-        ) : (
-          <p className='max-w-48 text-sm leading-relaxed text-ink-soft'>
-            A place for people.
-            <br />A page for their stories.
-          </p>
+    <header
+      className='app-header sticky top-0 z-20 border-b bg-background'
+      style={{ viewTransitionName: 'app-header' }}
+    >
+      <a className='skip-link' href='#main-content'>
+        Skip to content
+      </a>
+      <div className='mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6'>
+        <div className='flex w-full items-center justify-between sm:contents'>
+          <Link href='/' className='flex min-h-11 items-center gap-2 font-semibold tracking-tight'>
+            <BookOpen className='size-5' aria-hidden='true' />
+            Odin Book
+          </Link>
+          {user && (
+            <Button
+              className='sm:order-2'
+              variant='ghost'
+              disabled={logout.isPending}
+              onClick={() => {
+                if (!logout.isPending) logout.mutate();
+              }}
+            >
+              {logout.isPending ? 'Signing out…' : 'Sign out'}
+            </Button>
+          )}
+        </div>
+        {user && (
+          <nav aria-label='Main navigation' className='flex w-full gap-1 sm:order-0 sm:w-auto'>
+            {links.map(({ href, label, icon: Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={path === href ? 'page' : undefined}
+                className='flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-2 text-xs whitespace-nowrap text-muted-foreground hover:bg-muted aria-[current=page]:bg-secondary aria-[current=page]:font-medium aria-[current=page]:text-foreground sm:min-h-11 sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm'
+              >
+                <Icon className='size-4' aria-hidden='true' />
+                <span>{label}</span>
+              </Link>
+            ))}
+            <a
+              className='flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-2 text-xs whitespace-nowrap text-muted-foreground hover:bg-muted sm:min-h-11 sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm'
+              href='https://projects-67f402ce.mintlify.site/introduction'
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              <FileText className='size-4' aria-hidden='true' />
+              <span>Docs</span>
+            </a>
+          </nav>
         )}
-      </div>
-      <div className='flex items-center justify-between gap-3 border-b py-3'>
-        <p className='eyebrow text-ink-soft'>{user ? 'The daily page' : 'The community almanac'}</p>
-        <p className='folio text-xs text-ink-soft'>
-          Vol. 01 <span aria-hidden='true'>—</span> {user ? 'Folio 001' : 'The opening page'}
-        </p>
       </div>
     </header>
   );

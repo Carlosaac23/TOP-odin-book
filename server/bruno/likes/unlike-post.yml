@@ -1,0 +1,37 @@
+info:
+  name: Unlike post
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/posts/{{likePostId}}/like"
+  headers:
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        if (bru.getEnvVar("sessionCookie")) {
+            test("with cookie: response 204", () => {
+              expect(res.getStatus()).to.equal(204);
+            });
+          } else {
+            test("without cookie: response 401", () => {
+              expect(res.getStatus()).to.equal(401);
+            });
+
+            test("without cookie: error Unauthorized", () => {
+              expect(res.getBody().message).to.equal("Authentication required");
+            });
+          }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

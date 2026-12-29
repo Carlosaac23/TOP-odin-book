@@ -3,6 +3,12 @@ variables:
   - name: baseUrl
     value: http://localhost:4000
     description: ""
+  - name: recipientId
+    value: ""
+    description: User ID for the recipient session
   - secret: true
     name: sessionCookie
     description: ""
+  - secret: true
+    name: recipientSessionCookie
+    description: Session cookie for the user receiving the follow request

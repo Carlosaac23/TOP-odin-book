@@ -2,20 +2,27 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+
+import { LOCAL_API_ORIGIN, parseApiOrigin } from './src/lib/api-origin.ts';
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss(), cloudflare()],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
+export default defineConfig(({ command, mode }) => {
+  const { VITE_API_URL } = loadEnv(mode, process.cwd(), 'VITE_');
+  const apiOrigin = parseApiOrigin(
+    VITE_API_URL ?? (command === 'serve' ? LOCAL_API_ORIGIN : undefined)
+  );
+  return {
+    define: { __API_ORIGIN__: JSON.stringify(apiOrigin) },
+    plugins: [react(), tailwindcss(), cloudflare()],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+      },
     },
-  },
-  server: {
-    port: 3000,
-    proxy: {
-      '/api': 'http://localhost:4000',
+    server: {
+      port: 3000,
+      strictPort: true,
     },
-  },
+  };
 });

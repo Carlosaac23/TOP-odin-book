@@ -1,0 +1,22 @@
+info:
+  name: Attempt acceptance as requester
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/follow/{{followId}}/accept"
+  headers:
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const authenticated = Boolean(bru.getEnvVar("sessionCookie"));
+        test("only the recipient can accept the request", () => {
+          expect(res.getStatus()).to.equal(authenticated ? 404 : 401);
+          expect(res.getBody().error.code).to.equal(authenticated ? "NOT_FOUND" : "UNAUTHORIZED");
+        });

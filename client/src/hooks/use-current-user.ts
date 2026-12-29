@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
-import type { CurrentUser } from '../lib/api.ts';
-
-import { getCurrentUser } from '../lib/api.ts';
+import { fetchCurrentUser, type CurrentUser } from '@/lib/api';
+import { queryClient } from '@/lib/query-client';
+import { currentUserQueryKey } from '@/lib/query-keys';
 
 export type CurrentUserState =
   | { status: 'loading' }
@@ -10,21 +11,22 @@ export type CurrentUserState =
   | { status: 'signed-in'; user: CurrentUser }
   | { status: 'error' };
 
-export const currentUserQueryKey = ['current-user'];
-
 export function useCurrentUser(): CurrentUserState {
   const { data, isPending, isError } = useQuery({
     queryKey: currentUserQueryKey,
-    queryFn: getCurrentUser,
+    queryFn: ({ signal }) => fetchCurrentUser(signal),
+    refetchInterval: 60_000,
   });
 
-  if (isPending) {
-    return { status: 'loading' };
-  }
+  useEffect(() => {
+    if (data === null) {
+      void queryClient.cancelQueries({ predicate: query => query.queryKey[0] !== 'current-user' });
+      queryClient.removeQueries({ predicate: query => query.queryKey[0] !== 'current-user' });
+      queryClient.getMutationCache().clear();
+    }
+  }, [data]);
 
-  if (isError) {
-    return { status: 'error' };
-  }
-
+  if (isPending) return { status: 'loading' };
+  if (isError && data === undefined) return { status: 'error' };
   return data ? { status: 'signed-in', user: data } : { status: 'signed-out' };
 }

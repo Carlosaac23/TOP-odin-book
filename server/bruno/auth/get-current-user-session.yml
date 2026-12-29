@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: '{{baseUrl}}/api/auth/me'
+  url: "{{baseUrl}}/api/auth/me"
   headers:
     - name: Cookie
       value: connect.sid={{sessionCookie}}
@@ -25,8 +25,8 @@ runtime:
 
             test("con cookie: devuelve el usuario", () => {
               const body = res.getBody();
-              expect(body.user).to.be.an("object");
-              expect(body.user.username).to.be.a("string").and.not.empty;
+              expect(body.data).to.be.an("object");
+              expect(body.data.username).to.be.a("string").and.not.empty;
             });
           } else {
             test("sin cookie: responde 401", () => {

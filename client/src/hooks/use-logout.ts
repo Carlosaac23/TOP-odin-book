@@ -1,24 +1,16 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
+import { toast } from 'sonner';
 
-import { logout } from '../lib/api.ts';
-import { useAuthStore } from '../stores/auth-store.ts';
-import { currentUserQueryKey } from './use-current-user.ts';
+import { getApiErrorMessage, logout } from '@/lib/api';
+import { clearSession } from '@/lib/query-client';
 
 export function useLogout() {
-  const queryClient = useQueryClient();
-  const setSigningOut = useAuthStore(state => state.setSigningOut);
-
   return useMutation({
     mutationFn: logout,
-    onMutate: async () => {
-      setSigningOut(true);
-      await queryClient.cancelQueries({ queryKey: currentUserQueryKey });
-    },
     onSuccess: () => {
-      queryClient.setQueryData(currentUserQueryKey, null);
+      clearSession();
+      toast.success('Signed out.');
     },
-    onSettled: () => {
-      setSigningOut(false);
-    },
+    onError: error => toast.error(getApiErrorMessage(error)),
   });
 }

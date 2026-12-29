@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: '{{baseUrl}}/api/posts'
+  url: "{{baseUrl}}/api/posts"
   headers:
     - name: Content-Type
       value: application/json
@@ -24,10 +24,34 @@ runtime:
     - type: after-response
       code: |-
         {
-          if (res.status === 201 && res.body.post) {
-            bru.setVar('postId', res.body.post.id)
+          if (res.status === 201 && res.body.data?.id) {
+            bru.setVar('postId', res.body.data?.id)
           }
         }
+    - type: tests
+      code: |-
+        const cookieHeader = req.getHeader("Cookie")
+        const hasSessionCookie = cookieHeader?.includes("connect.sid=")
+
+        if (hasSessionCookie) {
+            test("with cookie: response 201", () => {
+              expect(res.getStatus()).to.equal(201);
+            });
+
+            test("with cookie: return post", () => {
+              const body = res.getBody();
+              expect(body.data).to.be.an("object");
+              expect(body.data.body).to.be.a("string").and.not.empty;
+            });
+          } else {
+            test("without cookie: response 401", () => {
+              expect(res.getStatus()).to.equal(401);
+            });
+
+             test("without cookie: error Unauthorized", () => {
+              expect(res.getBody().message).to.equal("Authentication required");
+            });
+          }
 
 settings:
   encodeUrl: true
