@@ -28,11 +28,8 @@ test('rejects absent or invalid API origins rather than falling back to the clie
 });
 
 test('builds the GitHub navigation URL and preserves endpoint query parameters', () => {
-  assert.equal(apiUrl('/api/auth/github'), 'http://localhost:4000/api/auth/github');
-  assert.equal(
-    apiUrl('/api/posts?limit=20&offset=40'),
-    'http://localhost:4000/api/posts?limit=20&offset=40'
-  );
+  assert.equal(apiUrl('/api/auth/github'), '/api/auth/github');
+  assert.equal(apiUrl('/api/posts?limit=20&offset=40'), '/api/posts?limit=20&offset=40');
 });
 
 test('keeps requests under /api on the backend origin', () => {
@@ -48,7 +45,7 @@ test('keeps requests under /api on the backend origin', () => {
   }
 });
 
-test('uses an injected production origin instead of the local test fallback', async () => {
+test('uses an injected development origin instead of same-origin URLs', async () => {
   const globals = globalThis as typeof globalThis & { __API_ORIGIN__?: string };
   const previous = globals.__API_ORIGIN__;
   globals.__API_ORIGIN__ = 'https://api.example.com/';
@@ -60,5 +57,19 @@ test('uses an injected production origin instead of the local test fallback', as
   } finally {
     if (previous === undefined) delete globals.__API_ORIGIN__;
     else globals.__API_ORIGIN__ = previous;
+  }
+});
+
+test('an explicit empty frontend origin uses same-origin without weakening the upstream parser', async () => {
+  const globals = globalThis as typeof globalThis & { __API_ORIGIN__?: string };
+  globals.__API_ORIGIN__ = '';
+  try {
+    const configured = await import(
+      new URL('../src/lib/api-url.ts?same-origin-test', import.meta.url).href
+    );
+    assert.equal(configured.apiUrl('/api/auth/github'), '/api/auth/github');
+    assert.throws(() => parseApiOrigin('', 'API_ORIGIN'), /API_ORIGIN/);
+  } finally {
+    delete globals.__API_ORIGIN__;
   }
 });
