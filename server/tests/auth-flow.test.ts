@@ -11,11 +11,51 @@ import { after, before, describe, it } from 'node:test';
 import { Pool } from 'pg';
 import request from 'supertest';
 
-const testDbUrl = process.env.TEST_DATABASE_URL;
+import { assertSafeTestDatabaseUrl } from '../src/helpers/test-database.js';
+
 const CLIENT_URL = 'http://localhost:3000';
 const CALLBACK_URL = 'http://localhost:4000/api/auth/github/callback';
 const SESSION_SECRET = 'test-session-secret-with-enough-entropy';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+const previousEnvironment = {
+  DATABASE_URL: process.env.DATABASE_URL,
+  DIRECT_URL: process.env.DIRECT_URL,
+  TEST_DATABASE_URL: process.env.TEST_DATABASE_URL,
+  CLIENT_URL: process.env.CLIENT_URL,
+  GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID,
+  GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET,
+  GITHUB_CALLBACK_URL: process.env.GITHUB_CALLBACK_URL,
+  GITHUB_AUTHORIZATION_URL: process.env.GITHUB_AUTHORIZATION_URL,
+  GITHUB_TOKEN_URL: process.env.GITHUB_TOKEN_URL,
+  GITHUB_USER_PROFILE_URL: process.env.GITHUB_USER_PROFILE_URL,
+  SESSION_SECRET: process.env.SESSION_SECRET,
+};
+
+function restoreEnvironment(): void {
+  for (const [key, value] of Object.entries(previousEnvironment)) {
+    if (value === undefined) {
+      delete process.env[key];
+    } else {
+      process.env[key] = value;
+    }
+  }
+}
+
+const testDbUrl = previousEnvironment.TEST_DATABASE_URL;
+const runningInCi = Boolean(process.env.CI || process.env.GITHUB_ACTIONS);
+
+if (!testDbUrl) {
+  if (runningInCi) {
+    throw new Error('TEST_DATABASE_URL must be set when running integration tests in CI');
+  }
+} else {
+  assertSafeTestDatabaseUrl(
+    testDbUrl,
+    [previousEnvironment.DATABASE_URL, previousEnvironment.DIRECT_URL],
+    { allowLocalEquality: true }
+  );
+}
 
 type BrowserAgent = ReturnType<typeof request.agent>;
 
@@ -263,6 +303,7 @@ describe(
 
       await pool.end();
       await closeSessionStore();
+      restoreEnvironment();
     });
 
     async function startLogin(agent: BrowserAgent): Promise<{
@@ -353,6 +394,52 @@ describe(
         message: 'Authentication required',
         error: { code: 'UNAUTHORIZED' },
       });
+    }
+
+    let generatedProfileCount = 0;
+
+    function makeProfile(label: string): StubProfile {
+      generatedProfileCount += 1;
+
+      const unique = `${suffix}-${label}-${generatedProfileCount}`;
+
+      return {
+        id: `stub-${unique}`,
+        login: `stub-${unique}`,
+        name: `Stub ${label}`,
+        avatar_url: `https://example.com/${label}.png`,
+      };
+    }
+
+    async function loginNewUser(label: string): Promise<{
+      agent: BrowserAgent;
+      userId: number;
+      profile: StubProfile;
+    }> {
+      const profile = makeProfile(label);
+      const agent = request.agent(app);
+      const { userId } = await completeLogin(agent, profile);
+
+      return { agent, userId, profile };
+    }
+
+    async function createPostAs(
+      agent: BrowserAgent,
+      body: string
+    ): Promise<Record<string, unknown> & { id: number }> {
+      const response = await agent.post('/api/posts').send({ body });
+
+      assert.equal(response.status, 201);
+
+      return responseData<Record<string, unknown> & { id: number }>(response);
+    }
+
+    function responseData<T>(response: TestResponse): T {
+      return (response.body as { data: T }).data;
+    }
+
+    function responseIds(response: TestResponse): number[] {
+      return responseData<{ id: number }[]>(response).map(item => item.id);
     }
 
     it('GET /api/health returns 200 without a session cookie', async () => {
@@ -666,13 +753,18 @@ describe(
       const createdPost = (createResponse.body as { data: Record<string, unknown> }).data;
 
       assert.deepEqual(Object.keys(createdPost).sort(), [
-        '_count',
         'author',
         'body',
+        'comments',
         'createdAt',
         'id',
+        'likedByMe',
+        'likes',
       ]);
       assert.equal(createdPost.body, 'First post from A');
+      assert.equal(createdPost.likedByMe, false);
+      assert.equal(createdPost.comments, 0);
+      assert.equal(createdPost.likes, 0);
 
       const author = createdPost.author as Record<string, unknown>;
 
@@ -681,7 +773,6 @@ describe(
       assert.equal(author.username, profiles.a.login);
       assert.equal(author.displayName, profiles.a.name);
       assert.equal(author.avatarUrl, profiles.a.avatar_url);
-      assert.deepEqual(createdPost._count, { comments: 0, likes: 0 });
 
       const postId = createdPost.id as number;
       const stored = await findPost(postId);
@@ -700,6 +791,7 @@ describe(
 
       assert.equal(updatedPost.id, postId);
       assert.equal(updatedPost.body, 'Updated post from A');
+      assert.equal(updatedPost.likedByMe, false);
 
       const storedAfterUpdate = await findPost(postId);
 
@@ -748,6 +840,739 @@ describe(
       const storedBAfterDelete = await findPost(postBId);
 
       assert.equal(storedBAfterDelete, null);
+    });
+
+    it('rejects unauthenticated requests on protected API routes', async () => {
+      const requests = [
+        () => request(app).get('/api/posts'),
+        () => request(app).post('/api/posts').send({ body: 'Unauthenticated post' }),
+        () => request(app).put('/api/posts/1').send({ body: 'Unauthenticated post' }),
+        () => request(app).delete('/api/posts/1'),
+        () => request(app).get('/api/posts/1/comments'),
+        () => request(app).post('/api/posts/1/comments').send({ body: 'Unauthenticated comment' }),
+        () => request(app).post('/api/posts/1/like'),
+        () => request(app).delete('/api/posts/1/like'),
+        () => request(app).get('/api/users'),
+        () => request(app).get('/api/users/1'),
+        () => request(app).get('/api/users/1/posts'),
+        () => request(app).put('/api/users/me').send({ bio: 'Unauthenticated bio' }),
+        () => request(app).post('/api/follow/1'),
+        () => request(app).get('/api/follow'),
+        () => request(app).post('/api/follow/1/accept'),
+        () => request(app).post('/api/follow/1/reject'),
+      ];
+
+      for (const sendRequest of requests) {
+        const response = await sendRequest();
+
+        assert.equal(response.status, 401);
+        assert.deepEqual(response.body, {
+          success: false,
+          message: 'Authentication required',
+          error: { code: 'UNAUTHORIZED' },
+        });
+      }
+    });
+
+    it('stores a bio of exactly 200 characters and rejects longer bios', async () => {
+      const { agent, userId } = await loginNewUser('bio');
+      const bio = 'b'.repeat(200);
+      const accepted = await agent.put('/api/users/me').send({ bio });
+
+      assert.equal(accepted.status, 200);
+      assert.equal(responseData<{ bio: string }>(accepted).bio, bio);
+
+      const tooLong = await agent.put('/api/users/me').send({ bio: 'b'.repeat(201) });
+
+      assert.equal(tooLong.status, 400);
+      assert.deepEqual(tooLong.body, {
+        success: false,
+        message: 'Bio must be at most 200 characters',
+        error: { code: 'BAD_REQUEST' },
+      });
+
+      const profile = await agent.get(`/api/users/${userId}`);
+
+      assert.equal(profile.status, 200);
+      assert.equal(responseData<{ bio: string }>(profile).bio, bio);
+    });
+
+    it('handles follow requests, follow status, feed visibility, rejection and resending', async () => {
+      const a = await loginNewUser('follow-a');
+      const b = await loginNewUser('follow-b');
+      const bPost = await createPostAs(b.agent, 'Post from follow target B');
+      const aPost = await createPostAs(a.agent, 'Post from follow requester A');
+      const bPostId = bPost.id;
+      const aPostId = aPost.id;
+
+      const initialFeed = await a.agent.get('/api/posts');
+
+      assert.equal(initialFeed.status, 200);
+      assert.deepEqual(responseIds(initialFeed), [aPostId]);
+
+      const initialProfile = await a.agent.get(`/api/users/${b.userId}`);
+
+      assert.equal(initialProfile.status, 200);
+      assert.equal(
+        responseData<{ followStatus: string | null }>(initialProfile).followStatus,
+        null
+      );
+
+      const requestResponse = await a.agent.post(`/api/follow/${b.userId}`);
+
+      assert.equal(requestResponse.status, 201);
+
+      const follow = responseData<{
+        id: number;
+        requesterId: number;
+        recipientId: number;
+        status: string;
+        respondedAt: string | null;
+      }>(requestResponse);
+
+      assert.equal(follow.requesterId, a.userId);
+      assert.equal(follow.recipientId, b.userId);
+      assert.equal(follow.status, 'PENDING');
+      assert.equal(follow.respondedAt, null);
+
+      const duplicateRequest = await a.agent.post(`/api/follow/${b.userId}`);
+
+      assert.equal(duplicateRequest.status, 409);
+      assert.deepEqual(duplicateRequest.body, {
+        success: false,
+        message: 'Follow request already exists',
+        error: { code: 'CONFLICT' },
+      });
+
+      const pendingProfile = await a.agent.get(`/api/users/${b.userId}`);
+
+      assert.equal(
+        responseData<{ followStatus: string | null }>(pendingProfile).followStatus,
+        'PENDING'
+      );
+
+      const reverseProfile = await b.agent.get(`/api/users/${a.userId}`);
+
+      assert.equal(
+        responseData<{ followStatus: string | null }>(reverseProfile).followStatus,
+        null
+      );
+
+      const selfProfile = await a.agent.get(`/api/users/${a.userId}`);
+
+      assert.equal(responseData<{ followStatus: string | null }>(selfProfile).followStatus, null);
+
+      const usersResponse = await a.agent.get('/api/users?limit=100');
+      const userEntries =
+        responseData<{ id: number; followStatus: string | null }[]>(usersResponse);
+      const bEntry = userEntries.find(user => user.id === b.userId);
+
+      assert.ok(bEntry);
+      assert.equal(bEntry.followStatus, 'PENDING');
+      assert.equal(userEntries.find(user => user.id === a.userId)?.followStatus, null);
+
+      const feedWhilePending = await a.agent.get('/api/posts');
+
+      assert.deepEqual(responseIds(feedWhilePending), [aPostId]);
+
+      const requesterAccept = await a.agent.post(`/api/follow/${follow.id}/accept`);
+
+      assert.equal(requesterAccept.status, 404);
+      assert.deepEqual(requesterAccept.body, {
+        success: false,
+        message: 'Follow request not found',
+        error: { code: 'NOT_FOUND' },
+      });
+
+      const followRequests = await b.agent.get('/api/follow');
+
+      assert.equal(followRequests.status, 200);
+
+      const pendingRequest = responseData<{ id: number; requester: Record<string, unknown> }[]>(
+        followRequests
+      ).find(item => item.id === follow.id);
+
+      assert.ok(pendingRequest);
+      assert.equal(pendingRequest.requester.id, a.userId);
+      assert.equal('githubId' in pendingRequest.requester, false);
+
+      const rejectResponse = await b.agent.post(`/api/follow/${follow.id}/reject`);
+
+      assert.equal(rejectResponse.status, 204);
+
+      const afterRejectProfile = await a.agent.get(`/api/users/${b.userId}`);
+
+      assert.equal(
+        responseData<{ followStatus: string | null }>(afterRejectProfile).followStatus,
+        null
+      );
+
+      const resendResponse = await a.agent.post(`/api/follow/${b.userId}`);
+
+      assert.equal(resendResponse.status, 201);
+
+      const resentFollow = responseData<{ id: number; status: string }>(resendResponse);
+
+      assert.notEqual(resentFollow.id, follow.id);
+      assert.equal(resentFollow.status, 'PENDING');
+
+      const acceptResponse = await b.agent.post(`/api/follow/${resentFollow.id}/accept`);
+
+      assert.equal(acceptResponse.status, 200);
+
+      const acceptedFollow = responseData<{ status: string; respondedAt: string | null }>(
+        acceptResponse
+      );
+
+      assert.equal(acceptedFollow.status, 'ACCEPTED');
+      assert.equal(typeof acceptedFollow.respondedAt, 'string');
+
+      const secondAcceptResponse = await b.agent.post(`/api/follow/${resentFollow.id}/accept`);
+
+      assert.equal(secondAcceptResponse.status, 404);
+
+      const acceptedProfile = await a.agent.get(`/api/users/${b.userId}`);
+
+      assert.equal(
+        responseData<{ followStatus: string | null }>(acceptedProfile).followStatus,
+        'ACCEPTED'
+      );
+
+      const reverseAcceptedProfile = await b.agent.get(`/api/users/${a.userId}`);
+
+      assert.equal(
+        responseData<{ followStatus: string | null }>(reverseAcceptedProfile).followStatus,
+        null
+      );
+
+      const acceptedUsersResponse = await a.agent.get('/api/users?limit=100');
+      const acceptedBEntry = responseData<{ id: number; followStatus: string | null }[]>(
+        acceptedUsersResponse
+      ).find(user => user.id === b.userId);
+
+      assert.ok(acceptedBEntry);
+      assert.equal(acceptedBEntry.followStatus, 'ACCEPTED');
+
+      const feedAfterAccept = await a.agent.get('/api/posts');
+
+      assert.deepEqual(responseIds(feedAfterAccept), [aPostId, bPostId]);
+
+      const reverseFeedAfterAccept = await b.agent.get('/api/posts');
+
+      assert.deepEqual(responseIds(reverseFeedAfterAccept), [bPostId]);
+    });
+
+    it('returns profile posts with pagination, likes and missing user handling', async () => {
+      const a = await loginNewUser('profile-a');
+      const b = await loginNewUser('profile-b');
+      const firstPost = await createPostAs(a.agent, 'First profile post');
+      const secondPost = await createPostAs(a.agent, 'Second profile post');
+
+      await createPostAs(b.agent, 'Post from another user');
+
+      const likeResponse = await b.agent.post(`/api/posts/${firstPost.id}/like`);
+
+      assert.equal(likeResponse.status, 201);
+
+      const profilePosts = await b.agent.get(`/api/users/${a.userId}/posts`);
+
+      assert.equal(profilePosts.status, 200);
+      assert.deepEqual(responseIds(profilePosts), [secondPost.id, firstPost.id]);
+
+      const [latestProfilePost, likedProfilePost] = responseData<
+        {
+          id: number;
+          likedByMe: boolean;
+          comments: number;
+          likes: number;
+          author: { id: number };
+        }[]
+      >(profilePosts);
+
+      assert.ok(latestProfilePost);
+      assert.ok(likedProfilePost);
+      assert.equal(latestProfilePost.likedByMe, false);
+      assert.equal(likedProfilePost.likedByMe, true);
+      assert.equal(latestProfilePost.comments, 0);
+      assert.equal(latestProfilePost.likes, 0);
+      assert.equal(likedProfilePost.comments, 0);
+      assert.equal(likedProfilePost.likes, 1);
+      assert.equal(latestProfilePost.author.id, a.userId);
+
+      const paginatedProfilePosts = await b.agent.get(
+        `/api/users/${a.userId}/posts?limit=1&offset=1`
+      );
+
+      assert.equal(paginatedProfilePosts.status, 200);
+      assert.deepEqual(responseIds(paginatedProfilePosts), [firstPost.id]);
+
+      const invalidUserPosts = await b.agent.get('/api/users/abc/posts');
+
+      assert.equal(invalidUserPosts.status, 400);
+      assert.deepEqual(invalidUserPosts.body, {
+        success: false,
+        message: 'Invalid user id',
+        error: { code: 'BAD_REQUEST' },
+      });
+
+      const missingUserPosts = await b.agent.get('/api/users/999999999/posts');
+
+      assert.equal(missingUserPosts.status, 404);
+      assert.deepEqual(missingUserPosts.body, {
+        success: false,
+        message: 'User not found',
+        error: { code: 'USER_NOT_FOUND' },
+      });
+
+      const invalidProfilePagination = await b.agent.get(`/api/users/${a.userId}/posts?limit=0`);
+
+      assert.equal(invalidProfilePagination.status, 400);
+      assert.deepEqual(invalidProfilePagination.body, {
+        success: false,
+        message: 'Invalid pagination parameters',
+        error: { code: 'BAD_REQUEST' },
+      });
+    });
+
+    it('paginates posts with defaults, offsets and rejects invalid query inputs', async () => {
+      const { agent } = await loginNewUser('pagination');
+      const postIds: number[] = [];
+
+      for (let index = 0; index < 23; index += 1) {
+        const post = await createPostAs(agent, `Pagination post ${index}`);
+
+        postIds.push(post.id);
+      }
+
+      const newestFirst = [...postIds].reverse();
+      const defaultPage = await agent.get('/api/posts');
+
+      assert.equal(defaultPage.status, 200);
+      assert.deepEqual(responseIds(defaultPage), newestFirst.slice(0, 20));
+
+      const secondPage = await agent.get('/api/posts?offset=20');
+
+      assert.equal(secondPage.status, 200);
+      assert.deepEqual(responseIds(secondPage), newestFirst.slice(20));
+
+      const limitedPage = await agent.get('/api/posts?limit=2&offset=1');
+
+      assert.equal(limitedPage.status, 200);
+      assert.deepEqual(responseIds(limitedPage), newestFirst.slice(1, 3));
+
+      const usersPage = await agent.get('/api/users?limit=2&offset=1');
+
+      assert.equal(usersPage.status, 200);
+
+      const [newerUser, olderUser] = responseData<{ id: number }[]>(usersPage);
+
+      assert.ok(newerUser);
+      assert.ok(olderUser);
+      assert.ok(newerUser.id > olderUser.id);
+      assert.equal(responseData<{ id: number }[]>(usersPage).length, 2);
+
+      const invalidQueries = [
+        'limit=0',
+        'limit=101',
+        'limit=abc',
+        'offset=-1',
+        'limit=',
+        'limit=1&limit=2',
+        'limit[]=1',
+        'limit[foo]=1',
+        'unknown=1',
+      ];
+
+      for (const query of invalidQueries) {
+        const postsResponse = await agent.get(`/api/posts?${query}`);
+
+        assert.equal(postsResponse.status, 400);
+        assert.deepEqual(postsResponse.body, {
+          success: false,
+          message: 'Invalid pagination parameters',
+          error: { code: 'BAD_REQUEST' },
+        });
+      }
+
+      const usersResponse = await agent.get('/api/users?limit=101');
+
+      assert.equal(usersResponse.status, 400);
+      assert.deepEqual(usersResponse.body, {
+        success: false,
+        message: 'Invalid pagination parameters',
+        error: { code: 'BAD_REQUEST' },
+      });
+    });
+
+    it('handles likes, counts, likedByMe and duplicate or missing likes', async () => {
+      const a = await loginNewUser('likes-a');
+      const b = await loginNewUser('likes-b');
+      const post = await createPostAs(a.agent, 'Likeable post');
+      const postId = post.id;
+
+      assert.equal(post.likedByMe, false);
+      assert.equal(post.comments, 0);
+      assert.equal(post.likes, 0);
+
+      const likeResponse = await a.agent.post(`/api/posts/${postId}/like`);
+
+      assert.equal(likeResponse.status, 201);
+
+      const duplicateLike = await a.agent.post(`/api/posts/${postId}/like`);
+
+      assert.equal(duplicateLike.status, 409);
+      assert.deepEqual(duplicateLike.body, {
+        success: false,
+        message: 'Post already liked',
+        error: { code: 'CONFLICT' },
+      });
+
+      const feedAfterLike = await a.agent.get('/api/posts');
+
+      assert.equal(feedAfterLike.status, 200);
+
+      const feedPost = responseData<
+        { id: number; likedByMe: boolean; comments: number; likes: number }[]
+      >(feedAfterLike).find(item => item.id === postId);
+
+      assert.ok(feedPost);
+      assert.equal(feedPost.likedByMe, true);
+      assert.equal(feedPost.comments, 0);
+      assert.equal(feedPost.likes, 1);
+
+      const updateResponse = await a.agent
+        .put(`/api/posts/${postId}`)
+        .send({ body: 'Updated likeable post' });
+
+      assert.equal(updateResponse.status, 200);
+
+      const updatedPost = responseData<{
+        likedByMe: boolean;
+        comments: number;
+        likes: number;
+      }>(updateResponse);
+
+      assert.equal(updatedPost.likedByMe, true);
+      assert.equal(updatedPost.comments, 0);
+      assert.equal(updatedPost.likes, 1);
+
+      const secondLike = await b.agent.post(`/api/posts/${postId}/like`);
+
+      assert.equal(secondLike.status, 201);
+
+      const profileFromA = await a.agent.get(`/api/users/${a.userId}/posts`);
+      const profileFromB = await b.agent.get(`/api/users/${a.userId}/posts`);
+      const [profileEntryFromA] =
+        responseData<{ likedByMe: boolean; likes: number }[]>(profileFromA);
+      const [profileEntryFromB] =
+        responseData<{ likedByMe: boolean; likes: number }[]>(profileFromB);
+
+      assert.ok(profileEntryFromA);
+      assert.ok(profileEntryFromB);
+      assert.equal(profileEntryFromA.likedByMe, true);
+      assert.equal(profileEntryFromA.likes, 2);
+      assert.equal(profileEntryFromB.likedByMe, true);
+      assert.equal(profileEntryFromB.likes, 2);
+
+      const unlikeResponse = await a.agent.delete(`/api/posts/${postId}/like`);
+
+      assert.equal(unlikeResponse.status, 204);
+
+      const duplicateUnlike = await a.agent.delete(`/api/posts/${postId}/like`);
+
+      assert.equal(duplicateUnlike.status, 404);
+      assert.deepEqual(duplicateUnlike.body, {
+        success: false,
+        message: 'Like not found',
+        error: { code: 'NOT_FOUND' },
+      });
+
+      const profileAfterUnlike = await a.agent.get(`/api/users/${a.userId}/posts`);
+      const [afterUnlike] =
+        responseData<{ likedByMe: boolean; likes: number }[]>(profileAfterUnlike);
+
+      assert.ok(afterUnlike);
+      assert.equal(afterUnlike.likedByMe, false);
+      assert.equal(afterUnlike.likes, 1);
+
+      const invalidLike = await a.agent.post('/api/posts/abc/like');
+
+      assert.equal(invalidLike.status, 400);
+      assert.deepEqual(invalidLike.body, {
+        success: false,
+        message: 'Invalid post id',
+        error: { code: 'BAD_REQUEST' },
+      });
+
+      const missingLike = await a.agent.post('/api/posts/999999999/like');
+
+      assert.equal(missingLike.status, 404);
+      assert.deepEqual(missingLike.body, {
+        success: false,
+        message: 'Post not found',
+        error: { code: 'NOT_FOUND' },
+      });
+
+      const invalidUnlike = await a.agent.delete('/api/posts/abc/like');
+
+      assert.equal(invalidUnlike.status, 400);
+
+      const missingUnlike = await a.agent.delete('/api/posts/999999999/like');
+
+      assert.equal(missingUnlike.status, 404);
+      assert.deepEqual(missingUnlike.body, {
+        success: false,
+        message: 'Like not found',
+        error: { code: 'NOT_FOUND' },
+      });
+    });
+
+    it('handles comments with trimming, limits, pagination and missing posts', async () => {
+      const a = await loginNewUser('comments-a');
+      const b = await loginNewUser('comments-b');
+      const post = await createPostAs(a.agent, 'Post for comments');
+      const postId = post.id;
+
+      const emptyComments = await b.agent.get(`/api/posts/${postId}/comments`);
+
+      assert.equal(emptyComments.status, 200);
+      assert.deepEqual(responseData<unknown[]>(emptyComments), []);
+
+      const createResponse = await b.agent
+        .post(`/api/posts/${postId}/comments`)
+        .send({ body: '  Hello comment  ', authorId: a.userId });
+
+      assert.equal(createResponse.status, 201);
+
+      const comment = responseData<Record<string, unknown> & { id: number }>(createResponse);
+
+      assert.deepEqual(Object.keys(comment).sort(), [
+        'author',
+        'authorId',
+        'body',
+        'createdAt',
+        'id',
+        'postId',
+      ]);
+      assert.equal(comment.body, 'Hello comment');
+      assert.equal(comment.postId, postId);
+      assert.equal(comment.authorId, b.userId);
+
+      const author = comment.author as Record<string, unknown>;
+
+      assert.deepEqual(Object.keys(author).sort(), ['avatarUrl', 'displayName', 'id', 'username']);
+      assert.equal(author.id, b.userId);
+      assert.equal('githubId' in author, false);
+
+      const maxLengthBody = 'c'.repeat(200);
+      const maxResponse = await a.agent
+        .post(`/api/posts/${postId}/comments`)
+        .send({ body: `  ${maxLengthBody}  ` });
+
+      assert.equal(maxResponse.status, 201);
+      assert.equal(responseData<{ body: string }>(maxResponse).body, maxLengthBody);
+
+      const invalidPayloads = [
+        {},
+        { body: null },
+        { body: 42 },
+        { body: '' },
+        { body: '   ' },
+        { body: 'c'.repeat(201) },
+      ];
+
+      for (const payload of invalidPayloads) {
+        const response = await b.agent.post(`/api/posts/${postId}/comments`).send(payload);
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(response.body, {
+          success: false,
+          message: 'Body must be between 1 and 200 characters',
+          error: { code: 'BAD_REQUEST' },
+        });
+      }
+
+      for (const id of ['abc', '0', '-1', '1.5']) {
+        const getResponse = await b.agent.get(`/api/posts/${id}/comments`);
+
+        assert.equal(getResponse.status, 400);
+        assert.deepEqual(getResponse.body, {
+          success: false,
+          message: 'Invalid post id',
+          error: { code: 'BAD_REQUEST' },
+        });
+
+        const postResponse = await b.agent
+          .post(`/api/posts/${id}/comments`)
+          .send({ body: 'Valid comment' });
+
+        assert.equal(postResponse.status, 400);
+        assert.deepEqual(postResponse.body, {
+          success: false,
+          message: 'Invalid post id',
+          error: { code: 'BAD_REQUEST' },
+        });
+      }
+
+      const missingPostGet = await b.agent.get('/api/posts/999999999/comments');
+
+      assert.equal(missingPostGet.status, 404);
+      assert.deepEqual(missingPostGet.body, {
+        success: false,
+        message: 'Post not found',
+        error: { code: 'NOT_FOUND' },
+      });
+
+      const missingPostCreate = await b.agent
+        .post('/api/posts/999999999/comments')
+        .send({ body: 'Valid comment' });
+
+      assert.equal(missingPostCreate.status, 404);
+      assert.deepEqual(missingPostCreate.body, {
+        success: false,
+        message: 'Post not found',
+        error: { code: 'NOT_FOUND' },
+      });
+
+      const invalidCommentsPagination = await b.agent.get(
+        `/api/posts/${postId}/comments?limit=101`
+      );
+
+      assert.equal(invalidCommentsPagination.status, 400);
+      assert.deepEqual(invalidCommentsPagination.body, {
+        success: false,
+        message: 'Invalid pagination parameters',
+        error: { code: 'BAD_REQUEST' },
+      });
+
+      const createdCommentIds = [comment.id];
+
+      createdCommentIds.push(responseData<{ id: number }>(maxResponse).id);
+
+      for (let index = 0; index < 19; index += 1) {
+        const response = await a.agent
+          .post(`/api/posts/${postId}/comments`)
+          .send({ body: `Comment ${index + 1}` });
+
+        assert.equal(response.status, 201);
+        createdCommentIds.push(responseData<{ id: number }>(response).id);
+      }
+
+      const defaultPage = await a.agent.get(`/api/posts/${postId}/comments`);
+
+      assert.equal(defaultPage.status, 200);
+      assert.deepEqual(responseIds(defaultPage), createdCommentIds.slice(0, 20));
+
+      const lastPage = await a.agent.get(`/api/posts/${postId}/comments?offset=20`);
+
+      assert.equal(lastPage.status, 200);
+      assert.deepEqual(responseIds(lastPage), createdCommentIds.slice(20));
+
+      const limitedPage = await a.agent.get(`/api/posts/${postId}/comments?limit=2&offset=1`);
+
+      assert.equal(limitedPage.status, 200);
+      assert.deepEqual(responseIds(limitedPage), createdCommentIds.slice(1, 3));
+
+      const feed = await a.agent.get('/api/posts');
+      const feedPost = responseData<{ id: number; comments: number; likes: number }[]>(feed).find(
+        item => item.id === postId
+      );
+
+      assert.ok(feedPost);
+      assert.equal(feedPost.comments, 21);
+      assert.equal(feedPost.likes, 0);
+    });
+
+    it('returns validation errors for invalid and missing user and follow identifiers', async () => {
+      const { agent, userId } = await loginNewUser('ids');
+
+      for (const id of ['abc', '0', '-1', '1.5']) {
+        const userResponse = await agent.get(`/api/users/${id}`);
+
+        assert.equal(userResponse.status, 400);
+        assert.deepEqual(userResponse.body, {
+          success: false,
+          message: 'Invalid user id',
+          error: { code: 'BAD_REQUEST' },
+        });
+
+        const followResponse = await agent.post(`/api/follow/${id}`);
+
+        assert.equal(followResponse.status, 400);
+        assert.deepEqual(followResponse.body, {
+          success: false,
+          message: 'Invalid user id',
+          error: { code: 'BAD_REQUEST' },
+        });
+
+        const acceptResponse = await agent.post(`/api/follow/${id}/accept`);
+
+        assert.equal(acceptResponse.status, 400);
+        assert.deepEqual(acceptResponse.body, {
+          success: false,
+          message: 'Invalid follow request id',
+          error: { code: 'BAD_REQUEST' },
+        });
+
+        const rejectResponse = await agent.post(`/api/follow/${id}/reject`);
+
+        assert.equal(rejectResponse.status, 400);
+        assert.deepEqual(rejectResponse.body, {
+          success: false,
+          message: 'Invalid follow request id',
+          error: { code: 'BAD_REQUEST' },
+        });
+      }
+
+      const missingUser = await agent.get('/api/users/999999999');
+
+      assert.equal(missingUser.status, 404);
+      assert.deepEqual(missingUser.body, {
+        success: false,
+        message: 'User not found',
+        error: { code: 'USER_NOT_FOUND' },
+      });
+
+      const missingFollowUser = await agent.post('/api/follow/999999999');
+
+      assert.equal(missingFollowUser.status, 404);
+      assert.deepEqual(missingFollowUser.body, {
+        success: false,
+        message: 'User not found',
+        error: { code: 'USER_NOT_FOUND' },
+      });
+
+      const selfFollow = await agent.post(`/api/follow/${userId}`);
+
+      assert.equal(selfFollow.status, 400);
+      assert.deepEqual(selfFollow.body, {
+        success: false,
+        message: 'You cannot follow yourself',
+        error: { code: 'BAD_REQUEST' },
+      });
+
+      const missingAccept = await agent.post('/api/follow/999999999/accept');
+
+      assert.equal(missingAccept.status, 404);
+      assert.deepEqual(missingAccept.body, {
+        success: false,
+        message: 'Follow request not found',
+        error: { code: 'NOT_FOUND' },
+      });
+
+      const missingReject = await agent.post('/api/follow/999999999/reject');
+
+      assert.equal(missingReject.status, 404);
+      assert.deepEqual(missingReject.body, {
+        success: false,
+        message: 'Follow request not found',
+        error: { code: 'NOT_FOUND' },
+      });
+
+      const followRequests = await agent.get('/api/follow');
+
+      assert.equal(followRequests.status, 200);
+      assert.deepEqual(responseData<unknown[]>(followRequests), []);
     });
 
     it('unknown routes return 404', async () => {

@@ -5,17 +5,30 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/users/1"
+  url: "{{baseUrl}}/api/users/{{recipientId}}"
   headers:
     - name: Cookie
       value: connect.sid={{sessionCookie}}
   auth: inherit
 
 runtime:
-  assertions:
-    - expression: res.status
-      operator: eq
-      value: "200"
+  scripts:
+    - type: tests
+      code: |-
+        if (bru.getEnvVar("sessionCookie")) {
+          test("returns the recipient profile with follow status", () => {
+            expect(res.getStatus()).to.equal(200);
+            const { success, data } = res.getBody();
+            expect(success).to.equal(true);
+            expect(data.id).to.equal(Number(bru.getEnvVar("recipientId")));
+            expect([null, "PENDING", "ACCEPTED"]).to.include(data.followStatus);
+          });
+        } else {
+          test("requires authentication", () => {
+            expect(res.getStatus()).to.equal(401);
+            expect(res.getBody().error.code).to.equal("UNAUTHORIZED");
+          });
+        }
 
 settings:
   encodeUrl: true

@@ -26,6 +26,14 @@ runtime:
             test("with cookie: return users", () => {
               const body = res.getBody();
               expect(body.data).to.be.an("array");
+              expect(
+                body.data.every(
+                  user =>
+                    user.followStatus === null ||
+                    user.followStatus === "PENDING" ||
+                    user.followStatus === "ACCEPTED"
+                )
+              ).to.equal(true);
             });
           } else {
             test("without cookie: response 401", () => {

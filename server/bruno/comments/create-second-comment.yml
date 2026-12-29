@@ -1,0 +1,50 @@
+info:
+  name: Create second comment
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/posts/{{commentPostId}}/comments"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  body:
+    type: json
+    data: |-
+      {
+        "body": "Second comment"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("secondCommentId", res.getBody().data.id);
+        }
+    - type: tests
+      code: |-
+        if (bru.getEnvVar("sessionCookie")) {
+          test("creates a second comment", () => {
+            expect(res.getStatus()).to.equal(201);
+            const { success, data } = res.getBody();
+            expect(success).to.equal(true);
+            expect(data.body).to.equal("Second comment");
+          });
+        } else {
+          test("requires authentication", () => {
+            expect(res.getStatus()).to.equal(401);
+            expect(res.getBody().error.code).to.equal("UNAUTHORIZED");
+          });
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

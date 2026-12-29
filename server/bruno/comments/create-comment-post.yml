@@ -1,0 +1,53 @@
+info:
+  name: Create post for comments
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/posts"
+  headers:
+    - name: Content-Type
+      value: application/json
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  body:
+    type: json
+    data: |-
+      {
+        "body": "Post created for Bruno comment checks"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("commentPostId", res.getBody().data.id);
+        }
+    - type: tests
+      code: |-
+        if (bru.getEnvVar("sessionCookie")) {
+          test("creates a post for comment requests", () => {
+            expect(res.getStatus()).to.equal(201);
+            const { success, data } = res.getBody();
+            expect(success).to.equal(true);
+            expect(data.body).to.equal("Post created for Bruno comment checks");
+            expect(data.likedByMe).to.equal(false);
+            expect(data.comments).to.equal(0);
+            expect(data.likes).to.equal(0);
+          });
+        } else {
+          test("requires authentication", () => {
+            expect(res.getStatus()).to.equal(401);
+            expect(res.getBody().error.code).to.equal("UNAUTHORIZED");
+          });
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

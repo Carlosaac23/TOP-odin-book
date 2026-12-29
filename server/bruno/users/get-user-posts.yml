@@ -1,0 +1,47 @@
+info:
+  name: Get user posts
+  type: http
+  seq: 3
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/users/{{recipientId}}/posts?limit=2&offset=0"
+  headers:
+    - name: Cookie
+      value: connect.sid={{sessionCookie}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        if (bru.getEnvVar("sessionCookie")) {
+          test("lists profile posts with pagination and like state", () => {
+            expect(res.getStatus()).to.equal(200);
+            const { success, data } = res.getBody();
+            expect(success).to.equal(true);
+            expect(data).to.be.an("array");
+            expect(data.length).to.be.at.most(2);
+            expect(
+              data.every(
+                post =>
+                  post.author.id === Number(bru.getEnvVar("recipientId")) &&
+                  typeof post.likedByMe === "boolean" &&
+                  typeof post.comments === "number" &&
+                  typeof post.likes === "number"
+              )
+            ).to.equal(true);
+          });
+        } else {
+          test("requires authentication", () => {
+            expect(res.getStatus()).to.equal(401);
+            expect(res.getBody().error.code).to.equal("UNAUTHORIZED");
+          });
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

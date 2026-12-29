@@ -12,6 +12,7 @@
     "db:deploy": "prisma db migrate",
     "db:init": "prisma db init",
     "db:plan": "prisma contract emit && prisma migration plan",
+    "db:seed": "tsx src/seed-data.ts",
     "db:studio": "prisma studio",
     "db:update": "prisma contract emit && prisma db update",
     "dev": "tsx watch src/server.ts",

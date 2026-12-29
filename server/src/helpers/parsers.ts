@@ -1,7 +1,14 @@
-import { MAX_BIO_LENGTH, MAX_DISPLAY_NAME_LENGTH } from './constants.js';
+import { MAX_BIO_LENGTH, MAX_DISPLAY_NAME_LENGTH, MAX_PAGE_LIMIT } from './constants.js';
+
+const INTEGER_PATTERN = /^\d+$/;
+
+export interface Pagination {
+  limit: number;
+  offset: number;
+}
 
 export function parseId(value: unknown): number | null {
-  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+  if (typeof value !== 'string' || !INTEGER_PATTERN.test(value)) {
     return null;
   }
 
@@ -33,7 +40,7 @@ export function parseBio(value: unknown): string | null {
 
   const trimmed = value.trim();
 
-  return trimmed.length >= MAX_BIO_LENGTH ? null : trimmed;
+  return trimmed.length > MAX_BIO_LENGTH ? null : trimmed;
 }
 
 export function parseDisplayName(value: unknown): string | null {
@@ -48,4 +55,40 @@ export function parseDisplayName(value: unknown): string | null {
   }
 
   return trimmed;
+}
+
+function parseQueryInteger(value: unknown): number | null {
+  if (typeof value !== 'string' || !INTEGER_PATTERN.test(value)) {
+    return null;
+  }
+
+  const parsed = Number(value);
+
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+export function parsePagination(
+  query: Record<string, unknown>,
+  defaultLimit: number
+): Pagination | null {
+  for (const [key, value] of Object.entries(query)) {
+    if ((key !== 'limit' && key !== 'offset') || typeof value !== 'string') {
+      return null;
+    }
+  }
+
+  const rawLimit = query.limit;
+  const rawOffset = query.offset;
+  const limit = rawLimit === undefined ? defaultLimit : parseQueryInteger(rawLimit);
+  const offset = rawOffset === undefined ? 0 : parseQueryInteger(rawOffset);
+
+  if (limit === null || offset === null) {
+    return null;
+  }
+
+  if (limit < 1 || limit > MAX_PAGE_LIMIT || offset < 0) {
+    return null;
+  }
+
+  return { limit, offset };
 }
