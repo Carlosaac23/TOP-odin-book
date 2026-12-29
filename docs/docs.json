@@ -12,7 +12,7 @@
     "pages": [
       {
         "group": "Getting Started",
-        "pages": ["index", "quickstart"]
+        "pages": ["introduction"]
       }
     ]
   }
