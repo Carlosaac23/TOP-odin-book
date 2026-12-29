@@ -4,12 +4,42 @@
   "version": 1,
   "name": "Odin Book",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#171C1F",
+    "light": "#53646B",
+    "dark": "#171C1F"
+  },
+  "appearance": {
+    "default": "light",
+    "strict": true
+  },
+  "background": {
+    "color": {
+      "light": "#FFFFFF",
+      "dark": "#FFFFFF"
+    }
+  },
+  "fonts": {
+    "family": "Inter"
+  },
+  "navbar": {
+    "links": [
+      {
+        "type": "github",
+        "href": "https://github.com/Carlosaac23/TOP-odin-book"
+      }
+    ]
   },
   "navigation": {
     "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting started",
+            "pages": ["introduction"]
+          }
+        ]
+      },
       {
         "tab": "API Reference",
         "openapi": "openapi.yaml"

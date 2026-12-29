@@ -1,4 +1,6 @@
-import { BookOpen, Home, Users, Inbox, UserRound } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+
+import { BookOpen, Home, Users, Inbox, UserRound, FileText } from 'lucide-react';
 
 import type { CurrentUser } from '@/lib/api';
 
@@ -7,10 +9,16 @@ import { useLogout } from '@/hooks/use-logout';
 import { Link } from '@/lib/navigation';
 import { useNavigation } from '@/lib/navigation-context';
 
+interface Link {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
 export function Masthead({ user }: { user?: CurrentUser }) {
   const { path } = useNavigation();
   const logout = useLogout();
-  const links = [
+  const links: Link[] = [
     { href: '/', label: 'Home', icon: Home },
     { href: '/people', label: 'People', icon: Users },
     { href: '/requests', label: 'Requests', icon: Inbox },
@@ -44,7 +52,7 @@ export function Masthead({ user }: { user?: CurrentUser }) {
           )}
         </div>
         {user && (
-          <nav aria-label='Main navigation' className='flex w-full gap-1 sm:order-none sm:w-auto'>
+          <nav aria-label='Main navigation' className='flex w-full gap-1 sm:order-0 sm:w-auto'>
             {links.map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}
@@ -56,6 +64,15 @@ export function Masthead({ user }: { user?: CurrentUser }) {
                 <span>{label}</span>
               </Link>
             ))}
+            <a
+              className='flex min-h-12 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-2 text-xs whitespace-nowrap text-muted-foreground hover:bg-muted sm:min-h-11 sm:flex-none sm:flex-row sm:gap-2 sm:px-3 sm:text-sm'
+              href='https://projects-67f402ce.mintlify.site/introduction'
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              <FileText className='size-4' aria-hidden='true' />
+              <span>Docs</span>
+            </a>
           </nav>
         )}
       </div>

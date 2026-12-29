@@ -1,4 +1,169 @@
 ---
-title: "Hola"
-description: "Welcome to my project"
+title: "Introduction"
+description: "Explore Odin Book, run the social network locally, and find the API reference."
+mode: "custom"
 ---
+
+<div className="mx-auto max-w-5xl wrap-break-words px-4 py-12 text-[#171C1F] sm:px-6 sm:py-20">
+  <section aria-labelledby="introduction-heading" className="max-w-2xl">
+    <h1 id="introduction-heading" className="text-4xl font-semibold tracking-tight sm:text-5xl">
+      Odin Book
+    </h1>
+    <p className="mt-5 text-lg leading-relaxed text-[#53646B]">
+      A social network for sharing thoughts and keeping up with your people.
+      Built for The Odin Project, with a React client and an Express API backed
+      by PostgreSQL.
+    </p>
+    <div className="mt-8 flex flex-wrap items-center gap-3">
+      <a
+        href="#quickstart"
+        className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#171C1F] px-5 py-2 text-sm font-medium text-white no-underline hover:bg-[#303B40] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#53646B]"
+      >
+        Run locally
+      </a>
+      <a
+        href="https://github.com/Carlosaac23/TOP-odin-book"
+        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#E3E8EA] px-5 py-2 text-sm font-medium text-[#171C1F] no-underline hover:bg-[#F2F4F4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#53646B]"
+      >
+        View repository
+      </a>
+    </div>
+  </section>
+
+<section
+  aria-labelledby="features-heading"
+  className="mt-16 border-t border-[#E3E8EA] pt-8 sm:mt-20"
+>
+  <h2 id="features-heading" className="text-2xl font-semibold tracking-tight">
+    What you can do
+  </h2>
+  <div className="mt-8 grid gap-8 sm:grid-cols-2 sm:gap-x-12">
+    <div>
+      <h3 className="text-base font-medium">Share a thought</h3>
+      <p className="mt-2 text-sm leading-relaxed text-[#53646B]">
+        Publish, edit, and delete your posts. Home brings together your posts and posts from people
+        you follow after they accept your requests.
+      </p>
+    </div>
+    <div>
+      <h3 className="text-base font-medium">Keep the conversation going</h3>
+      <p className="mt-2 text-sm leading-relaxed text-[#53646B]">
+        Like posts, read comments, and add your own replies.
+      </p>
+    </div>
+    <div>
+      <h3 className="text-base font-medium">Find your people</h3>
+      <p className="mt-2 text-sm leading-relaxed text-[#53646B]">
+        Browse people, send follow requests, and accept or decline incoming requests.
+      </p>
+    </div>
+    <div>
+      <h3 className="text-base font-medium">Make yourself at home</h3>
+      <p className="mt-2 text-sm leading-relaxed text-[#53646B]">
+        Sign in with GitHub, explore profiles and their posts, and update your display name and bio.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section
+  id="quickstart"
+  aria-labelledby="quickstart-heading"
+  className="mt-16 scroll-mt-24 border-t border-[#E3E8EA] pt-8 sm:mt-20"
+>
+  <h2 id="quickstart-heading" className="text-2xl font-semibold tracking-tight">
+    Run locally
+  </h2>
+  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#53646B]">
+    Start with a local clone of the repository, Node.js and npm, a PostgreSQL database, and a GitHub
+    OAuth App. Run npm commands inside server or client; there is no root package.
+  </p>
+  <ol className="mt-8 list-decimal space-y-10 pl-5 marker:font-medium">
+    <li className="pl-2">
+      <h3 className="text-lg font-medium">Configure the API</h3>
+      <p className="mt-3 text-sm leading-relaxed text-[#53646B]">
+        From the repository root, prepare the server environment and install dependencies. If you
+        already have an .env file, update it instead of replacing it.
+      </p>
+      <pre className="mt-4 overflow-x-auto rounded-lg bg-[#F2F4F4] p-4 text-sm leading-6 text-[#171C1F]">
+        <code>{"cd server\ncp .env.example .env\nnpm ci"}</code>
+      </pre>
+      <p className="mt-4 text-sm leading-relaxed text-[#53646B]">
+        Edit server/.env using the{" "}
+        <a
+          href="https://github.com/Carlosaac23/TOP-odin-book/blob/main/server/.env.example"
+          className="text-[#171C1F] underline underline-offset-4"
+        >
+          server environment example
+        </a>
+        . Set DATABASE_URL to a pooled connection and DIRECT_URL to a direct connection to the same
+        database. The session store uses DATABASE_URL; Prisma uses DIRECT_URL at runtime and for
+        database commands.
+      </p>
+      <p className="mt-3 text-sm leading-relaxed text-[#53646B]">
+        Set GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, and a random SESSION_SECRET. Keep PORT=4000 and
+        CLIENT_URL=http://localhost:3000 for local development. In your OAuth App, use
+        http://localhost:3000 as the homepage and http://localhost:4000/api/auth/github/callback as
+        the authorization callback, matching GITHUB_CALLBACK_URL in server/.env.
+      </p>
+    </li>
+    <li className="pl-2">
+      <h3 className="text-lg font-medium">Prepare the database and start the API</h3>
+      <p className="mt-3 text-sm leading-relaxed text-[#53646B]">
+        From server, apply the migrations to your development database, then start the API. Review
+        pending migrations before applying them to a database containing data you need to keep.
+      </p>
+      <pre className="mt-4 overflow-x-auto rounded-lg bg-[#F2F4F4] p-4 text-sm leading-6 text-[#171C1F]">
+        <code>{"npm run db:deploy\nnpm run dev"}</code>
+      </pre>
+      <p className="mt-4 text-sm leading-relaxed text-[#53646B]">
+        Check{" "}
+        <a
+          href="http://localhost:4000/api/health"
+          className="text-[#171C1F] underline underline-offset-4"
+        >
+          the API health endpoint
+        </a>{" "}
+        to verify the database connection. Integration tests and the optional seed script require a
+        separate TEST_DATABASE_URL whose database name contains test. Never point it at application
+        data.
+      </p>
+    </li>
+    <li className="pl-2">
+      <h3 className="text-lg font-medium">Start the client</h3>
+      <p className="mt-3 text-sm leading-relaxed text-[#53646B]">
+        In a second terminal, start from the repository root. Create client/.env only if it does not
+        already exist.
+      </p>
+      <pre className="mt-4 overflow-x-auto rounded-lg bg-[#F2F4F4] p-4 text-sm leading-6 text-[#171C1F]">
+        <code>{"cd client\ncp .env.example .env\nnpm ci\nnpm run dev"}</code>
+      </pre>
+      <p className="mt-4 text-sm leading-relaxed text-[#53646B]">
+        The{" "}
+        <a
+          href="https://github.com/Carlosaac23/TOP-odin-book/blob/main/client/.env.example"
+          className="text-[#171C1F] underline underline-offset-4"
+        >
+          client environment example
+        </a>{" "}
+        sets VITE_API_URL=http://localhost:4000, without /api. Open{" "}
+        <a href="http://localhost:3000" className="text-[#171C1F] underline underline-offset-4">
+          http://localhost:3000
+        </a>{" "}
+        and continue with GitHub. Your first sign-in creates your account. Use localhost
+        consistently for both applications and the OAuth callback.
+      </p>
+    </li>
+  </ol>
+</section>
+
+  <section aria-labelledby="api-heading" className="mt-16 border-t border-[#E3E8EA] pt-8 sm:mt-20">
+    <h2 id="api-heading" className="text-2xl font-semibold tracking-tight">
+      Explore the API
+    </h2>
+    <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#53646B]">
+      Open the API Reference tab for endpoint documentation covering authentication,
+      posts, likes, comments, profiles, and follow requests.
+    </p>
+  </section>
+</div>
