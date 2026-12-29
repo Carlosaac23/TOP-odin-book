@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { apiUrl } from '@/lib/api-url';
 import { Link } from '@/lib/navigation';
 
 export function AccessCover({ signUp = false }: { signUp?: boolean }) {
@@ -12,7 +13,11 @@ export function AccessCover({ signUp = false }: { signUp?: boolean }) {
       </p>
       <div className='mt-10 space-y-5 border-t pt-8'>
         <h2 className='text-lg font-medium'>{signUp ? 'Join Odin Book' : 'Welcome back'}</h2>
-        <Button render={<a href='/api/auth/github' />} nativeButton={false} className='w-full'>
+        <Button
+          render={<a href={apiUrl('/api/auth/github')} />}
+          nativeButton={false}
+          className='w-full'
+        >
           Continue with GitHub
         </Button>
         <p className='text-sm leading-relaxed text-muted-foreground'>

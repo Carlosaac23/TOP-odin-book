@@ -1,3 +1,5 @@
+import { apiUrl } from './api-url.ts';
+
 export type FollowStatus = 'PENDING' | 'ACCEPTED';
 
 export interface UserSummary {
@@ -151,7 +153,12 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   let response: Response;
 
   try {
-    response = await fetch(path, { ...init, headers, body: serializedBody });
+    response = await fetch(apiUrl(path), {
+      ...init,
+      headers,
+      body: serializedBody,
+      credentials: 'include',
+    });
   } catch (error) {
     if (isAbortError(error)) {
       throw error;

@@ -16,7 +16,8 @@ The API-driven frontend implementation is complete in `client/`. The existing Gi
 
 ## Code map
 
-- `src/lib/api.ts`: typed request functions and API errors.
+- `src/lib/api.ts`: typed request functions and API errors, with cookies sent to the configured backend.
+- `src/lib/api-origin.ts`, `api-url.ts`: origin validation and URL construction shared by API calls and GitHub navigation. Vite injects the public origin; Node tests use the local backend.
 - `src/lib/navigation.tsx`, `navigation-context.ts`: links and browser history.
 - `src/lib/query-client.ts`, `query-keys.ts`: session cleanup and shared query configuration.
 - `src/hooks/use-api-mutation.ts`: submission guards and mutation feedback.
@@ -36,14 +37,22 @@ npm run fmt:check
 npm run build
 ```
 
+Set `VITE_API_URL` in the build environment or `client/.env`; `.env.example` documents the local value. Production builds require a valid HTTP(S) origin without `/api`.
+
 The automated checks pass. Vite reports a non-blocking warning for the main JavaScript chunk exceeding 500 kB before gzip.
 
-Local Chromium checks use controlled API responses rather than real GitHub accounts. They cover publishing/editing/deleting, lazy comments, like/unlike, profile editing, follow/accept/reject, pagination, form focus and failed-request draft retention, history/direct reloads, not-found, mobile layout, session expiry and logout cache cleanup.
+Earlier Chromium checks used controlled API responses for pagination, form focus, failed-request drafts, editing/deletion, direct reloads, history and not-found states. The direct-connection checks additionally use the real Express API, disposable PostgreSQL and a local GitHub OAuth stub with two browser cookie jars: login, publishing, follow/accept/feed visibility, like/unlike, commenting, profile updates, foreign-origin logout rejection, expiry, logout and mobile layout. The README screenshot uses controlled test data. The compiled production bundle also passed a direct-API login/feed/logout check with the local OAuth stub.
 
-Still verify against the real API with two accounts: sign in, publish, send and accept a follow request, see the followed account's post in the requester's feed, comment, like/unlike, and sign out. Also check real OAuth cookies and reduced motion in the target browsers.
+The full server suite passes 40 tests, including OAuth/session integration against the disposable database. Public GitHub OAuth, HTTPS cookies and behavior on the actual Render/Cloudflare domains still need verification after provider configuration.
 
-## Deployment prerequisite
+## Direct API connection and deployment
 
-`cloudflare.config.ts` serves SPA routes without forwarding `/api`. The API's confirmed HTTPS origin is not supplied in this handoff. Before production verification, configure same-origin `/api` forwarding to that origin, preserving session cookies and redirects, and align server `CLIENT_URL` and `GITHUB_CALLBACK_URL` with the public client URL. Then verify `/api/health`, OAuth redirects, session persistence and logout on the public origin. No production deployment was performed.
+The Vite proxy has been removed. Local development uses `VITE_API_URL=http://localhost:4000` and server `CLIENT_URL=http://localhost:3000`; both use `localhost` consistently. Development defaults to this API origin if the variable is absent. The browser sends cookies directly to the API.
+
+Set `VITE_API_URL` to the Render API's public HTTPS origin in the **Cloudflare build environment**, without `/api`. The value is public and compiled into the bundle, so changing it requires a rebuild. Configure Render's `CLIENT_URL` with the exact frontend origin, `GITHUB_CALLBACK_URL` with the API origin plus `/api/auth/github/callback`, and `NODE_ENV=production`. Register that callback with GitHub. No Cloudflare API forwarding is needed.
+
+Express now allows CORS with credentials for exactly `CLIENT_URL`, handles preflight before sessions and rejects foreign-origin writes before parsing/loading sessions. Production session cookies are `HttpOnly; SameSite=None; Secure`; local HTTP uses `SameSite=Lax`. Creation and logout share the same attributes, and production trusts Render's immediate TLS ingress proxy.
+
+The user accepts the third-party-cookie limitation of using the default Render and Cloudflare domains. Real public OAuth and browser-cookie behavior still need verification after provider configuration. No production deployment was performed.
 
 The API does not provide standalone post detail, user search, unfollow or outgoing-request cancellation. GitHub may overwrite an edited display name on later sign-in.

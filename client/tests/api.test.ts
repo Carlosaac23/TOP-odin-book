@@ -9,6 +9,14 @@ import {
   fetchFeed,
   fetchUserPosts,
   logout,
+  updatePost,
+  likePost,
+  unlikePost,
+  createComment,
+  updateCurrentUser,
+  followUser,
+  acceptFollowRequest,
+  rejectFollowRequest,
 } from '../src/lib/api.ts';
 
 const user = {
@@ -44,14 +52,15 @@ test('sends limit and offset to feed and profile lists', async () => {
   await fetchFeed({ limit: 20, offset: 40 });
   await fetchUserPosts(7, { limit: 20, offset: 20 });
   assert.deepEqual(paths, [
-    '/api/posts?limit=20&offset=40',
-    '/api/users/7/posts?limit=20&offset=20',
+    'http://localhost:4000/api/posts?limit=20&offset=40',
+    'http://localhost:4000/api/users/7/posts?limit=20&offset=20',
   ]);
 });
 
 test('publishes one body field without a title', async () => {
   mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
-    assert.equal(path, '/api/posts');
+    assert.equal(path, 'http://localhost:4000/api/posts');
+    assert.equal(options.credentials, 'include');
     assert.equal(options.method, 'POST');
     assert.equal(new Headers(options.headers).get('Content-Type'), 'application/json');
     assert.deepEqual(JSON.parse(String(options.body)), { body: 'A thought' });
@@ -86,7 +95,7 @@ test('preserves server status, code and message on failure', async () => {
   );
 });
 
-test('rejects HTML returned by a misconfigured API proxy', async () => {
+test('rejects HTML returned by a misconfigured API endpoint', async () => {
   mock.method(globalThis, 'fetch', async () => new Response('<html>SPA fallback</html>'));
   await assert.rejects(fetchCurrentUser(), /unexpected response/);
 });
@@ -107,4 +116,40 @@ test('distinguishes network errors from aborted requests', async () => {
     fetchCurrentUser(),
     error => error instanceof DOMException && error.name === 'AbortError'
   );
+});
+
+test('all session and mutation requests carry cookies to the configured API', async () => {
+  const calls: Array<{ path: string; method: string }> = [];
+  mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
+    assert.equal(options.credentials, 'include');
+    assert.equal(new URL(path).origin, 'http://localhost:4000');
+    calls.push({ path: new URL(path).pathname, method: options.method ?? 'GET' });
+    return Response.json({ success: true, data: user });
+  });
+  await fetchCurrentUser();
+  await logout();
+  await createPost('Hello');
+  await updatePost(2, 'Updated');
+  await deletePost(2);
+  await likePost(2);
+  await unlikePost(2);
+  await createComment(2, 'Comment');
+  await updateCurrentUser({ displayName: 'Reader', bio: '' });
+  await followUser(3);
+  await acceptFollowRequest(4);
+  await rejectFollowRequest(5);
+  assert.deepEqual(calls, [
+    { path: '/api/auth/me', method: 'GET' },
+    { path: '/api/auth/logout', method: 'POST' },
+    { path: '/api/posts', method: 'POST' },
+    { path: '/api/posts/2', method: 'PUT' },
+    { path: '/api/posts/2', method: 'DELETE' },
+    { path: '/api/posts/2/like', method: 'POST' },
+    { path: '/api/posts/2/like', method: 'DELETE' },
+    { path: '/api/posts/2/comments', method: 'POST' },
+    { path: '/api/users/me', method: 'PUT' },
+    { path: '/api/follow/3', method: 'POST' },
+    { path: '/api/follow/4/accept', method: 'POST' },
+    { path: '/api/follow/5/reject', method: 'POST' },
+  ]);
 });

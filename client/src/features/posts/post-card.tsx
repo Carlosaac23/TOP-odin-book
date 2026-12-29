@@ -111,7 +111,7 @@ export function PostCard({ post, currentUserId }: { post: Post; currentUserId: n
           <span className='sr-only'> comments</span>
         </Button>
         {post.author.id === currentUserId && (
-          <div className='ml-auto flex gap-1'>
+          <div className='ml-auto flex items-center gap-1'>
             <Button
               variant='ghost'
               disabled={editing || remove.isPending}

@@ -7,11 +7,12 @@ React 19.3, TypeScript, Vite, TanStack Query, React Hook Form, Zod, Sonner and s
 Run commands from `client/` with Node.js 26:
 
 ```sh
+cp .env.example .env
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Vite forwards `/api` to the Express server at http://localhost:4000. Start the server separately using the repository README. GitHub sign-in uses the existing server session cookie.
+Open http://localhost:3000. The browser calls the Express server at http://localhost:4000 directly, with cookies. Set `VITE_API_URL=http://localhost:4000` in `client/.env`; if the file already exists, add this variable without replacing the file. Development defaults to this origin when the variable is absent. There is no Vite proxy. Start the server separately using the repository README and set its `CLIENT_URL=http://localhost:3000`. Use the same hostname for the frontend, backend and OAuth callback.
 
 ## Routes and data
 
@@ -35,10 +36,18 @@ npm run fmt:check
 npm run build
 ```
 
-The native Node test suites cover API envelopes, authentication expiry, pagination parameters, mutation payloads, network errors, aborts and trimmed form limits. They require no database or GitHub credentials. Real OAuth, cookies and interactions between two accounts still need verification against the server.
+Provide `VITE_API_URL` through `.env` or the build environment before building.
+
+The native Node test suites cover origin validation, absolute API URLs, cookie credentials, API envelopes, authentication expiry, pagination parameters, mutation payloads, network errors, aborts and trimmed form limits. They require no database or GitHub credentials. Real OAuth, cookies and interactions between two accounts still need verification against the server.
 
 ## Deployment
 
-`cloudflare.config.ts` serves SPA routes, but currently has no API proxy. Before deploying for real use, configure same-origin `/api` forwarding to the Express API's confirmed HTTPS origin, preserving cookies and redirects. Align server `CLIENT_URL` and `GITHUB_CALLBACK_URL` with the public client URL and `/api/auth/github/callback`. Verify `/api/health`, OAuth, session persistence and logout on that public origin.
+Set `VITE_API_URL` to the public HTTPS origin of the Render backend **in the Cloudflare build environment**, without `/api` or any other path. The endpoints already contain `/api/...`; the same URL builder is used for requests and GitHub navigation. Production builds reject absent or invalid origins. This value is public and embedded during compilation, so changing it requires rebuilding. Runtime Worker variables do not change the compiled bundle.
+
+`cloudflare.config.ts` serves SPA routes; API forwarding is unnecessary. In Render, set `NODE_ENV=production`, `CLIENT_URL` to the exact public frontend origin, and `GITHUB_CALLBACK_URL` to the API origin plus `/api/auth/github/callback`. Register that same callback with GitHub. The API permits credentialed CORS only for `CLIENT_URL`.
+
+The backend uses `HttpOnly; SameSite=None; Secure` cookies in production and `SameSite=Lax` cookies for local HTTP. Creation and logout use matching cookie attributes. Render's HTTPS ingress is trusted as the immediate proxy. The default Cloudflare and Render domains need third-party cookies to maintain this session; browsers blocking them may prevent login. This limitation is accepted for the current deployment.
+
+Verify `/api/health`, the GitHub redirect to the API, the return to the frontend, `/api/auth/me`, publishing and logout on the real public origins after configuring both providers.
 
 The API does not support user search, unfollow, outgoing-request cancellation or a standalone post detail route. GitHub may replace an edited display name on a subsequent sign-in.

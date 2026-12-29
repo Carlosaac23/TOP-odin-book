@@ -74,6 +74,9 @@ jobs:
     name: Validate client
     runs-on: ubuntu-latest
 
+    env:
+      VITE_API_URL: https://api.example.com
+
     defaults:
       run:
         working-directory: client
