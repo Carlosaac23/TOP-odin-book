@@ -1,10 +1,13 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
+import cors from 'cors';
 import express from 'express';
 
 import passport from './auth/passport.js';
 import { sessionMiddleware } from './auth/session.js';
+import { env } from './config/env.js';
 import { JSONResponse } from './helpers/json-response.js';
+import { rejectForeignOrigin } from './middleware/client-origin.js';
 import { requireAuth } from './middleware/require-auth.js';
 import { db } from './prisma/db.js';
 import { createAuthRouter } from './routes/auth.js';
@@ -23,6 +26,21 @@ export function createApp(
   authGuard: RequestHandler = requireAuth
 ) {
   const app = express();
+  const clientOrigin = new URL(env.CLIENT_URL).origin;
+
+  // Render terminates TLS at its ingress proxy; trust the immediate hop for req.secure.
+  if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
+  app.use(
+    '/api',
+    rejectForeignOrigin(clientOrigin),
+    cors({
+      origin: (origin, callback) => callback(null, origin === clientOrigin),
+      credentials: true,
+      methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Accept'],
+    })
+  );
 
   app.use(express.json());
 

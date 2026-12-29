@@ -3,36 +3,15 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { Router } from 'express';
 
 import passport from '../auth/passport.js';
-import { SESSION_COOKIE_NAME, SESSION_COOKIE_PATH } from '../auth/session.js';
+import { getSessionCookieOptions, SESSION_COOKIE_NAME } from '../auth/session-cookie.js';
 import { env } from '../config/env.js';
 import { JSONResponse } from '../helpers/json-response.js';
 import { requireAuth } from '../middleware/require-auth.js';
 
 const CLIENT_URL = env.CLIENT_URL;
 
-const allowedOrigins = new Set([
-  new URL(CLIENT_URL).origin,
-  new URL(env.GITHUB_CALLBACK_URL).origin,
-]);
-
-function rejectCrossOrigin(req: Request, res: Response, next: NextFunction): void {
-  const origin = req.get('origin');
-
-  if (origin && !allowedOrigins.has(origin)) {
-    JSONResponse.error(res, 403, 'Forbidden', { code: 'FORBIDDEN' });
-    return;
-  }
-
-  next();
-}
-
 function clearSessionCookie(res: Response): void {
-  res.clearCookie(SESSION_COOKIE_NAME, {
-    path: SESSION_COOKIE_PATH,
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-  });
+  res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions());
 }
 
 export function createAuthRouter(authGuard: RequestHandler = requireAuth): Router {
@@ -59,29 +38,24 @@ export function createAuthRouter(authGuard: RequestHandler = requireAuth): Route
     });
   });
 
-  router.post(
-    '/logout',
-    rejectCrossOrigin,
-    authGuard,
-    (req: Request, res: Response, next: NextFunction) => {
-      req.logout(logoutError => {
-        if (logoutError) {
-          next(logoutError);
+  router.post('/logout', authGuard, (req: Request, res: Response, next: NextFunction) => {
+    req.logout(logoutError => {
+      if (logoutError) {
+        next(logoutError);
+        return;
+      }
+
+      req.session.destroy(sessionError => {
+        if (sessionError) {
+          next(sessionError);
           return;
         }
 
-        req.session.destroy(sessionError => {
-          if (sessionError) {
-            next(sessionError);
-            return;
-          }
-
-          clearSessionCookie(res);
-          JSONResponse.success(res, 200, 'Logged out successfully');
-        });
+        clearSessionCookie(res);
+        JSONResponse.success(res, 200, 'Logged out successfully');
       });
-    }
-  );
+    });
+  });
 
   return router;
 }

@@ -222,4 +222,93 @@ describe('Express app', () => {
       console.error = originalError;
     }
   });
+
+  it('returns credentialed CORS headers only for the configured frontend', async () => {
+    const app = createApp(async () => {});
+    for (const origin of [
+      'http://localhost:3000',
+      'https://evil.example',
+      'http://localhost:30000',
+      'null',
+    ]) {
+      const response = await request(app).get('/api/health').set('Origin', origin);
+      assert.equal(response.status, 200);
+      assert.match(response.headers.vary, /Origin/);
+      assert.equal(
+        response.headers['access-control-allow-origin'],
+        origin === 'http://localhost:3000' ? origin : undefined
+      );
+      assert.equal(
+        response.headers['access-control-allow-credentials'],
+        origin === 'http://localhost:3000' ? 'true' : undefined
+      );
+    }
+  });
+
+  it('preflights JSON mutations before authentication or the session store', async () => {
+    const app = createApp(async () => {});
+    for (const [path, method] of [
+      ['/api/posts', 'POST'],
+      ['/api/posts/1', 'PUT'],
+      ['/api/posts/1', 'DELETE'],
+      ['/api/users/me', 'PUT'],
+      ['/api/follow/1', 'POST'],
+      ['/api/auth/logout', 'POST'],
+    ]) {
+      const response = await request(app)
+        .options(path)
+        .set('Origin', 'http://localhost:3000')
+        .set('Access-Control-Request-Method', method)
+        .set('Access-Control-Request-Headers', 'content-type')
+        .set('Cookie', signedSessionCookie('unreachable-session'));
+      assert.equal(response.status, 204);
+      assert.equal(response.headers['access-control-allow-origin'], 'http://localhost:3000');
+      assert.equal(response.headers['access-control-allow-credentials'], 'true');
+      assert.ok(response.headers['access-control-allow-methods'].split(',').includes(method));
+      assert.match(response.headers['access-control-allow-headers'], /Content-Type/i);
+      assert.equal(response.headers['set-cookie'], undefined);
+    }
+  });
+
+  it('rejects foreign writes and preflights before parsing bodies or loading sessions', async () => {
+    const app = createApp(async () => {});
+    for (const origin of ['https://evil.example', 'null', 'http://localhost:4000']) {
+      for (const method of ['post', 'put', 'delete', 'options'] as const) {
+        const response = await request(app)
+          [method]('/api/posts/1')
+          .set('Origin', origin)
+          .set('Cookie', signedSessionCookie('unreachable-session'))
+          .set('Content-Type', 'application/json')
+          .send('{"broken":');
+        assert.equal(response.status, 403);
+        assert.deepEqual(response.body, {
+          success: false,
+          message: 'Forbidden',
+          error: { code: 'FORBIDDEN' },
+        });
+        assert.equal(response.headers['access-control-allow-origin'], undefined);
+        assert.equal(response.headers['set-cookie'], undefined);
+      }
+    }
+  });
+
+  it('keeps CORS headers on authentication errors from the permitted frontend', async () => {
+    const app = createApp(async () => {});
+    const response = await request(app).get('/api/auth/me').set('Origin', 'http://localhost:3000');
+    assert.equal(response.status, 401);
+    assert.equal(response.headers['access-control-allow-origin'], 'http://localhost:3000');
+  });
+
+  it('trusts the immediate TLS ingress only in production', () => {
+    const previous = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      assert.equal(createApp(async () => {}).get('trust proxy'), 1);
+      process.env.NODE_ENV = 'development';
+      assert.equal(createApp(async () => {}).get('trust proxy'), false);
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  });
 });

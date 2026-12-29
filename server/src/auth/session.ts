@@ -3,6 +3,7 @@ import session from 'express-session';
 import { Pool } from 'pg';
 
 import { env } from '../config/env.js';
+import { getSessionCookieOptions, SESSION_COOKIE_NAME } from './session-cookie.js';
 
 const connectionString = env.DATABASE_URL;
 const secret = env.SESSION_SECRET;
@@ -20,9 +21,6 @@ const pool = new Pool({ connectionString });
 
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 
-export const SESSION_COOKIE_NAME = 'connect.sid';
-export const SESSION_COOKIE_PATH = '/';
-
 export const sessionMiddleware = session({
   name: SESSION_COOKIE_NAME,
   store: new PGStore({ pool, createTableIfMissing: true, tableName: 'session' }),
@@ -30,11 +28,8 @@ export const sessionMiddleware = session({
   resave: false,
   saveUninitialized: false,
   cookie: {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    ...getSessionCookieOptions(),
     maxAge: SEVEN_DAYS,
-    path: SESSION_COOKIE_PATH,
   },
 });
 
