@@ -65,3 +65,34 @@ npm run dev
 Set `VITE_API_URL=http://localhost:4000` in `client/.env`. If that file already exists, add or update this variable instead of replacing the file. The value is the backend origin without `/api`; endpoint paths already contain that prefix.
 
 Open [http://localhost:3000](http://localhost:3000) and sign in with GitHub. The browser calls the API at port 4000 directly, including cookies; there is no Vite proxy. Use `localhost` consistently for both applications and the OAuth callback. CORS permits exactly the origin configured by the server's `CLIENT_URL`. Check the API's database connection at [http://localhost:4000/api/health](http://localhost:4000/api/health).
+
+## Production proxy setup
+
+Production browser requests use the frontend's `/api` path. Its Cloudflare Worker streams
+requests to the fixed `API_ORIGIN`; other paths use SPA assets. API responses are not cached.
+Passport and the server's database-backed sessions remain unchanged; the proxy keeps each
+session cookie host-only with SameSite=Lax (or an existing Strict policy), without removing Secure or HttpOnly.
+Redirects are returned to the browser rather than followed with session cookies.
+
+Perform this manual cutover in order (these remote changes are not applied by the repository):
+
+1. Set the GitHub repository variable `API_ORIGIN=https://top-odin-book-6jp4.onrender.com`.
+   Remove the production `VITE_API_URL` variable; production builds always use same-origin API URLs.
+   `API_ORIGIN` is only the Worker upstream, never the browser API URL.
+2. Integrate the changes and deploy the Worker through CD, which rebuilds using the real
+   `API_ORIGIN` repository variable. Never deploy local validation artifacts with `--prebuilt`:
+   they contain a fake upstream origin.
+3. Once the proxy is active, set Render's
+   `GITHUB_CALLBACK_URL=https://odin-book-client.carlosaac232001.workers.dev/api/auth/github/callback`,
+   `CLIENT_URL=https://odin-book-client.carlosaac232001.workers.dev`, and `NODE_ENV=production`.
+   In the GitHub OAuth App, set the homepage to the frontend origin and the authorization
+   callback to the same frontend callback URL above. Redeploy Render to apply its configuration.
+
+Expect a brief login interruption during the cutover. Users must sign in again: existing
+Render-host session cookies do not transfer to the Worker host. No application data changes
+or database migrations are required for this cutover.
+
+Production builds require an absolute HTTPS `API_ORIGIN` without credentials, paths, query or fragment.
+HTTP upstreams are allowed only outside production mode.
+Local development retains `VITE_API_URL=http://localhost:4000`; changing production callback
+settings may require a separate OAuth App for local development.

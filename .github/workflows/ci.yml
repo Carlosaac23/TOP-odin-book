@@ -75,7 +75,7 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      VITE_API_URL: https://api.example.com
+      API_ORIGIN: https://api.example.com
 
     defaults:
       run:

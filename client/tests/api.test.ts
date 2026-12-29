@@ -52,14 +52,14 @@ test('sends limit and offset to feed and profile lists', async () => {
   await fetchFeed({ limit: 20, offset: 40 });
   await fetchUserPosts(7, { limit: 20, offset: 20 });
   assert.deepEqual(paths, [
-    'http://localhost:4000/api/posts?limit=20&offset=40',
-    'http://localhost:4000/api/users/7/posts?limit=20&offset=20',
+    '/api/posts?limit=20&offset=40',
+    '/api/users/7/posts?limit=20&offset=20',
   ]);
 });
 
 test('publishes one body field without a title', async () => {
   mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
-    assert.equal(path, 'http://localhost:4000/api/posts');
+    assert.equal(path, '/api/posts');
     assert.equal(options.credentials, 'include');
     assert.equal(options.method, 'POST');
     assert.equal(new Headers(options.headers).get('Content-Type'), 'application/json');
@@ -118,12 +118,15 @@ test('distinguishes network errors from aborted requests', async () => {
   );
 });
 
-test('all session and mutation requests carry cookies to the configured API', async () => {
+test('all session and mutation requests carry cookies to the same-origin API', async () => {
   const calls: Array<{ path: string; method: string }> = [];
   mock.method(globalThis, 'fetch', async (path: string, options: RequestInit) => {
     assert.equal(options.credentials, 'include');
-    assert.equal(new URL(path).origin, 'http://localhost:4000');
-    calls.push({ path: new URL(path).pathname, method: options.method ?? 'GET' });
+    assert.ok(path.startsWith('/api/'));
+    calls.push({
+      path: new URL(path, 'https://client.example').pathname,
+      method: options.method ?? 'GET',
+    });
     return Response.json({ success: true, data: user });
   });
   await fetchCurrentUser();

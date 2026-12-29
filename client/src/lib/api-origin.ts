@@ -1,8 +1,7 @@
 export const LOCAL_API_ORIGIN = 'http://localhost:4000';
 
-export function parseApiOrigin(value: unknown): string {
-  const message =
-    'VITE_API_URL must be an HTTP(S) origin without /api, credentials, a query or a fragment.';
+export function parseApiOrigin(value: unknown, variable = 'VITE_API_URL'): string {
+  const message = `${variable} must be an HTTP(S) origin without /api, credentials, a query or a fragment.`;
   if (typeof value !== 'string' || !/^https?:\/\//i.test(value.trim())) throw new Error(message);
 
   let url: URL;

@@ -9,9 +9,8 @@ import { LOCAL_API_ORIGIN, parseApiOrigin } from './src/lib/api-origin.ts';
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
   const { VITE_API_URL } = loadEnv(mode, process.cwd(), 'VITE_');
-  const apiOrigin = parseApiOrigin(
-    VITE_API_URL ?? (command === 'serve' ? LOCAL_API_ORIGIN : undefined)
-  );
+  const configuredOrigin = command === 'serve' ? (VITE_API_URL ?? LOCAL_API_ORIGIN) : '';
+  const apiOrigin = configuredOrigin === '' ? '' : parseApiOrigin(configuredOrigin);
   return {
     define: { __API_ORIGIN__: JSON.stringify(apiOrigin) },
     plugins: [react(), tailwindcss(), cloudflare()],
