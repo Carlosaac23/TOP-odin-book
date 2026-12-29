@@ -7,8 +7,9 @@ Odin Book is a social networking project for [The Odin Project](https://www.theo
 ## What works
 
 - Sign in with GitHub, stay signed in through a database-backed session, and sign out from the client.
-- The home page shows a sample feed and community activity. The entry composer previews drafts locally. Publishing, likes, comments, and follows are not wired to the API.
-- The API lets signed-in users list, create, edit, and delete their own posts. The sample feed does not use those endpoints.
+- The home page shows a sample feed and community activity. The entry composer previews drafts locally. Publishing, likes, comments, and follows are not wired to the client UI yet.
+- The API covers posts (feed, create, update, delete), likes, comments, users, profile posts, and follow requests. Feed and lists are paginated and include the signed-in user's like and follow state.
+- A deterministic seed script populates a dedicated test database on demand.
 
 ## Run locally
 
@@ -30,6 +31,7 @@ In `server/.env`, set:
 | --- | --- |
 | `DATABASE_URL` | Pooled PostgreSQL connection string for the session store |
 | `DIRECT_URL` | Direct connection string to the same database, used by Prisma at runtime and by its CLI |
+| `TEST_DATABASE_URL` | Dedicated database (name contains `test`) for integration tests and `npm run db:seed` |
 | `PORT` | `4000` |
 | `CLIENT_URL` | `http://localhost:3000` |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Credentials for your GitHub OAuth App |
@@ -38,7 +40,9 @@ In `server/.env`, set:
 
 In your GitHub OAuth App settings, use `http://localhost:3000` as the **Homepage URL** and the `GITHUB_CALLBACK_URL` above as the **Authorization callback URL**.
 
-For a **new, empty development database**, run `npm run db:init` from `server/` once to apply the current Prisma contract. If you already have a database initialized for this contract, skip initialization. `npm run db:deploy` applies pending Prisma migrations when migration files exist; this checkout does not include application migrations.
+Run `npm run db:deploy` from `server/` to apply pending Prisma migrations, including on a new empty database. `npm run db:init` bootstraps the current Prisma contract directly on an empty database. The `server/migrations/app` directory contains the baseline and the contract alignment migration; review new migrations before applying them to a database with existing data.
+
+To load deterministic sample data into the dedicated test database, set `TEST_DATABASE_URL` and run `npm run db:seed`. The seed command is never run automatically and refuses to target the application database.
 
 Start the API from `server/`:
 
@@ -67,15 +71,35 @@ Open [http://localhost:3000](http://localhost:3000) and sign in with GitHub. The
 | `GET` | `/api/auth/github/callback` | Complete sign-in and redirect to the client |
 | `GET` | `/api/auth/me` | Get the signed-in user |
 | `POST` | `/api/auth/logout` | End the current session |
-| `GET` | `/api/posts` | List up to 20 of the signed-in user's latest posts |
+| `GET` | `/api/posts` | Feed of the signed-in user and accepted follows, paginated |
 | `POST` | `/api/posts` | Create a post |
 | `PUT` | `/api/posts/:id` | Update a post owned by the signed-in user |
 | `DELETE` | `/api/posts/:id` | Delete a post owned by the signed-in user |
+| `GET` | `/api/posts/:id/comments` | List comments for a post, oldest first, paginated |
+| `POST` | `/api/posts/:id/comments` | Add a comment to a post |
+| `POST` | `/api/posts/:id/like` | Like a post |
+| `DELETE` | `/api/posts/:id/like` | Remove a like from a post |
+| `GET` | `/api/users` | List users with the actor's outgoing follow status |
+| `GET` | `/api/users/:id` | Get a user profile with follow status |
+| `GET` | `/api/users/:id/posts` | List a user's posts, paginated |
+| `PUT` | `/api/users/me` | Update the signed-in user's bio or display name |
+| `POST` | `/api/follow/:userId` | Send a follow request |
+| `GET` | `/api/follow` | List incoming pending follow requests |
+| `POST` | `/api/follow/:id/accept` | Accept a pending follow request |
+| `POST` | `/api/follow/:id/reject` | Reject a pending follow request |
 
-Post endpoints require a signed-in session. Create and update requests take a JSON `body` string of 1–1,200 characters after trimming.
+All endpoints except `/api/health` and `/api/auth/github` require a signed-in session. Post and comment requests take a JSON `body` string of 1–200 characters after trimming; bios allow up to 200 characters and display names 1–30. List endpoints accept `limit` (max 100) and `offset` query parameters; defaults are 20 for posts and comments and 30 for users. Invalid pagination parameters return `400`.
 
 ## Project scripts
 
 Run `npm run lint`, `npm run fmt:check`, and `npm run build` inside `client/` or `server/`.
 
-Run `npm test` in `server/` to run the API tests. The OAuth integration suite is skipped unless `TEST_DATABASE_URL` is set. Use a dedicated test database for integration tests.
+Run `npm test` in `server/` to run the API tests. The integration suite runs only with `TEST_DATABASE_URL` set to a dedicated test database whose name contains `test` and that does not target the application database; in CI the suite fails when `TEST_DATABASE_URL` is missing. The suite requires a migrated test database (`npx prisma db migrate --db "$TEST_DATABASE_URL"`).
+
+The seed script uses the same dedicated database guard. Run it explicitly from `server/`:
+
+```sh
+TEST_DATABASE_URL=postgresql://user:password@localhost:5432/odin_book_test npm run db:seed
+```
+
+Bruno collections live in `server/bruno/`. The `comments` folder creates and deletes its own post; set `sessionCookie` to run it. Set `recipientId`, `sessionCookie`, and `recipientSessionCookie` for the users and follows collections.

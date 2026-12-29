@@ -1,6 +1,6 @@
 # Odin Book — Implementation Plan
 
-Last updated: 2026-12-25
+Last updated: 2026-12-28
 Repository: TOP-odin-book
 
 ## 1. Status
@@ -10,15 +10,20 @@ Repository: TOP-odin-book
 - Phase 1 authentication is complete: GitHub OAuth, `express-session` with
   `connect-pg-simple` sessions, Passport GitHub strategy, logout, and the React
   client login/home pages.
-- Backend posts, users, follows, and likes are complete. The feed returns the
-  current user's posts plus posts from accepted follows; pending requests do not
-  affect it. Bruno collections cover status, auth, posts, users, follows, and
-  likes.
-- Pending: comments, seed data, remaining client UI, and deployment.
+- Backend posts, users, follows, likes, and comments are complete. The feed
+  returns the current user's posts plus posts from accepted follows; pending
+  requests do not affect it. Lists are paginated (`limit`/`offset`) and post
+  summaries include `likedByMe`; user profiles and lists include the actor's
+  outgoing `followStatus`. Bruno collections cover status, auth, posts, users,
+  follows, likes, and comments.
+- Seed data script (`npm run db:seed`) is complete. It is deterministic,
+  idempotent, and only runs against a dedicated test database.
+- Pending: remaining client UI and deployment.
 - Known issues:
   - `Like.createdAd` is misspelled in the Prisma contract; renaming it is pending.
-  - No migration was applied or changed in this work; review migrations before
-    applying them to Neon.
+  - The `20261229T0129_align_prisma8_contract` migration aligns the baseline
+    contract with the current contract. It has not been applied to Neon; review
+    it before applying a migration to a database with existing data.
 
 ## 2. Product Scope (MVP)
 
@@ -30,7 +35,7 @@ A private social feed. Visitors see only the sign-in page.
 - Accept or reject incoming follow requests.
 - Text posts, comments, and likes.
 - Feed with own posts and posts from accepted follows, newest first.
-- Seed data with Faker and a deployed public URL.
+- Seed data for a dedicated test database and a deployed public URL.
 - Out of scope: chat, notifications, real-time updates, image uploads,
   and guest sign-in. Revisit after the MVP is deployed.
 
@@ -53,8 +58,11 @@ A private social feed. Visitors see only the sign-in page.
 - `server/src/app.ts` registers `express.json()` and `GET /api/health` before
   session middleware. The `/api/auth`, `/api/posts`, `/api/users`, and
   `/api/follow` routers mount `express-session` and Passport; `/api/health`
-  bypasses the session store. Unknown routes return JSON 404 and errors return
-  JSON 500.
+  bypasses the session store. Comment endpoints live in the `/api/posts` router.
+  Unknown routes return JSON 404 and errors return JSON 500.
+- List responses use an array `data` envelope with `limit`/`offset` query
+  parameters (defaults 20 for posts and comments, 30 for users; max 100).
+  `likedByMe` and `followStatus` are batch-loaded per list response.
 - Responses use the `JSONResponse` envelope: `{ success: true, message, data? }`
   for success and `{ success: false, message, error: { code } }` for errors.
   `204` responses have no body.
@@ -96,21 +104,18 @@ Rules:
 | POST   | `/api/posts`                |
 | PUT    | `/api/posts/:id`            |
 | DELETE | `/api/posts/:id`            |
+| GET    | `/api/posts/:id/comments`   |
+| POST   | `/api/posts/:id/comments`   |
 | POST   | `/api/posts/:id/like`       |
 | DELETE | `/api/posts/:id/like`       |
 | GET    | `/api/users`                |
 | GET    | `/api/users/:id`            |
+| GET    | `/api/users/:id/posts`      |
 | PUT    | `/api/users/me`             |
 | POST   | `/api/follow/:userId`       |
 | GET    | `/api/follow`               |
 | POST   | `/api/follow/:id/accept`    |
 | POST   | `/api/follow/:id/reject`    |
-
-### Planned
-
-| Method | Endpoint                  | Purpose       |
-| ------ | ------------------------- | ------------- |
-| POST   | `/api/posts/:id/comments` | Add a comment |
 
 ## 6. Phases
 
@@ -147,10 +152,12 @@ Rules:
 - Client: user directory states and follow requests page are pending.
 - **Exit:** with two accounts, a post appears in the feed only after acceptance.
 
-### Phase 4 — Comments and Likes (likes backend done; comments pending)
+### Phase 4 — Comments and Likes (backend done; client pending)
 
 - Likes backend: `POST /api/posts/:id/like` and `DELETE /api/posts/:id/like`.
-- Comments backend and the client comment/like interactions are pending.
+- Comments backend: `GET/POST /api/posts/:id/comments` with pagination,
+  authentication, and server-side body validation.
+- The client comment/like interactions are pending.
 - **Exit:** interactions persist and are visible from both screens.
 
 ### Phase 5 — Client UI
@@ -159,10 +166,12 @@ Rules:
 - Loading, empty, and error states; responsive layout.
 - **Exit:** full flow works on mobile width without console errors.
 
-### Phase 6 — Seed and Polish
+### Phase 6 — Seed and Polish (seed done; polish pending)
 
-- `prisma/seed.ts` with Faker: users, follows, posts, comments, likes.
-- Configure the seed command in `server/prisma.config.ts`.
+- Seed script `server/src/seed-data.ts` (`npm run db:seed`): deterministic,
+  idempotent users, follows, posts, comments, and likes.
+- The seed script requires a dedicated `TEST_DATABASE_URL` and refuses to target
+  the application database; it is never run automatically.
 - **Exit:** a fresh database can be seeded with one command.
 
 ### Phase 7 — Deployment
@@ -180,8 +189,10 @@ For Bruno, run `server/bruno/follows/` with two signed-in test accounts. Set
 the recipient's cookie value, and `recipientId` to the recipient's user ID.
 Use a pair without an existing follow in that direction: the run rejects the
 first request, resends it, checks that the requester cannot accept it, and
-ends with an accepted follow. Run `server/bruno/likes/` with `sessionCookie`;
-it creates and deletes its own test post.
+ends with an accepted follow. Run `server/bruno/likes/` and
+`server/bruno/comments/` with `sessionCookie`; both create and delete their own
+test post, and the comments run checks ordering and pagination. The `posts` and
+`users` folders cover pagination, profile posts, and `followStatus`.
 
 1. Signed out, feed and profiles redirect to sign-in; writes are blocked.
 2. User B posts. User A sees it on B's profile but not in A's feed.
@@ -204,8 +215,13 @@ it creates and deletes its own test post.
 - Relative imports need `.js` suffixes under NodeNext.
 - `Like.createdAd` is a typo in the Prisma contract; renaming it requires a
   pending migration.
-- Review generated migrations before applying them to Neon; no migration was
-  changed or applied in this work.
+- The contract alignment migration converts the `follows.status` enum safely and
+  preserves existing rows; review it before applying it to Neon. No migration
+  has been applied to the application database.
+- Integration tests and the seed script use a shared guard that requires a
+  dedicated `TEST_DATABASE_URL` (name contains `test`, not the application
+  endpoint). The CI workflow provisions a disposable PostgreSQL service and
+  applies migrations before running tests.
 
 ## 9. Commands
 
@@ -220,6 +236,7 @@ npm run db:deploy    # prisma db migrate
 npm run db:init      # prisma db init
 npm run db:plan      # prisma contract emit && prisma migration plan
 npm run db:update    # prisma contract emit && prisma db update
+npm run db:seed      # seed deterministic data into TEST_DATABASE_URL
 npm run db:studio    # prisma studio
 npm run lint         # oxlint
 npm run fmt:check    # oxfmt --check
